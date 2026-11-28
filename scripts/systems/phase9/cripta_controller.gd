@@ -559,7 +559,8 @@ func _update_echoes(delta: float) -> void:
 		echo_timer = ECHO_EVERY
 		var pos: Vector2 = _dark_spot(380.0, 900.0)
 		if pos != Vector2.INF:
-			if core.rng.randf() < MIMIC_CHANCE and core._phase_elapsed_time() > 45.0:
+			# Com o boss chamado o mapa fica limpo: eco nao vira Mimica (27/11).
+			if not _boss_called() and core.rng.randf() < MIMIC_CHANCE and core._phase_elapsed_time() > 45.0:
 				core._spawn_enemy(MIMICA, pos)
 			else:
 				_echo_uid += 1
@@ -1229,6 +1230,10 @@ func on_enemy_defeated(enemy: Dictionary) -> void:
 	core._grant_spectral_core(NOIVA_REWARD_CORES, pos, "miniboss_phase_9")
 	core._add_text("A NOIVA SE DESFEZ EM SEDA", pos + Vector2(0, -120), Color(0.9, 0.85, 1.0), 2.4, 26)
 	core._spawn_radial_particles(pos, Color(0.9, 0.9, 1.0), 40)
+
+
+func _boss_called() -> bool:
+	return bool(core.boss_active) or float(core.boss_call_timer) >= 0.0 or String(core.mode) == "boss_call"
 
 
 func clear_for_boss_call() -> void:

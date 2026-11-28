@@ -208,19 +208,20 @@ func _check_workshop_physics() -> void:
 	_check(dim.enter(), "nao entrou na oficina")
 	var physics: RTMerchantWorkshopPhysics = dim.physics
 	_check(physics.is_ready(), "fisica da oficina nao montou os corpos")
+	# 27/11: os objetos do chao sao pesadissimos; a Geovana nao os empurra.
 	var crate: Dictionary = {}
 	for body in physics.bodies:
-		if bool(body["movable"]) and String(body["name"]) == "barrel":
+		if String(body["name"]) == "barrel":
 			crate = body
-	_check(not crate.is_empty(), "barril nao virou corpo solto")
+	_check(not crate.is_empty(), "barril nao virou corpo da oficina")
 	if not crate.is_empty():
 		var home: Vector2 = Vector2(crate["pos"])
 		game.player_pos = home + Vector2(-60, 0)
-		game.player_pos = game._clamp_player_world(home + Vector2(-30, 0))
-		_check(Vector2(crate["vel"]).length() > 1.0, "chutar o barril nao deu velocidade")
+		var blocked: Vector2 = game._clamp_player_world(home + Vector2(-30, 0))
+		_check(blocked.distance_to(home) >= float(crate["radius"]) + RTMerchantWorkshopPhysics.PLAYER_RADIUS - 0.5, "Geovana atravessou o barril")
 		for i in range(30):
 			physics.update(1.0 / 30.0)
-		_check(Vector2(crate["pos"]).distance_to(home) > 4.0, "barril chutado nao se moveu")
+		_check(Vector2(crate["pos"]).distance_to(home) < 0.01, "barril pesado saiu do lugar")
 	var merchant_center: Vector2 = RTMerchantDimension.MERCHANT_POS + RTMerchantWorkshopPhysics.MERCHANT_BODY_OFFSET
 	game.player_pos = merchant_center + Vector2(120, 0)
 	var pushed: Vector2 = game._clamp_player_world(merchant_center + Vector2(5, 0))

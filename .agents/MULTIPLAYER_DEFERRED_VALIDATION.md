@@ -1286,3 +1286,18 @@ Owner: `scripts/systems/cards/skirmish_items_controller.gd`. Os ganchos filtram 
 ## 2026-11-26 — Foice da Coletora e sprite do Rebobinador (só solo validado)
 - **Foice da Coletora:** a animação (`coletora_scythe_fx`) nasce no `_damage_enemy`/`_damage_boss` de quem executou. Em sala real, conferir se a réplica também vê a foice. Se a execução só roda no host, o cliente precisa de um evento de execução no snapshot.
 - **Rebobinador:** a troca de sprite é só visual (`textures["rebobinador"]`), sem impacto de rede.
+
+## 2026-11-27 — Lote de ajustes (oficina, Elétrica, Pústula, loja, desbloqueios, boss) (só solo validado)
+
+Smoke solo: `tests/gameplay_batch_nov27_smoke.gd`.
+
+**Pendente em sala real:**
+- **Pústula Óssea (cordão e stun):**
+  - o descarte do cordão em voo da pústula morta roda só na autoridade (`_is_world_authority`); o cliente recebe a lista de projéteis pelo snapshot. Conferir se o cordão some no cliente no mesmo instante;
+  - o stun de 1,2 s só vale para o jogador local puxado pelo cordão (`RTFossilPustuleTether`). Um peer remoto atingido continua só reposicionado (`_send_peer_hostile_reposition`), sem stun.
+- **Desbloqueios:** o ícone discreto, o resumo do fim da partida e a etiqueta NOVO são locais (`user://unlock_news.cfg`), sem rede. Conferir só que a loja compartilhada mostra NOVO apenas para quem desbloqueou.
+- **Props da oficina:** sem impacto de rede; a física da oficina já era local.
+- **Matriarca da Chaga (boss 6) pelo mapa todo:**
+  - a posição continua vindo da autoridade. Conferir no cliente a interpolação quando ela cruza o mapa longe do altar;
+  - o centro da luta (`RTBoss6StageController.fight_anchor`) acompanha a Matriarca e congela durante o anel do miasma, os órgãos do parto e o coração rachado. Ele é recalculado em cada máquina a partir de `boss_pos` e do estado sincronizado, sem ir no snapshot. Conferir se o anel do miasma aparece no mesmo lugar no host e no cliente.
+- **Chamar o boss (fase 9):** os ecos da Cripta não viram Aranha Mímica com o boss chamado. O sorteio só roda na autoridade; conferir que o cliente não vê mímica nascer depois do chamado.

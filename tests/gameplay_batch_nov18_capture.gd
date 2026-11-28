@@ -116,7 +116,7 @@ func _capture_workshop() -> void:
 	dim.talked_this_visit = true
 	var barrel: Dictionary = {}
 	for body in dim.physics.bodies:
-		if String(body["name"]) == "crates" and bool(body["movable"]) and Vector2(body["pos"]).x > 900.0:
+		if String(body["name"]) == "crates" and Vector2(body["pos"]).x > 900.0:
 			barrel = body
 	game.player_pos = Vector2(barrel["pos"]) + Vector2(-70, -10)
 	game.player_pos = game._clamp_player_world(Vector2(barrel["pos"]) + Vector2(-30, 0))

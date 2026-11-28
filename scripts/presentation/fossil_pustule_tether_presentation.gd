@@ -17,6 +17,8 @@ static func draw_projectile(game: Node2D, bullet: Dictionary, camera: Vector2) -
 	var dir := Vector2(bullet.get("dir", Vector2.LEFT)).normalized()
 	var root := Vector2(bullet.get("source_enemy_pos", Vector2(bullet["pos"]) - dir * 120.0)) - camera
 	var pustule: Dictionary = game._fossil_pustule_by_uid(int(bullet.get("source_enemy_uid", -1)))
+	if pustule.is_empty() and int(bullet.get("source_enemy_uid", -1)) >= 0 and bool(game._is_world_authority()):
+		return
 	if not pustule.is_empty():
 		root = Vector2(pustule.get("pos", root + camera)) - camera
 	_draw_cord(game, root, tip, float(bullet.get("phase", 0.0)) + float(game.time_alive) * 9.0, 1.0)
@@ -26,13 +28,8 @@ static func draw_projectile(game: Node2D, bullet: Dictionary, camera: Vector2) -
 ## Cordao preso ao jogador durante o puxao.
 static func draw_pull(game: Node2D, camera: Vector2) -> void:
 	var tether: RTFossilPustuleTether = game.fossil_pustule_tether
-	if tether.snap_timer > 0.0:
-		var p := tether.snap_pos - camera
-		var k: float = tether.snap_timer / 0.3
-		for i in range(5):
-			var a: float = float(i) * 1.26
-			game.draw_line(p, p + Vector2.from_angle(a) * (10.0 + 18.0 * (1.0 - k)), Color(FLESH_LIGHT, k), 2.0, true)
-	if not tether.is_pulling():
+	# Pustula morta: o cordao some no mesmo quadro, antes do proximo update.
+	if not tether.is_pulling() or game._fossil_pustule_by_uid(tether.source_uid).is_empty():
 		return
 	var anchor := tether.anchor - camera
 	var hooked := Vector2(game.player_pos) - camera + Vector2(0.0, 6.0)

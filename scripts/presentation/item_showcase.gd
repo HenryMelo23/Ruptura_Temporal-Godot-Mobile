@@ -121,16 +121,59 @@ static func pedestal_center(rect: Rect2) -> Vector2:
 	return Vector2(area.get_center().x, area.end.y - area.size.y * 0.1)
 
 
-## Fundo da vaga: vidro escuro com borda na cor da raridade.
+## Fundo da vaga: vidro escuro com borda na cor da raridade. A vaga
+## selecionada ganha fundo mais claro; o marcador forte vem por cima
+## (draw_selection_marker), para nao depender so da cor da raridade.
 static func draw_slot_back(g, rect: Rect2, rarity: Color, selected: bool, alpha: float, workshop: bool, now: float) -> void:
 	var fill := Color(0.03, 0.05, 0.065, 0.9 * alpha) if not workshop else Color(0.07, 0.045, 0.05, 0.92 * alpha)
-	var border := Color(rarity.r, rarity.g, rarity.b, (0.95 if selected else 0.42) * alpha)
-	g.draw_style_box(_style(fill, border, 12, 3 if selected else 2), rect)
 	if selected:
-		var pulse: float = 0.5 + 0.5 * sin(now * 4.0)
-		g.draw_style_box(_style(Color(0, 0, 0, 0), Color(rarity.r, rarity.g, rarity.b, (0.18 + 0.14 * pulse) * alpha), 16, 2), rect.grow(4.0 + pulse * 2.0))
+		fill = fill.lerp(Color(rarity.r * 0.3, rarity.g * 0.3, rarity.b * 0.3, fill.a), 0.55)
+	var border := Color(rarity.r, rarity.g, rarity.b, (0.95 if selected else 0.32) * alpha)
+	g.draw_style_box(_style(fill, border, 12, 3 if selected else 1), rect)
 	# Faixa de cor da raridade no topo.
 	g.draw_rect(Rect2(rect.position + Vector2(14.0, 2.0), Vector2(rect.size.x - 28.0, 3.0)), Color(rarity.r, rarity.g, rarity.b, 0.75 * alpha), true)
+
+
+## Cor do marcador de selecao: branco quente, igual para toda raridade.
+const SELECT_COLOR := Color(1.0, 0.97, 0.82)
+## Escurecimento das vagas que NAO estao selecionadas.
+const UNSELECTED_DIM := 0.34
+
+
+## Vaga nao selecionada: veu escuro por cima, a escolhida fica em destaque.
+static func draw_unselected_veil(g, rect: Rect2, alpha: float) -> void:
+	g.draw_style_box(_style(Color(0.0, 0.0, 0.0, UNSELECTED_DIM * alpha), Color(0, 0, 0, 0), 12, 0), rect)
+
+
+## Marcador da vaga pre-selecionada: moldura grossa clara com contorno escuro,
+## cantoneiras pulsando para fora e uma seta quicando em cima da vaga.
+static func draw_selection_marker(g, rect: Rect2, now: float, alpha: float) -> void:
+	var pulse: float = 0.5 + 0.5 * sin(now * 5.0)
+	var bright := Color(SELECT_COLOR, alpha)
+	var outer := rect.grow(5.0)
+	g.draw_style_box(_style(Color(0, 0, 0, 0), Color(0.0, 0.0, 0.0, 0.75 * alpha), 15, 7), outer.grow(2.0))
+	g.draw_style_box(_style(Color(0, 0, 0, 0), bright, 14, 4), outer)
+	g.draw_style_box(_style(Color(0, 0, 0, 0), Color(SELECT_COLOR, (0.22 + 0.25 * pulse) * alpha), 18, 3), outer.grow(4.0 + pulse * 3.0))
+	# Cantoneiras.
+	var box := outer.grow(6.0 + pulse * 4.0)
+	var arm: float = clampf(minf(box.size.x, box.size.y) * 0.16, 14.0, 30.0)
+	var corners := [
+		[box.position, Vector2(1, 0), Vector2(0, 1)],
+		[Vector2(box.end.x, box.position.y), Vector2(-1, 0), Vector2(0, 1)],
+		[Vector2(box.position.x, box.end.y), Vector2(1, 0), Vector2(0, -1)],
+		[box.end, Vector2(-1, 0), Vector2(0, -1)],
+	]
+	for c in corners:
+		var p: Vector2 = c[0]
+		var pts := PackedVector2Array([p + Vector2(c[1]) * arm, p, p + Vector2(c[2]) * arm])
+		g.draw_polyline(pts, Color(0, 0, 0, 0.8 * alpha), 7.0, true)
+		g.draw_polyline(pts, bright, 4.0, true)
+	# Seta em cima, quicando.
+	var bob: float = absf(sin(now * 4.0)) * 6.0
+	var tip := Vector2(rect.get_center().x, outer.position.y - 4.0 - bob)
+	var tri := PackedVector2Array([tip, tip + Vector2(-13.0, -15.0), tip + Vector2(13.0, -15.0)])
+	g.draw_colored_polygon(PackedVector2Array([tri[0] + Vector2(0, 3), tri[1] + Vector2(-3, -2), tri[2] + Vector2(3, -2)]), Color(0, 0, 0, 0.8 * alpha))
+	g.draw_colored_polygon(tri, bright)
 
 
 ## Pedestal: disco holografico no bracelete, base de latao na oficina.

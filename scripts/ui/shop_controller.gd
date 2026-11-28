@@ -382,6 +382,7 @@ func open_shop(forced: bool) -> void:
 	game.shop_mp_partner_ready = false
 	clear_mp_request()
 	game._begin_shop_visit()
+	game.unlock_feed.begin_shop_visit()
 	game.shop_cards = game._roll_shop_cards("open")
 	game.shop_selected = 0
 	game._record_telemetry_shop_open(forced)
@@ -742,6 +743,8 @@ func update(delta: float) -> void:
 	if game == null:
 		return
 	presentation.update(delta)
+	# Item desbloqueado aparecendo pela primeira vez ganha a etiqueta NOVO.
+	game.unlock_feed.note_shop_cards(game.shop_cards)
 	game.shop_select_pulse_timer = max(0.0, game.shop_select_pulse_timer - delta)
 	game.shop_spend_anim_timer = max(0.0, game.shop_spend_anim_timer - delta)
 	game.shop_manual_cooldown_pulse = maxf(0.0, game.shop_manual_cooldown_pulse - delta * 1.8)

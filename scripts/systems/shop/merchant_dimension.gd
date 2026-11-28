@@ -65,7 +65,7 @@ var mp_budget_cards := 0
 ## inteira, senao o relogio correria so para metade dos jogadores.
 var mp_room_stable := false
 var mp_last_second_announced := -1
-## Fisica local dos moveis soltos e do proprio Mercador.
+## Fisica local da oficina: objetos pesados (solidos) e o proprio Mercador.
 var physics := RTMerchantWorkshopPhysics.new()
 ## Rede do Petro: DNA dos chefes, a maquina do canto e a tela de fusao.
 var dna := RTBossDnaController.new()
@@ -327,7 +327,6 @@ func update(delta: float) -> void:
 	_refresh_mp_expectation()
 	var npc: RTMerchantNpc = core._merchant_npc()
 	npc.update(delta)
-	physics.apply_bullets(core.bullets)
 	physics.update(delta)
 	if physics.consume_complaint() and not core._dialogue().busy():
 		npc.complain_bump()

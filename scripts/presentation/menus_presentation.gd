@@ -1966,75 +1966,9 @@ static func _draw_effects(game: Node2D, camera: Vector2) -> void :
 			game.draw_circle(effect["pos"] - camera, float(effect["size"]) * alpha, color)
 
 
+## 27/11: o aviso de desbloqueio e so o som + o icone pequeno.
 static func _draw_unlock_notifications(game: Node2D, viewport: Vector2) -> void :
-	if game.unlock_notifications.is_empty():
-		return
-	var base_width: float = min(680.0, max(360.0, viewport.x * 0.58))
-	var panel_height: float = 88.0
-	var t: float = float(Time.get_ticks_msec()) * 0.001
-	for i in range(game.unlock_notifications.size()):
-		var notice: Dictionary = game.unlock_notifications[i]
-		var life: float = float(notice.get("life", 0.0))
-		var max_life: float = max(0.01, float(notice.get("max", game.UNLOCK_NOTIFICATION_LIFETIME)))
-		var age: float = float(notice.get("age", max_life - life))
-		var enter: float = smoothstep(0.0, game.UNLOCK_NOTIFICATION_ENTER_TIME, age)
-		var exit: float = smoothstep(0.0, game.UNLOCK_NOTIFICATION_EXIT_TIME, game.UNLOCK_NOTIFICATION_EXIT_TIME - life)
-		var visibility: float = clampf(enter * (1.0 - exit), 0.0, 1.0)
-		if visibility <= 0.01:
-			continue
-		var rect = Rect2(Vector2((viewport.x - base_width) * 0.5, lerpf(-panel_height - 24.0, 26.0 + float(i) * (panel_height + 10.0), visibility)), Vector2(base_width, panel_height))
-		var accent: Color = notice.get("accent", Color(0.12, 0.82, 1.0))
-		var alpha: float = visibility
-		var glow: Rect2 = rect.grow(10.0 + sin(t * 8.0 + float(i)) * 2.0)
-		game.draw_rect(glow, Color(accent.r, accent.g, accent.b, 0.045 * alpha), true)
-		game.draw_rect(rect, Color(0.006, 0.018, 0.034, 0.56 * alpha), true)
-		game.draw_rect(rect.grow(-4.0), Color(accent.r, accent.g, accent.b, 0.035 * alpha), true)
-		game.draw_rect(rect, Color(accent.r, accent.g, accent.b, 0.9 * alpha), false, 2.5)
-		game.draw_rect(rect.grow(-5.0), Color(0.72, 0.95, 1.0, 0.18 * alpha), false, 1.0)
-		var icon_rect = Rect2(rect.position + Vector2(16.0, 14.0), Vector2(60.0, 60.0))
-		game.draw_rect(icon_rect.grow(5.0), Color(0.0, 0.12, 0.18, 0.5 * alpha), true)
-		game.draw_rect(icon_rect.grow(5.0), Color(accent.r, accent.g, accent.b, 0.75 * alpha), false, 1.5)
-		var icon_texture: Texture2D = notice.get("icon", null)
-		game._draw_texture_contain(icon_texture, icon_rect, Color(1.0, 1.0, 1.0, alpha))
-		var text_x: float = icon_rect.end.x + 18.0
-		var title_color: Color = Color(0.58, 0.94, 1.0, 0.86 * alpha)
-		var name_color: Color = Color(1.0, 1.0, 1.0, alpha)
-		var challenge_color: Color = Color(0.24, 0.94, 1.0, 0.92 * alpha)
-		game.draw_string(game.font, Vector2(text_x, rect.position.y + 24.0), String(notice.get("title", "DESBLOQUEIO CONCLUIDO")), HORIZONTAL_ALIGNMENT_LEFT, rect.size.x - 110.0, game._readable_text_size(12), title_color)
-		game.draw_string(game.font, Vector2(text_x, rect.position.y + 51.0), String(notice.get("name", "NOVO ITEM")), HORIZONTAL_ALIGNMENT_LEFT, rect.size.x - 116.0, game._readable_text_size(21), name_color)
-		game.draw_string(game.font, Vector2(text_x, rect.position.y + 75.0), String(notice.get("challenge", "Desafio concluido")), HORIZONTAL_ALIGNMENT_LEFT, rect.size.x - 124.0, game._readable_text_size(13), challenge_color)
-		var tag_rect = Rect2(rect.end - Vector2(134.0, 29.0), Vector2(114.0, 18.0))
-		game.draw_rect(tag_rect, Color(0.0, 0.12, 0.2, 0.58 * alpha), true)
-		game.draw_rect(tag_rect, Color(0.58, 0.94, 1.0, 0.48 * alpha), false, 1.0)
-		game._draw_centered("NOVO", tag_rect.get_center() + Vector2(0.0, 4.0), game._readable_text_size(10), Color(0.76, 0.98, 1.0, alpha))
-		game._draw_unlock_electric_border(rect, accent, alpha, t + float(notice.get("seed", 0)) * 0.001)
-
-
-static func _draw_unlock_electric_border(game: Node2D, rect: Rect2, accent: Color, alpha: float, phase: float) -> void :
-	var points: Array = [
-		rect.position,
-		Vector2(rect.end.x, rect.position.y),
-		rect.end,
-		Vector2(rect.position.x, rect.end.y),
-		rect.position
-	]
-	for edge in range(4):
-		var a: Vector2 = points[edge]
-		var b: Vector2 = points[edge + 1]
-		var dir: Vector2 = (b - a).normalized()
-		var normal: Vector2 = Vector2(-dir.y, dir.x)
-		var last: Vector2 = a
-		var steps: int = 7
-		for s in range(1, steps + 1):
-			var ratio: float = float(s) / float(steps)
-			var jitter: float = sin(phase * 11.0 + float(edge * 19 + s * 7)) * 4.0
-			var p: Vector2 = a.lerp(b, ratio) + normal * jitter
-			var bolt_alpha: float = alpha * (0.22 + 0.34 * max(0.0, sin(phase * 7.0 + float(s + edge))))
-			game.draw_line(last, p, Color(0.46, 0.96, 1.0, bolt_alpha), 1.4)
-			if s % 3 == 0:
-				var branch: Vector2 = p + normal * (8.0 + abs(jitter)) + dir * sin(phase * 5.0 + s) * 12.0
-				game.draw_line(p, branch, Color(0.82, 0.98, 1.0, bolt_alpha * 0.72), 1.0)
-			last = p
+	RTUnlockFeedPresentation.draw_toasts(game, viewport)
 
 
 static func _draw_judicial_order_paper(game: Node2D, rect: Rect2, label: String, desc: String, progress_text: String, timer_text: String, compact: = false) -> void :
@@ -2582,6 +2516,7 @@ static func _draw_end_overlay(game: Node2D, viewport: Vector2, title: String, co
 	game._draw_glitch_title(title, Vector2(viewport.x * 0.5, panel.position.y + 64.0), 36 if not portrait else 42, color)
 	var summary = Rect2(panel.position.x + 24.0, panel.position.y + 104.0, panel.size.x - 48.0, panel.size.y - 216.0)
 	game._draw_run_summary(summary, color, false)
+	RTUnlockFeedPresentation.draw_run_strip(game, Rect2(panel.position.x, panel.end.y + 10.0, panel.size.x, minf(76.0, viewport.y - panel.end.y - 18.0)), color)
 	if game.run_report_status != "":
 		game._draw_centered(game.run_report_status.to_upper(), Vector2(viewport.x * 0.5, panel.end.y - 92.0), 12, Color(0.74, 0.92, 1.0, 0.82))
 	var btn_w = 260.0 if not portrait else 340.0
@@ -2718,6 +2653,8 @@ static func _draw_game_over_overlay(game: Node2D, viewport: Vector2) -> void :
 	game._draw_run_summary(summary, Color(1.0, 0.12, 0.28), true)
 	if game.run_report_status != "":
 		game._draw_centered(game.run_report_status.to_upper(), Vector2(center.x, summary.end.y + 22.0), 12, Color(0.82, 0.92, 1.0, 0.8))
+	var go_strip_h: float = 76.0 if not game._is_portrait(viewport) else 84.0
+	RTUnlockFeedPresentation.draw_run_strip(game, Rect2(summary.position.x, viewport.y - go_strip_h - 16.0, summary.size.x, go_strip_h), Color(1.0, 0.12, 0.28))
 
 	var retry_label = "TENTAR NOVAMENTE %d/%d" % [game.retry_charges_used + 1, game.RUN_RETRY_MAX_CHARGES] if game._retry_available() else "NOVA RUN"
 	var labels = [

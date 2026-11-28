@@ -42,11 +42,20 @@ static func draw(view, g, card: Dictionary, rect: Rect2, i: int, selected: bool,
 		if item != null and bool(card.get("cinzas_return_buff", false)):
 			ItemShowcase.draw_charred_tag(g, rect, clampi(int(card.get("cinzas_buff_stacks", 1)), 1, 10), now)
 		view.draw_bargain_banner(g, card, rect, 1.0)
+		if g.unlock_feed.is_new_in_shop(card):
+			RTUnlockFeedPresentation.draw_new_tag(g, rect, now, item != null and bool(card.get("cinzas_return_buff", false)))
 	if g._shop_slot_locked(i) or lock_anim:
 		if item != null and not purchase:
 			ItemShowcase.draw_reserve_dome(g, rect, t if lock_anim else 1.0, view.action == "unlock" and view.slot == i, view.accent(), now, "RESERVADO")
 		else:
 			view.draw_lock_overlay(g, rect, t if lock_anim else 1.0, view.action == "unlock" and view.slot == i, now)
+	if purchase or burning:
+		return
+	# Marcador de selecao: a escolhida brilha, as outras ficam com veu.
+	if selected:
+		ItemShowcase.draw_selection_marker(g, rect, now, alpha)
+	else:
+		ItemShowcase.draw_unselected_veil(g, rect, alpha)
 
 
 ## Embaixo do nome: o objeto (ex.: "Tênis da Última Corrida") e os numeros.

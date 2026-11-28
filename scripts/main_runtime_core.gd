@@ -14,6 +14,7 @@ var necrocronism: RTNecrocronismController = preload("res://scripts/systems/card
 var gravitante: RTGravitanteController = preload("res://scripts/systems/manifestations/gravitante_controller.gd").new()
 var lacerante_execution: RTLaceranteExecutionController = preload("res://scripts/systems/manifestations/lacerante_execution_controller.gd").new()
 var fossil_pustule_tether: RTFossilPustuleTether = preload("res://scripts/systems/enemies/fossil_pustule_tether.gd").new()
+var unlock_feed: RTUnlockFeed = preload("res://scripts/systems/progression/unlock_feed.gd").new()
 
 
 func _lacerante_exec() -> RTLaceranteExecutionController:
@@ -7294,6 +7295,7 @@ func _start_game(clear_interrupted_save: = true) -> void :
 	score = 0
 	score_total = 0
 	unlock_notifications.clear()
+	unlock_feed.reset_run()
 	_reset_tutorial_state()
 	_ensure_card_unlock_defaults()
 	card_unlock_runtime_accumulator = 0.0
@@ -8498,6 +8500,7 @@ func _reset_phase6_state() -> void :
 	boss6_cracked_heart.clear()
 	boss6_entry_particles.clear()
 	boss6_entry_particle_seed = -1
+	boss6_stage_controller.fight_anchor = Vector2.INF
 	boss6_relocating = false
 	boss6_relocate_from = Vector2.ZERO
 	boss6_relocate_to = WORLD_SIZE * 0.5
@@ -12305,7 +12308,7 @@ func _secondary_skill_cooldown_base() -> float:
 	if active_character_key == CHARACTER_HENRY and mutation_key == "colosso":
 		return 0.0
 	if manifestation_key == "eletrica":
-		return 10.0
+		return 25.0
 	return SECONDARY_SKILL_COOLDOWN
 
 
@@ -24875,7 +24878,7 @@ func _spawn_boss6_ultimate_pustules() -> void :
 	for i in range(pustule_count):
 		var angle: float = boss6_miasma_ult_angle + float(i) * TAU / float(pustule_count) + rng.randf_range(-0.22, 0.22)
 		var radius: float = rng.randf_range(BOSS6_MIASMA_ULT_INNER_RADIUS + 48.0, _boss6_miasma_outer_radius() - 64.0)
-		var pos: Vector2 = experimental_phase_controller.clamp_to_boss_encounter(center + Vector2.from_angle(angle) * radius, Vector2(70, 70))
+		var pos: Vector2 = boss6_stage_controller.clamp_to_arena(center + Vector2.from_angle(angle) * radius, Vector2(70, 70))
 		_spawn_enemy(ENEMY_FOSSIL_PUSTULE, pos)
 		if enemies.is_empty():
 			continue
@@ -25322,7 +25325,7 @@ func _boss6_pustule_incubation_spot(index: int, total: int, existing_spots: Arra
 			ring = rng.randf_range(260.0, 560.0)
 		var angle: float = base_angle + rng.randf_range(-0.86, 0.86)
 		var anchor: = target if attempt < 22 else center
-		var candidate: = experimental_phase_controller.clamp_to_boss_encounter(anchor + Vector2.from_angle(angle) * ring, Vector2(85, 85))
+		var candidate: Vector2 = boss6_stage_controller.clamp_to_arena(anchor + Vector2.from_angle(angle) * ring, Vector2(85, 85))
 		var player_gap: = candidate.distance_to(target)
 		var boss_gap: = candidate.distance_to(boss_pos)
 		var spacing: = INF
@@ -25377,7 +25380,7 @@ func _start_boss6_chasing_crack() -> void :
 	var start_dir: Vector2 = (target - boss_pos).normalized()
 	if start_dir.length() <= 0.05:
 		start_dir = Vector2.RIGHT
-	var start: Vector2 = experimental_phase_controller.clamp_to_boss_encounter(target - start_dir * rng.randf_range(150.0, 230.0), Vector2(80, 80))
+	var start: Vector2 = boss6_stage_controller.clamp_to_arena(target - start_dir * rng.randf_range(150.0, 230.0), Vector2(80, 80))
 	_add_boss_attack({"kind": BOSS6_ABILITY_CHASING_CRACK, "age": 0.0, "duration": BOSS6_CHASING_CRACK_DURATION, "pos": start, "last_pos": start, "tick": 0.0, "phase": rng.randf_range(0.0, TAU), "trail": []})
 
 
@@ -25419,7 +25422,7 @@ func _boss6_vertebral_scythe_pos(origin: Vector2, bone: Dictionary, age: float, 
 	var side: = dir.orthogonal()
 	var out_back: = sin(progress * PI)
 	var curve: = sin(progress * TAU + float(bone.get("phase", 0.0))) * float(bone.get("side", 0.0))
-	return experimental_phase_controller.clamp_to_boss_encounter(origin + dir * float(bone.get("distance", 420.0)) * out_back + side * curve, Vector2(8, 8))
+	return boss6_stage_controller.clamp_to_arena(origin + dir * float(bone.get("distance", 420.0)) * out_back + side * curve, Vector2(8, 8))
 
 
 func _boss6_arena_pressure() -> int:
@@ -33758,7 +33761,8 @@ func _queue_unlock_card_notification(card: Dictionary, challenge_text: String) -
 	if card.is_empty():
 		return
 	var accent: Color = Color(0.12, 0.82, 1.0)
-	_queue_unlock_notification("ITEM DESBLOQUEADO", String(card.get("name", "Item")).to_upper(), challenge_text, _card_texture(card), accent)
+	unlock_feed.mark_card_new(_card_id(card))
+	_queue_unlock_notification("ITEM DESBLOQUEADO", CardCatalogDefinitions.display_name(card).to_upper(), challenge_text, unlock_feed.item_icon(self, card), accent)
 
 
 func _queue_unlock_manifestation_notification(manifestation: Dictionary, challenge_text: String) -> void :
@@ -33830,35 +33834,11 @@ func _unlock_spectrum_accent(key: String) -> Color:
 
 
 func _queue_unlock_notification(title: String, item_name: String, challenge_text: String, icon: Texture2D = null, accent: Color = Color(0.12, 0.82, 1.0)) -> void :
-	var cleaned_challenge: = challenge_text.strip_edges()
-	if cleaned_challenge == "":
-		cleaned_challenge = "Desafio concluido"
-	unlock_notifications.append({
-		"title": title,
-		"name": item_name,
-		"challenge": cleaned_challenge,
-		"icon": icon,
-		"accent": accent,
-		"life": UNLOCK_NOTIFICATION_LIFETIME,
-		"max": UNLOCK_NOTIFICATION_LIFETIME,
-		"age": 0.0,
-		"seed": rng.randi_range(1000, 999999)
-	})
-	while unlock_notifications.size() > UNLOCK_NOTIFICATION_MAX_VISIBLE:
-		unlock_notifications.pop_front()
-	_play_sfx("unlock_notification", 0.015, 0.72, 1.0)
-	_vibrate(80, 0.18)
+	unlock_feed.queue_notice(self, title, item_name, challenge_text, icon, accent)
 
 
 func _update_unlock_notifications(delta: float) -> void :
-	for i in range(unlock_notifications.size() - 1, -1, -1):
-		var notice: Dictionary = unlock_notifications[i]
-		notice["life"] = float(notice.get("life", 0.0)) - delta
-		notice["age"] = float(notice.get("age", 0.0)) + delta
-		if float(notice["life"]) <= 0.0:
-			unlock_notifications.remove_at(i)
-		else:
-			unlock_notifications[i] = notice
+	unlock_feed.update_notices(self, delta)
 
 
 func _spawn_radial_particles(pos: Vector2, color: Color, count: int) -> void :
@@ -36449,10 +36429,6 @@ func _draw_unlock_notifications(viewport: Vector2) -> void :
 	MenusPresentation._draw_unlock_notifications(self, viewport)
 
 
-func _draw_unlock_electric_border(rect: Rect2, accent: Color, alpha: float, phase: float) -> void :
-	MenusPresentation._draw_unlock_electric_border(self, rect, accent, alpha, phase)
-
-
 func _draw_revive_heal_penalty_hud(viewport: Vector2, anchor: Rect2) -> void :
 	HudPresentation._draw_revive_heal_penalty_hud(self, viewport, anchor)
 
@@ -37908,7 +37884,7 @@ func _draw_corner_limbo(camera: Vector2, viewport: Vector2) -> void:
 
 func _clamp_player_world(pos: Vector2) -> Vector2:
 	var clamped: Vector2 = pos.clamp(PLAYER_WORLD_MARGIN, WORLD_SIZE - PLAYER_WORLD_MARGIN)
-	# Oficina do Mercador: moveis solidos, miudezas chutaveis e o proprio Mercador.
+	# Oficina do Mercador: objetos pesados (solidos) e o proprio Mercador.
 	if merchant_dimension != null and merchant_dimension.active and merchant_dimension.physics.is_ready():
 		return merchant_dimension.physics.push_player(clamped, player_pos).clamp(PLAYER_WORLD_MARGIN, WORLD_SIZE - PLAYER_WORLD_MARGIN)
 	# Objetos solidos pintados no chao (cacto, pedra, cerca): empurra e desliza pela borda.
