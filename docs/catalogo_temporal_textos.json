@@ -1143,7 +1143,7 @@
                     "texto_identidade_bruto": "Entidade energética das Ruínas Cósmicas composta por 80% de energia cósmica purificada e 20% de casca mineral.",
                     "texto_historia_bruto": "Formado em jazidas saturadas de radiação cósmica nas profundezas do planeta, o Rebobinador é um catalisador ambulante de carga energética. Ele não viaja no tempo; sua biologia consegue absorver, armazenar e re-injetar surtos violentos de energia cósmica em corpos orgânicos recém-colapsados ao seu redor, reativando seus tecidos celulares de forma instável. Os corpos reanimados voltam com menor massa biológica, mas sobrecarregados e eletrizados.",
                     "texto_mecanicas_bruto": "Emite uma onda de reinjeção energética que restaura inimigos abatidos nas proximidades. Os organismos reanimados retornam com vida reduzida, mas com velocidade de movimento e ataque aceleradas.",
-                    "sprite_ou_textura": "enemy_common_phase_1",
+                    "sprite_ou_textura": "rebobinador",
                     "icone": "",
                     "cor": {
                         "r": 1.0,
@@ -1316,8 +1316,8 @@
                     "id": "pinguim_atirador",
                     "kind": "enemy",
                     "categoria": "enemy",
-                    "nome": "Pinguim Atirador",
-                    "nome_curto": "Pinguim Atirador",
+                    "nome": "Guindin",
+                    "nome_curto": "Guindin",
                     "subtitulo": "Soldado territorial da Dimensão Gelada",
                     "classificacao": "Habitante aviário congelante",
                     "funcao": "combat",
@@ -1348,7 +1348,7 @@
                     ],
                     "palavras_chave": [
                         "pinguim_atirador",
-                        "Pinguim Atirador",
+                        "Guindin",
                         "Cadencia fria",
                         "enemy"
                     ],
@@ -1357,8 +1357,8 @@
                         "kind": "enemy",
                         "id": "pinguim_atirador",
                         "category": "enemy",
-                        "name": "Pinguim Atirador",
-                        "short_name": "Pinguim Atirador",
+                        "name": "Guindin",
+                        "short_name": "Guindin",
                         "aliases": [],
                         "subtitle": "Soldado territorial da Dimensão Gelada",
                         "summary": "Defensor padrão da sociedade aviária que projeta disparos salivares glaciais condensados a temperaturas anômalas de até -280 °C.",
@@ -1380,7 +1380,7 @@
                         ],
                         "keywords": [
                             "pinguim_atirador",
-                            "Pinguim Atirador",
+                            "Guindin",
                             "Cadencia fria",
                             "enemy"
                         ],
@@ -1621,7 +1621,7 @@
                     "texto_identidade_bruto": "Neófito e guardião da ordem sagrada na Catedral dos Ratos, dedicado à preservação do templo e ao culto do Pai-Rato.",
                     "texto_historia_bruto": "A Catedral é o coração espiritual e a fortaleza sagrada de uma antiga civilização murina. Os Devotos passam suas vidas estudando escrituras rituais, mantendo as relíquias e vigiando os corredores do templo. A chegada de Geovana é vista pela ordem como uma profanación impura do solo sagrado, levando os Devotos a pegarem em armas para defender seu senhor e sua fé.",
                     "texto_mecanicas_bruto": "Avança em patrulhas coordenadas no combate corpo a corpo, cercando o invasor para proteger as câmaras sagradas e os sacerdotes do templo.",
-                    "sprite_ou_textura": "enemy_phase_3_left",
+                    "sprite_ou_textura": "enemy_phase_3_devoto",
                     "icone": "",
                     "cor": {
                         "r": 0.740000009536743,
@@ -1717,7 +1717,7 @@
                     "texto_identidade_bruto": "Sacerdote sênior da ordem murina, incumbido de purificar as naves do templo com o incenso sagrado do Pai-Rato.",
                     "texto_historia_bruto": "Na hierarquia eclesiástica da Catedral, o Incensário ocupa o posto de purificador ritual. Ele carrega turíbulos bronzados contendo o bálsamo sagrado da ordem — uma substância fluida venerada como água benta pelos devotos. Ao entrar em contato com o ar ambiente, o elixir volatiliza-se em uma névoa corrosiva e densa, usada para abençoar os fiéis e repelir os profanos que tentam violar o altar.",
                     "texto_mecanicas_bruto": "Espalha nuvens de gás ritual que cobrem extensas áreas do mapa, infligindo dano contínuo e bloqueando a visibilidade e movimentação do jogador.",
-                    "sprite_ou_textura": "enemy_phase_3_right",
+                    "sprite_ou_textura": "enemy_phase_3_incensario",
                     "icone": "",
                     "cor": {
                         "r": 0.680000007152557,
@@ -1813,7 +1813,7 @@
                     "texto_identidade_bruto": "Cavaleiro e paladino de elite da Catedral dos Ratos, cuja força física avantajada é consagrada aos rituais de proteção do Pai-Rato.",
                     "texto_historia_bruto": "Escolhidos entre os murinos de maior porte e submetidos a jejuns e unções sagradas, os Guardiões formam a guarda de ferro do altar. Sua devoção religiosa e seu treinamento militar os tornam incapazes de recuar; para um Guardião, tombar na defesa da Catedral perante o Pai-Rato é o cume da santidade.",
                     "texto_mecanicas_bruto": "Avança pesadamente na linha de frente, absorvendo uma grande quantidade de dano e desferindo golpes corpo a corpo devastadores para proteger os Devotos e Incensários.",
-                    "sprite_ou_textura": "enemy_phase_3_left",
+                    "sprite_ou_textura": "enemy_phase_3_guardiao",
                     "icone": "",
                     "cor": {
                         "r": 0.939999997615814,
@@ -1909,7 +1909,7 @@
                     "texto_identidade_bruto": "Organismo anfíbio senciente do Vazio, dotado de órgãos sensoriais capazes de interpretar as correntes de probabilidade das linhas temporais.",
                     "texto_historia_bruto": "Nativo das margens pantanosas e fendas do Vazio, o Cartógrafo assemelha-se a um sapo de olhos facetados e pele luminescente. Ele não é onisciente; sua biologia percebe as oscilações de probabilidade e as vibrações quânticas do ambiente, permitindo-lhe traçar mapas mentais dos caminhos que a presa provavelmente tomará nos segundos seguintes.",
                     "texto_mecanicas_bruto": "Mapeia as trajetórias de deslocamento do jogador na arena, antecipando posições futuras e lançando armadilhas vetoriais onde Geovana tentará se abrigar.",
-                    "sprite_ou_textura": "enemy_phase_4_left",
+                    "sprite_ou_textura": "enemy_phase_4_cartografo",
                     "icone": "",
                     "cor": {
                         "r": 0.259999990463257,
@@ -2003,7 +2003,7 @@
                     "texto_identidade_bruto": "Uma sanguessuga translúcida gigante, cujo estômago queima o tempo futuro como combustível. A presença dele arrasta os segundos. O ar ao seu redor é tão denso que sufoca o batimento cardíaco.",
                     "texto_historia_bruto": "A Ruptura atraiu predadores que se alimentam da passagem do tempo. O Cronófago tenta roubar de Geovana a única coisa que ela não tem: os segundos que ela perdeu hesitando antes da câmara colapsar.",
                     "texto_mecanicas_bruto": "Emite uma aura invisível constante que aplica debuffs cumulativos de lentidão. Quanto mais perto, pior. Se não for obliterado rapidamente, ele afoga a mobilidade do jogador até o zero absoluto.",
-                    "sprite_ou_textura": "enemy_phase_4_right",
+                    "sprite_ou_textura": "enemy_phase_4_cronofago",
                     "icone": "",
                     "cor": {
                         "r": 0.860000014305115,
@@ -2099,7 +2099,7 @@
                     "texto_identidade_bruto": "Um prisma vivo e odioso, formado pelos vidros de blindagem do Catalogo Temporal misturados com sangue cristalizado. Ele odeia movimentos lineares e devolve energia brutalmente.",
                     "texto_historia_bruto": "Henrique amava a óptica, o estudo da luz. A distorção pegou esse amor e o retorceu em um inimigo que não reflete a luz, mas sim a intenção assassina de Geovana de volta contra ela.",
                     "texto_mecanicas_bruto": "Levanta periodicamente um escudo refletor. Disparos frontais contra este escudo são perfeitamente devolvidos na direção do jogador, punindo falta de atenção ou 'spam' de cliques automáticos.",
-                    "sprite_ou_textura": "enemy_phase_4_left",
+                    "sprite_ou_textura": "enemy_phase_4_refrator",
                     "icone": "",
                     "cor": {
                         "r": 0.600000023841858,
@@ -2195,7 +2195,7 @@
                     "texto_identidade_bruto": "Aranha etérea que tece a gravidade. Seus fios não são de seda, mas ligações interdimensionais finíssimas que unem as massas de diferentes corpos em uma única malha defensiva abominável.",
                     "texto_historia_bruto": "Eles tentaram costurar a Ruptura de volta usando as mesmas ligações vetorias. A técnica falhou, criando tecelões sem mestres que amarram as monstruosidades umas às outras, em um simulacro torpe de família.",
                     "texto_mecanicas_bruto": "Aplica buffs em área que transferem dano entre as hordas ou concedem bônus de velocidade passivo. Para quebrar a corrente, é necessário estraçalhar a aranha tecelã isoladamente.",
-                    "sprite_ou_textura": "enemy_phase_4_right",
+                    "sprite_ou_textura": "enemy_phase_4_tecelao",
                     "icone": "",
                     "cor": {
                         "r": 1.0,
@@ -2289,7 +2289,7 @@
                     "texto_identidade_bruto": "Silhueta difusa feita de pura radiação Cherenkov anômala. Eles não atacam para matar com impacto, atacam para infectar com a decaída atômica de seus próprios corpos putrefatos.",
                     "texto_historia_bruto": "O reator da Instalação 04 derreteu junto com os técnicos. Eles vagam irradiando a dor de seus últimos milissegundos. Quando morrem, liberam a agonia em uma poça que envenena o espaço.",
                     "texto_mecanicas_bruto": "Frágil e evasivo, atira lentamente. Porém, ao morrer, o cadáver não some, mas explode em uma zona ácida/radioativa permanente que causa decaimento contínuo em Geovana se ela pisar.",
-                    "sprite_ou_textura": "enemy_phase_4_left",
+                    "sprite_ou_textura": "enemy_phase_4_eco",
                     "icone": "",
                     "cor": {
                         "r": 1.0,
@@ -3783,7 +3783,7 @@
                         "subtitle": "Fragmentos compraveis",
                         "summary": "Os códigos estilhaçados. Fichas mnemônicas que sobrescrevem a realidade da arena de combate.",
                         "desc": "Os códigos estilhaçados. Fichas mnemônicas que sobrescrevem a realidade da arena de combate.",
-                        "lore": "Geovana as compra como quem aceita um atalho que ainda nao revelou o custo inteiro. O deck vira historico da run e tambem sua assinatura.",
+                        "lore": "Geovana as compra como quem aceita um atalho que ainda nao revelou o custo inteiro. O bolso vira historico da run e tambem sua assinatura.",
                         "mechanics": "Cada compra altera estatisticas ou regras ativas. Itens consumiveis somem ao uso, itens raros exigem sorte desbloqueada e o valor da loja cresce conforme a partida amadurece.",
                         "identity_text": "Registros em fita perfurada, placas-mãe queimadas e fotos molhadas de sangue. A coleção de itens não é um jogo, é uma interface rudimentar que Geovana usa para invadir o código subjacente do mundo arruinado e reescrever as leis físicas momentaneamente.",
                         "history_text": "Durante as noites que passa acordada, ela rabisca equações de Minkowski nas costas das antigas credenciais da Ruptura. Quando ativadas no campo, o papel se desintegra em poeira temporal, rasgando o véu da realidade e injetando regras arbitrárias.",
@@ -5167,7 +5167,7 @@
                         "Speed Boost",
                         "Vento Celeste",
                         "carta",
-                        "deck",
+                        "bolso",
                         "loja"
                     ],
                     "aliases": [],
@@ -5205,7 +5205,7 @@
                             "Speed Boost",
                             "Vento Celeste",
                             "carta",
-                            "deck",
+                            "bolso",
                             "loja"
                         ]
                     }
@@ -5248,7 +5248,7 @@
                         "Porcao",
                         "Sopro Vital",
                         "carta",
-                        "deck",
+                        "bolso",
                         "loja"
                     ],
                     "aliases": [],
@@ -5286,7 +5286,7 @@
                             "Porcao",
                             "Sopro Vital",
                             "carta",
-                            "deck",
+                            "bolso",
                             "loja"
                         ]
                     }
@@ -5329,7 +5329,7 @@
                         "Disparo crescente",
                         "Odio Canalizado",
                         "carta",
-                        "deck",
+                        "bolso",
                         "loja"
                     ],
                     "aliases": [],
@@ -5367,7 +5367,7 @@
                             "Disparo crescente",
                             "Odio Canalizado",
                             "carta",
-                            "deck",
+                            "bolso",
                             "loja"
                         ]
                     }
@@ -5410,7 +5410,7 @@
                         "Tempestade",
                         "Precisao Critica",
                         "carta",
-                        "deck",
+                        "bolso",
                         "loja"
                     ],
                     "aliases": [],
@@ -5448,7 +5448,7 @@
                             "Tempestade",
                             "Precisao Critica",
                             "carta",
-                            "deck",
+                            "bolso",
                             "loja"
                         ]
                     }
@@ -5491,7 +5491,7 @@
                         "Trembo",
                         "Reversao Temporal",
                         "carta",
-                        "deck",
+                        "bolso",
                         "loja"
                     ],
                     "aliases": [],
@@ -5529,7 +5529,7 @@
                             "Trembo",
                             "Reversao Temporal",
                             "carta",
-                            "deck",
+                            "bolso",
                             "loja"
                         ]
                     }
@@ -5572,7 +5572,7 @@
                         "Roubo de Vida",
                         "Hemofluxo",
                         "carta",
-                        "deck",
+                        "bolso",
                         "loja"
                     ],
                     "aliases": [],
@@ -5610,7 +5610,7 @@
                             "Roubo de Vida",
                             "Hemofluxo",
                             "carta",
-                            "deck",
+                            "bolso",
                             "loja"
                         ]
                     }
@@ -5653,7 +5653,7 @@
                         "Speed Atack",
                         "Fluidez Letal",
                         "carta",
-                        "deck",
+                        "bolso",
                         "loja"
                     ],
                     "aliases": [],
@@ -5691,7 +5691,7 @@
                             "Speed Atack",
                             "Fluidez Letal",
                             "carta",
-                            "deck",
+                            "bolso",
                             "loja"
                         ]
                     }
@@ -5734,7 +5734,7 @@
                         "Teleporte",
                         "Salto Espacial",
                         "carta",
-                        "deck",
+                        "bolso",
                         "loja"
                     ],
                     "aliases": [],
@@ -5772,7 +5772,7 @@
                             "Teleporte",
                             "Salto Espacial",
                             "carta",
-                            "deck",
+                            "bolso",
                             "loja"
                         ]
                     }
@@ -5815,7 +5815,7 @@
                         "Petro",
                         "Sentinela Leal",
                         "carta",
-                        "deck",
+                        "bolso",
                         "loja"
                     ],
                     "aliases": [],
@@ -5853,7 +5853,7 @@
                             "Petro",
                             "Sentinela Leal",
                             "carta",
-                            "deck",
+                            "bolso",
                             "loja"
                         ]
                     }
@@ -5896,7 +5896,7 @@
                         "Defesa",
                         "Pele Cronal",
                         "carta",
-                        "deck",
+                        "bolso",
                         "loja"
                     ],
                     "aliases": [],
@@ -5934,7 +5934,7 @@
                             "Defesa",
                             "Pele Cronal",
                             "carta",
-                            "deck",
+                            "bolso",
                             "loja"
                         ]
                     }
@@ -5977,7 +5977,7 @@
                         "Sorte",
                         "Anomalia Favoravel",
                         "carta",
-                        "deck",
+                        "bolso",
                         "loja"
                     ],
                     "aliases": [],
@@ -6015,7 +6015,7 @@
                             "Sorte",
                             "Anomalia Favoravel",
                             "carta",
-                            "deck",
+                            "bolso",
                             "loja"
                         ]
                     }
@@ -6058,7 +6058,7 @@
                         "Poison",
                         "Toxina Temporal",
                         "carta",
-                        "deck",
+                        "bolso",
                         "loja"
                     ],
                     "aliases": [],
@@ -6096,7 +6096,7 @@
                             "Poison",
                             "Toxina Temporal",
                             "carta",
-                            "deck",
+                            "bolso",
                             "loja"
                         ]
                     }
@@ -6139,7 +6139,7 @@
                         "Coletora",
                         "Foice do Tempo",
                         "carta",
-                        "deck",
+                        "bolso",
                         "loja"
                     ],
                     "aliases": [],
@@ -6177,7 +6177,7 @@
                             "Coletora",
                             "Foice do Tempo",
                             "carta",
-                            "deck",
+                            "bolso",
                             "loja"
                         ]
                     }
@@ -6220,7 +6220,7 @@
                         "Mercenaria",
                         "Contrato de Guerra",
                         "carta",
-                        "deck",
+                        "bolso",
                         "loja"
                     ],
                     "aliases": [],
@@ -6258,7 +6258,7 @@
                             "Mercenaria",
                             "Contrato de Guerra",
                             "carta",
-                            "deck",
+                            "bolso",
                             "loja"
                         ]
                     }
@@ -6301,7 +6301,7 @@
                         "Devorador de Destinos",
                         "Devorador de Destinos",
                         "carta",
-                        "deck",
+                        "bolso",
                         "loja"
                     ],
                     "aliases": [],
@@ -6339,7 +6339,7 @@
                             "Devorador de Destinos",
                             "Devorador de Destinos",
                             "carta",
-                            "deck",
+                            "bolso",
                             "loja"
                         ]
                     }
@@ -6382,7 +6382,7 @@
                         "Escolha Adiada",
                         "Reserva Causal",
                         "carta",
-                        "deck",
+                        "bolso",
                         "loja"
                     ],
                     "aliases": [],
@@ -6420,7 +6420,7 @@
                             "Escolha Adiada",
                             "Reserva Causal",
                             "carta",
-                            "deck",
+                            "bolso",
                             "loja"
                         ]
                     }
@@ -6463,7 +6463,7 @@
                         "Trégua Regenerativa",
                         "Paz Tecidual",
                         "carta",
-                        "deck",
+                        "bolso",
                         "loja"
                     ],
                     "aliases": [],
@@ -6501,7 +6501,7 @@
                             "Trégua Regenerativa",
                             "Paz Tecidual",
                             "carta",
-                            "deck",
+                            "bolso",
                             "loja"
                         ]
                     }
@@ -6544,7 +6544,7 @@
                         "Cinzas da Escolha",
                         "Marca de Cinzas",
                         "carta",
-                        "deck",
+                        "bolso",
                         "loja"
                     ],
                     "aliases": [],
@@ -6582,7 +6582,7 @@
                             "Cinzas da Escolha",
                             "Marca de Cinzas",
                             "carta",
-                            "deck",
+                            "bolso",
                             "loja"
                         ]
                     }
@@ -6625,7 +6625,7 @@
                         "Reserva de Pulso",
                         "Cura Guardada",
                         "carta",
-                        "deck",
+                        "bolso",
                         "loja"
                     ],
                     "aliases": [],
@@ -6663,7 +6663,7 @@
                             "Reserva de Pulso",
                             "Cura Guardada",
                             "carta",
-                            "deck",
+                            "bolso",
                             "loja"
                         ]
                     }
@@ -6706,7 +6706,7 @@
                         "Casulo Reativo",
                         "Defesa de Rajada",
                         "carta",
-                        "deck",
+                        "bolso",
                         "loja"
                     ],
                     "aliases": [],
@@ -6744,7 +6744,7 @@
                             "Casulo Reativo",
                             "Defesa de Rajada",
                             "carta",
-                            "deck",
+                            "bolso",
                             "loja"
                         ]
                     }
@@ -6787,7 +6787,7 @@
                         "Passagem Intangível",
                         "Fase Fantasma",
                         "carta",
-                        "deck",
+                        "bolso",
                         "loja"
                     ],
                     "aliases": [],
@@ -6825,7 +6825,7 @@
                             "Passagem Intangível",
                             "Fase Fantasma",
                             "carta",
-                            "deck",
+                            "bolso",
                             "loja"
                         ]
                     }
@@ -6868,7 +6868,7 @@
                         "Âncora Vital",
                         "Selo de Retorno",
                         "carta",
-                        "deck",
+                        "bolso",
                         "loja"
                     ],
                     "aliases": [],
@@ -6906,7 +6906,7 @@
                             "Âncora Vital",
                             "Selo de Retorno",
                             "carta",
-                            "deck",
+                            "bolso",
                             "loja"
                         ]
                     }
@@ -6949,7 +6949,7 @@
                         "Inercia Cronal",
                         "Corpo Ancorado",
                         "carta",
-                        "deck",
+                        "bolso",
                         "loja"
                     ],
                     "aliases": [],
@@ -6987,7 +6987,7 @@
                             "Inercia Cronal",
                             "Corpo Ancorado",
                             "carta",
-                            "deck",
+                            "bolso",
                             "loja"
                         ]
                     }
@@ -7030,7 +7030,7 @@
                         "Leitura do Instante",
                         "Previsao Clara",
                         "carta",
-                        "deck",
+                        "bolso",
                         "loja"
                     ],
                     "aliases": [],
@@ -7068,7 +7068,7 @@
                             "Leitura do Instante",
                             "Previsao Clara",
                             "carta",
-                            "deck",
+                            "bolso",
                             "loja"
                         ]
                     }
@@ -7111,7 +7111,7 @@
                         "Margem Segura",
                         "Distancia Certa",
                         "carta",
-                        "deck",
+                        "bolso",
                         "loja"
                     ],
                     "aliases": [],
@@ -7149,7 +7149,7 @@
                             "Margem Segura",
                             "Distancia Certa",
                             "carta",
-                            "deck",
+                            "bolso",
                             "loja"
                         ]
                     }
@@ -7192,7 +7192,7 @@
                         "Moeda Estavel",
                         "Economia Fixa",
                         "carta",
-                        "deck",
+                        "bolso",
                         "loja"
                     ],
                     "aliases": [],
@@ -7230,7 +7230,7 @@
                             "Moeda Estavel",
                             "Economia Fixa",
                             "carta",
-                            "deck",
+                            "bolso",
                             "loja"
                         ]
                     }
@@ -7273,7 +7273,7 @@
                         "Orbita Coletora",
                         "Alcance Neutro",
                         "carta",
-                        "deck",
+                        "bolso",
                         "loja"
                     ],
                     "aliases": [],
@@ -7311,7 +7311,7 @@
                             "Orbita Coletora",
                             "Alcance Neutro",
                             "carta",
-                            "deck",
+                            "bolso",
                             "loja"
                         ]
                     }
@@ -7332,11 +7332,11 @@
                     "resumo": "Lembrança dolorosa. Permite resgatar habilidades e recordações esquecidas no fundo da mente arruinada.",
                     "descricao_detalhada": "O trauma apaga a memória para proteger a sanidade. Mas Geovana recusa a proteção. Ela cava nas próprias cicatrizes cerebrais para forçar a mente a relembrar ferramentas de abate que ela mesma havia abandonado.",
                     "lore": "Após dias de sobrevivência, o cérebro dela parecia um arquivo queimado. Quem disse que não posso me recordar do que esqueci? Em um surto epifânico, ela mergulhou nas próprias dores e arrancou de lá esquemas de destruição perfeitamente utilizáveis.",
-                    "mecanicas": "Rerrola opções na tela de escolha ou permite trocar itens do deck ativo por opções anteriormente descartadas, manipulando o RNG ao seu favor.",
+                    "mecanicas": "Rerrola opções na tela de escolha ou permite trocar itens do bolso ativo por opções anteriormente descartadas, manipulando o RNG ao seu favor.",
                     "nota_de_campo": "Diário de Geovana: O passado pode sangrar, mas não pode se esconder de mim.",
                     "texto_identidade_bruto": "O trauma apaga a memória para proteger a sanidade. Mas Geovana recusa a proteção. Ela cava nas próprias cicatrizes cerebrais para forçar a mente a relembrar ferramentas de abate que ela mesma havia abandonado.",
                     "texto_historia_bruto": "Após dias de sobrevivência, o cérebro dela parecia um arquivo queimado. Quem disse que não posso me recordar do que esqueci? Em um surto epifânico, ela mergulhou nas próprias dores e arrancou de lá esquemas de destruição perfeitamente utilizáveis.",
-                    "texto_mecanicas_bruto": "Rerrola opções na tela de escolha ou permite trocar itens do deck ativo por opções anteriormente descartadas, manipulando o RNG ao seu favor.",
+                    "texto_mecanicas_bruto": "Rerrola opções na tela de escolha ou permite trocar itens do bolso ativo por opções anteriormente descartadas, manipulando o RNG ao seu favor.",
                     "sprite_ou_textura": "Deck/carta-Pacto_das_Possibilidades1.png",
                     "icone": "Deck/carta-Pacto_das_Possibilidades1.png",
                     "cor": {
@@ -7354,7 +7354,7 @@
                         "Pacto das Possibilidades",
                         "Primeira Oferta",
                         "carta",
-                        "deck",
+                        "bolso",
                         "loja"
                     ],
                     "aliases": [],
@@ -7382,7 +7382,7 @@
                         "summary": "Lembrança dolorosa. Permite resgatar habilidades e recordações esquecidas no fundo da mente arruinada.",
                         "identity_text": "O trauma apaga a memória para proteger a sanidade. Mas Geovana recusa a proteção. Ela cava nas próprias cicatrizes cerebrais para forçar a mente a relembrar ferramentas de abate que ela mesma havia abandonado.",
                         "history_text": "Após dias de sobrevivência, o cérebro dela parecia um arquivo queimado. Quem disse que não posso me recordar do que esqueci? Em um surto epifânico, ela mergulhou nas próprias dores e arrancou de lá esquemas de destruição perfeitamente utilizáveis.",
-                        "mechanics_text": "Rerrola opções na tela de escolha ou permite trocar itens do deck ativo por opções anteriormente descartadas, manipulando o RNG ao seu favor.",
+                        "mechanics_text": "Rerrola opções na tela de escolha ou permite trocar itens do bolso ativo por opções anteriormente descartadas, manipulando o RNG ao seu favor.",
                         "field_note": "Diário de Geovana: O passado pode sangrar, mas não pode se esconder de mim.",
                         "related_entry_ids": [
                             "ruptura"
@@ -7392,7 +7392,7 @@
                             "Pacto das Possibilidades",
                             "Primeira Oferta",
                             "carta",
-                            "deck",
+                            "bolso",
                             "loja"
                         ]
                     }
@@ -7435,7 +7435,7 @@
                         "Solo Consolidado",
                         "Chao Estavel",
                         "carta",
-                        "deck",
+                        "bolso",
                         "loja"
                     ],
                     "aliases": [],
@@ -7473,7 +7473,7 @@
                             "Solo Consolidado",
                             "Chao Estavel",
                             "carta",
-                            "deck",
+                            "bolso",
                             "loja"
                         ]
                     }
@@ -7516,7 +7516,7 @@
                         "Fratura Cronal",
                         "Fragilidade Temporal",
                         "carta",
-                        "deck",
+                        "bolso",
                         "loja"
                     ],
                     "aliases": [],
@@ -7554,7 +7554,7 @@
                             "Fratura Cronal",
                             "Fragilidade Temporal",
                             "carta",
-                            "deck",
+                            "bolso",
                             "loja"
                         ]
                     }
@@ -7597,7 +7597,7 @@
                         "Pulso Desestabilizador",
                         "Explosao Instavel",
                         "carta",
-                        "deck",
+                        "bolso",
                         "loja"
                     ],
                     "aliases": [],
@@ -7635,7 +7635,7 @@
                             "Pulso Desestabilizador",
                             "Explosao Instavel",
                             "carta",
-                            "deck",
+                            "bolso",
                             "loja"
                         ]
                     }
@@ -7678,7 +7678,7 @@
                         "Pressao de Cerco",
                         "Alvo Cercado",
                         "carta",
-                        "deck",
+                        "bolso",
                         "loja"
                     ],
                     "aliases": [],
@@ -7716,7 +7716,7 @@
                             "Pressao de Cerco",
                             "Alvo Cercado",
                             "carta",
-                            "deck",
+                            "bolso",
                             "loja"
                         ]
                     }
@@ -7759,7 +7759,7 @@
                         "Choque de Fontes",
                         "Interferencia Temporal",
                         "carta",
-                        "deck",
+                        "bolso",
                         "loja"
                     ],
                     "aliases": [],
@@ -7797,7 +7797,7 @@
                             "Choque de Fontes",
                             "Interferencia Temporal",
                             "carta",
-                            "deck",
+                            "bolso",
                             "loja"
                         ]
                     }
@@ -7840,7 +7840,7 @@
                         "Ferrolho de Ruptura",
                         "Prego Espacial",
                         "carta",
-                        "deck",
+                        "bolso",
                         "loja"
                     ],
                     "aliases": [],
@@ -7878,7 +7878,7 @@
                             "Ferrolho de Ruptura",
                             "Prego Espacial",
                             "carta",
-                            "deck",
+                            "bolso",
                             "loja"
                         ]
                     }
@@ -7921,7 +7921,7 @@
                         "Limiar de Colapso",
                         "Ruptura Vital",
                         "carta",
-                        "deck",
+                        "bolso",
                         "loja"
                     ],
                     "aliases": [],
@@ -7959,7 +7959,7 @@
                             "Limiar de Colapso",
                             "Ruptura Vital",
                             "carta",
-                            "deck",
+                            "bolso",
                             "loja"
                         ]
                     }
@@ -8002,7 +8002,7 @@
                         "Desvio de Probabilidade",
                         "Quase Acerto",
                         "carta",
-                        "deck",
+                        "bolso",
                         "loja"
                     ],
                     "aliases": [],
@@ -8040,7 +8040,7 @@
                             "Desvio de Probabilidade",
                             "Quase Acerto",
                             "carta",
-                            "deck",
+                            "bolso",
                             "loja"
                         ]
                     }
@@ -8083,7 +8083,7 @@
                         "Ponto Cego",
                         "Ataque pelas Costas",
                         "carta",
-                        "deck",
+                        "bolso",
                         "loja"
                     ],
                     "aliases": [],
@@ -8121,7 +8121,7 @@
                             "Ponto Cego",
                             "Ataque pelas Costas",
                             "carta",
-                            "deck",
+                            "bolso",
                             "loja"
                         ]
                     }
@@ -8164,7 +8164,7 @@
                         "Mandamento da Ruptura",
                         "Terceira Lei",
                         "carta",
-                        "deck",
+                        "bolso",
                         "loja"
                     ],
                     "aliases": [],
@@ -8202,7 +8202,7 @@
                             "Mandamento da Ruptura",
                             "Terceira Lei",
                             "carta",
-                            "deck",
+                            "bolso",
                             "loja"
                         ]
                     }
@@ -8245,7 +8245,7 @@
                         "Carta Zero",
                         "Origem Numerica",
                         "carta",
-                        "deck",
+                        "bolso",
                         "loja"
                     ],
                     "aliases": [],
@@ -8283,7 +8283,7 @@
                             "Carta Zero",
                             "Origem Numerica",
                             "carta",
-                            "deck",
+                            "bolso",
                             "loja"
                         ]
                     }
@@ -8326,7 +8326,7 @@
                         "Necrocronismo",
                         "Aliados Espectrais",
                         "carta",
-                        "deck",
+                        "bolso",
                         "loja"
                     ],
                     "aliases": [],
@@ -8364,7 +8364,7 @@
                             "Necrocronismo",
                             "Aliados Espectrais",
                             "carta",
-                            "deck",
+                            "bolso",
                             "loja"
                         ]
                     }
@@ -8407,7 +8407,7 @@
                         "Coração de Antimatéria",
                         "Implosao Instavel",
                         "carta",
-                        "deck",
+                        "bolso",
                         "loja"
                     ],
                     "aliases": [],
@@ -8445,7 +8445,7 @@
                             "Coração de Antimatéria",
                             "Implosao Instavel",
                             "carta",
-                            "deck",
+                            "bolso",
                             "loja"
                         ]
                     }
@@ -8488,7 +8488,7 @@
                         "Cofre do Excesso",
                         "Reserva de Overkill",
                         "carta",
-                        "deck",
+                        "bolso",
                         "loja"
                     ],
                     "aliases": [],
@@ -8526,7 +8526,7 @@
                             "Cofre do Excesso",
                             "Reserva de Overkill",
                             "carta",
-                            "deck",
+                            "bolso",
                             "loja"
                         ]
                     }

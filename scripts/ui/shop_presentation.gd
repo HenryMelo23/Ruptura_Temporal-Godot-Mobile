@@ -137,7 +137,7 @@ func input_hints(g) -> Array:
 			hints.append([_pad(g, "lacerante_empower"), "QUEIMAR"])
 		if reserve:
 			hints.append([_pad(g, "boss"), "TRAVAR"])
-		hints.append([_pad(g, "secondary"), "DECK"])
+		hints.append([_pad(g, "secondary"), "BOLSO"])
 		hints.append([_pad(g, "pause"), "SAIR"])
 	elif g._uses_touch_ui():
 		hints.append(["TOQUE NO ITEM", "ESCOLHER"])
@@ -154,7 +154,7 @@ func input_hints(g) -> Array:
 			hints.append(["B", "QUEIMAR"])
 		if reserve:
 			hints.append(["R", "TRAVAR"])
-		hints.append(["E", "DECK"])
+		hints.append(["E", "BOLSO"])
 		hints.append(["ESC", "SAIR"])
 	return hints
 
@@ -426,7 +426,7 @@ func draw_tutorial_line(g, rect: Rect2, portrait: bool) -> void:
 	var right: Rect2 = Rect2(Vector2(inner.position.x + half_w + gap, inner.position.y), Vector2(half_w, inner.size.y))
 	var text_size: int = 13 if not portrait else 11
 	g._draw_wrapped_clamped("REROLL: troca ofertas.", left, text_size, Color(0.78, 0.94, 1.0, 0.94), 1)
-	g._draw_wrapped_clamped("COMPRAR: entra no deck; custo sobe.", right, text_size, Color(0.98, 0.88, 0.28, 0.94), 1)
+	g._draw_wrapped_clamped("COMPRAR: entra no bolso; custo sobe.", right, text_size, Color(0.98, 0.88, 0.28, 0.94), 1)
 
 
 func card_stat_chips(card_name: String) -> Array:
@@ -621,8 +621,8 @@ func purchase_stage(progress: float) -> String:
 	if progress < 0.2:
 		return "CONFIRMANDO COMPRA"
 	if progress < 0.78:
-		return "TRANSFERINDO PARA O DECK"
-	return "DECK ATUALIZADO"
+		return "TRANSFERINDO PARA O BOLSO"
+	return "BOLSO ATUALIZADO"
 
 
 func draw_purchase_transfer_fx(g, origin: Vector2, target: Vector2, progress: float, accent: Color) -> void:
@@ -762,7 +762,7 @@ func draw(g, viewport: Vector2) -> void:
 			card = previous_cards[slot]
 		var accent: Color = g._card_rarity_color(card)
 		g.draw_line(detail.position + Vector2(-12, 4), Vector2(detail.position.x - 12, detail.end.y), Color(CYAN, 0.25), 1)
-		text(g, "%s  /  NO DECK: %d" % [g._card_rarity_label(card), g._card_count(card)], Rect2(detail.position, Vector2(detail.size.x, 24)), 13, accent)
+		text(g, "%s  /  NO BOLSO: %d" % [g._card_rarity_label(card), g._card_count(card)], Rect2(detail.position, Vector2(detail.size.x, 24)), 13, accent)
 		text(g, (CardCatalogDefinitions.display_name(card) if card.has("name") else "Vaga vazia").to_upper(), Rect2(detail.position + Vector2(0, 26), Vector2(detail.size.x, 32)), 23 if not small else 19, PAPER)
 		if not compact:
 			text(g, String(card.get("nick", "")), Rect2(detail.position + Vector2(0, 62), Vector2(detail.size.x, 22)), 15, CYAN)
@@ -945,7 +945,7 @@ func draw_deck_button(g, rect: Rect2, now: float) -> void:
 		var c := Rect2(stack + Vector2(-9 + k * 3, -13 + k * 2), Vector2(16, 22))
 		g.draw_rect(c, Color(0.1, 0.14, 0.16), true)
 		g.draw_rect(c, Color(GOLD, 0.8 - float(2 - k) * 0.2), false, 1.5)
-	text(g, "MEU DECK", Rect2(rect.position + Vector2(42, 4), Vector2(rect.size.x - 50, rect.size.y * 0.45)), 12, Color(PAPER, 0.85 if enabled else 0.5))
+	text(g, "MEU BOLSO", Rect2(rect.position + Vector2(42, 4), Vector2(rect.size.x - 50, rect.size.y * 0.45)), 12, Color(PAPER, 0.85 if enabled else 0.5))
 	var pulse: float = 0.0
 	if g._shop_purchase_animating():
 		var p: float = 1 - g.shop_purchase_anim_timer / g.SHOP_PURCHASE_ANIM_TIME
@@ -1145,7 +1145,7 @@ func draw_legacy(g, viewport: Vector2) -> void:
 		g._draw_shop_spend_anim(Vector2(viewport.x * 0.5, 132.0))
 		g._draw_shop_tutorial_line(Rect2(header.position + Vector2(20.0, 90.0), Vector2(header.size.x - 40.0, 28.0)), true)
 		g._draw_shop_round_button(g._shop_reroll_center(viewport), g._shop_round_button_radius(viewport), "REROLL", reroll_accent, g.shop_controller.can_reroll(), "reroll")
-		g._draw_shop_round_button(g._shop_deck_center(viewport), g._shop_round_button_radius(viewport), "DECK", Color(0.64, 0.88, 1.0), g._deck_total_cards() > 0 and not purchase_animating, "deck")
+		g._draw_shop_round_button(g._shop_deck_center(viewport), g._shop_round_button_radius(viewport), "BOLSO", Color(0.64, 0.88, 1.0), g._deck_total_cards() > 0 and not purchase_animating, "deck")
 
 		var w = viewport.x * 0.74
 		var h = min(242.0, viewport.y * 0.19)
@@ -1275,7 +1275,7 @@ func draw_legacy(g, viewport: Vector2) -> void:
 	g._draw_shop_spend_anim(Vector2(viewport.x * 0.5, 116.0))
 	g._draw_shop_tutorial_line(Rect2(header.position + Vector2(22.0, 74.0), Vector2(header.size.x - 44.0, 22.0)), false)
 	g._draw_shop_round_button(g._shop_reroll_center(viewport), g._shop_round_button_radius(viewport), "REROLL", reroll_accent, g.shop_controller.can_reroll(), "reroll")
-	g._draw_shop_round_button(g._shop_deck_center(viewport), g._shop_round_button_radius(viewport), "DECK", Color(0.64, 0.88, 1.0), g._deck_total_cards() > 0 and not purchase_animating, "deck")
+	g._draw_shop_round_button(g._shop_deck_center(viewport), g._shop_round_button_radius(viewport), "BOLSO", Color(0.64, 0.88, 1.0), g._deck_total_cards() > 0 and not purchase_animating, "deck")
 	if purchase_animating and shop_cards.size() > purchase_index:
 		g._draw_centered(g._shop_purchase_stage(purchase_progress), Vector2(viewport.x * 0.5, 124), g._readable_text_size(14), shop_cards[purchase_index]["color"])
 	elif shop_select_pulse_timer > 0.0 and shop_cards.size() > shop_selected:
@@ -1424,7 +1424,7 @@ func draw_legacy(g, viewport: Vector2) -> void:
 
 
 		var owned_count = g._card_count(sel_card)
-		var owned_text = "POSSUIDO NO DECK: %d" % owned_count
+		var owned_text = "POSSUIDO NO BOLSO: %d" % owned_count
 		var owned_pos = Vector2(sep_x + 24, panel_y + panel_h - 18)
 		g.draw_string(font, owned_pos, owned_text, HORIZONTAL_ALIGNMENT_LEFT, -1, g._readable_text_size(13), sel_card["color"])
 		if g._can_toggle_shop_reserve(shop_selected):

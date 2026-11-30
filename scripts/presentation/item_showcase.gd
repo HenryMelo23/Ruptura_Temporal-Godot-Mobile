@@ -46,6 +46,18 @@ static func _load_manifest() -> void:
 		_item_names[String(key)] = String(entry.get("item", ""))
 
 
+## Caminho da sprite do item da carta ("" sem arte): o catalogo carrega em
+## thread pelo RTCatalogArtLoader em vez de load() sincrono.
+static func texture_path(card: Dictionary) -> String:
+	if not _loaded:
+		_load_manifest()
+	var key: String = String(_by_name.get(normalize(String(card.get("name", ""))), ""))
+	if key == "":
+		return ""
+	var full := ITEMS_ROOT + key + ".png"
+	return full if ResourceLoader.exists(full) else ""
+
+
 ## Sprite do item da carta (null quando ainda nao ha arte).
 static func texture(card: Dictionary) -> Texture2D:
 	if not _loaded:

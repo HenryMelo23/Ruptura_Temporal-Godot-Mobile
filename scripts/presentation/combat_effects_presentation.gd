@@ -17,6 +17,7 @@ const Devorador = preload("res://scripts/presentation/devorador_destinos_present
 const LaceranteVfx = preload("res://scripts/presentation/lacerante_vfx_presentation.gd")
 const MerchantRiftPresentation = preload("res://scripts/presentation/merchant_rift_presentation.gd")
 const MistGuidePresentation = preload("res://scripts/presentation/mist_guide_presentation.gd")
+const ChronoFx = preload("res://scripts/presentation/chrono_corruption_presentation.gd")
 const ADVANCED_WORLD_CHANNELS: Array[String] = []
 
 # Draws through the main CanvasItem; state stays on the host during migration.
@@ -308,6 +309,7 @@ static func _draw_game(game: Node2D, viewport: Vector2) -> void :
 		game._draw_larapio_ultimate_portals(camera)
 		RTLarapioPresentation.draw_world(game, camera)
 		RTSuturerThreatPresentation.draw_world(game, camera)
+		ChronoFx.draw_world(game, camera)
 		game._draw_larapio_coin_drops(camera)
 		game._draw_arauto_card_drops(camera)
 		game._draw_arauto_evolution_fragment(camera)
@@ -388,6 +390,8 @@ static func _draw_game(game: Node2D, viewport: Vector2) -> void :
 		game._draw_boss3_miasma_overlay(viewport, camera)
 	if game._is_umbra_miasma_active() and phase_world:
 		game._draw_umbra_miasma_overlay(viewport, camera)
+	if phase_world:
+		ChronoFx.draw_screen(game, viewport, camera)
 	if phase_world:
 		game._draw_apolo_phase5_exhibition_world(camera)
 	if not game._merchant_dimension().active and game.current_phase == RTSertaoController.PHASE:

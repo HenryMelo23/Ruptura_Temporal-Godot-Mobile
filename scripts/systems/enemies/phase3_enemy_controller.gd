@@ -5,6 +5,8 @@ extends Node
 # clients receive the resulting enemy/projectile snapshots through the existing
 # replication path.
 
+const ChronoP3 := preload("res://scripts/systems/enemies/chrono_corruption_phase3.gd")
+
 var game: Node = null
 
 
@@ -37,7 +39,12 @@ func update_enemy(enemy: Dictionary, delta: float) -> void:
 
 
 func movement_speed_multiplier(enemy: Dictionary) -> float:
-	return game.PHASE3_RELIC_FERVOR_SPEED_MULT if float(enemy.get("phase3_fervor_timer", 0.0)) > 0.0 else 1.0
+	if float(enemy.get("phase3_fervor_timer", 0.0)) <= 0.0:
+		return 1.0
+	# Relicario com Corrupcao Cronologica: Fervor 5x mais forte.
+	if float(enemy.get("chrono_fervor_until", 0.0)) > float(game.time_alive):
+		return ChronoP3.fervor_speed_multiplier(game.PHASE3_RELIC_FERVOR_SPEED_MULT)
+	return game.PHASE3_RELIC_FERVOR_SPEED_MULT
 
 
 func _update_devoto(enemy: Dictionary, delta: float, target_pos: Vector2) -> void:

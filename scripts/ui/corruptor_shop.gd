@@ -277,7 +277,7 @@ func draw(g: Node2D, viewport: Vector2) -> void:
 	var info := Rect2(Vector2(visor.position.x + 28, inner.end.y + 8), Vector2(visor.size.x - 56, (96 if not small else 72)))
 	if not card_now.is_empty():
 		var max_count: int = g._card_max_count(card_now)
-		var deck_label: String = ("NO DECK: %d/%d" % [g._card_count(card_now), max_count]) if max_count < 100 else ("NO DECK: %d" % g._card_count(card_now))
+		var deck_label: String = ("NO BOLSO: %d/%d" % [g._card_count(card_now), max_count]) if max_count < 100 else ("NO BOLSO: %d" % g._card_count(card_now))
 		sp.text(g, "%s   ·   %s   ·   %d/%d" % [CardCatalogDefinitions.display_name(card_now).to_upper(), deck_label, index + 1, pool.size()], Rect2(info.position, Vector2(info.size.x * 0.68, 24)), 17 if not small else 14, accent)
 		sp.paragraph(g, String(card_now.get("desc", "")), Rect2(info.position + Vector2(0, 26), Vector2(info.size.x * 0.68, info.size.y - 28)), 14 if not small else 12)
 	var pick_rect := Rect2(Vector2(info.end.x - info.size.x * 0.28, info.position.y + 8), Vector2(info.size.x * 0.28, 52 if not small else 42))

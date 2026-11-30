@@ -2,6 +2,7 @@ extends RefCounted
 const Lightning = preload("res://scripts/presentation/lightning_presentation.gd")
 const HenryQuimeraPresentation = preload("res://scripts/presentation/henry_quimera_presentation.gd")
 const PlayerStatusVfx = preload("res://scripts/presentation/player_status_vfx_presentation.gd")
+const ChronoFx = preload("res://scripts/presentation/chrono_corruption_presentation.gd")
 
 const CROWD_BATCH_THRESHOLD := 32
 const PERFORMANCE_CROWD_BATCH_THRESHOLD := 12
@@ -192,6 +193,10 @@ static func _draw_enemies_body(game: Node2D, camera: Vector2) -> void :
 			var hit_flash_k: float = clampf(hit_flash_left / 0.12, 0.0, 1.0)
 			modulate_color = modulate_color.lerp(Color(1.0, 1.0, 1.0, alpha), 0.85 * hit_flash_k)
 			visual_size *= 1.0 + 0.055 * hit_flash_k
+		if enemy.has("chrono"):
+			visual_size *= float(enemy.get("chrono_scale", 1.0))
+			draw_pos.y -= float(enemy.get("chrono_lift", 0.0))
+			modulate_color = ChronoFx.tint(modulate_color, t, uid)
 		var batchable: bool = tex != null and not (tex is AtlasTexture)
 		var shadow_done := false
 		if shadows_on and batchable and alpha > 0.0:
@@ -402,6 +407,8 @@ static func _draw_enemy_overlays(game: Node2D, r: Array, camera: Vector2, t: flo
 # floor instead of washing over neighbouring enemies.
 static func _draw_enemy_ground_decor(game: Node2D, r: Array, camera: Vector2, t: float) -> void:
 	var kind: String = r[R_KIND]
+	if Dictionary(r[R_ENEMY]).has("chrono"):
+		ChronoFx.draw_aura(game, r[R_ENEMY], r[R_POS], r[R_VISUAL_SIZE], t, r[R_UID])
 	if kind == game.ENEMY_COMMON:
 		return
 	var enemy: Dictionary = r[R_ENEMY]

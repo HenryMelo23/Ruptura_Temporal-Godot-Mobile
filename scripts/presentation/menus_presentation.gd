@@ -2491,7 +2491,7 @@ static func _draw_card_detail_panel(game: Node2D, card: Dictionary, rect: Rect2,
 	game.draw_rect(rect, Color(0.02, 0.025, 0.04, 0.92), true)
 	game.draw_rect(rect, Color(rarity_color.r, rarity_color.g, rarity_color.b, 0.78), false, 2)
 	game.draw_string(game.font, rect.position + Vector2(18, 26), CardCatalogDefinitions.display_name(card).to_upper(), HORIZONTAL_ALIGNMENT_LEFT, -1, 18 if compact else 22, color)
-	var count_text = "x%d NO DECK" % owned_count if owned_count > 0 else "AINDA NAO POSSUI"
+	var count_text = "x%d NO BOLSO" % owned_count if owned_count > 0 else "AINDA NAO POSSUI"
 	game.draw_string(game.font, rect.position + Vector2(18, 48), "%s | %s" % [game._card_rarity_label(card), count_text], HORIZONTAL_ALIGNMENT_LEFT, -1, 12, rarity_color)
 	game._draw_card_stat_chips(game._card_stat_chips(String(card["name"])), rect.position + Vector2(rect.size.x * 0.42, 17.0), rect.size.x * 0.54, color, 12)
 	var desc_y = 60.0 if compact else 72.0

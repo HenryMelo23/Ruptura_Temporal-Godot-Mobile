@@ -13,6 +13,8 @@ const SECTIONS := ["Registro"]
 const DIM_LABELS := {1: "Castelo", 2: "Mundo branco", 3: "Catedral", 4: "Nexo", 5: "Cápsula", 6: "Chaga", 7: "Cinzas", 8: "Sertão", 9: "Cripta", 10: "Bailão"}
 const GAP := 12.0
 const TAP_SLOP := 14.0
+const ArtLoader := preload("res://scripts/catalog/catalog_art_loader.gd")
+const ItemShowcase := preload("res://scripts/presentation/item_showcase.gd")
 const COMBAT_PORTRAITS := {
 	"nevasca": "res://assets/sprites/boss2_remaster/idle/idle_01.png",
 	"pai_rato": "res://assets/sprites/boss3/remake/idle/idle_01.png",
@@ -185,14 +187,23 @@ static func apply_subfilter(host: Node, items: Array) -> Array:
 	return out
 
 
+## Caminho da arte carregada em thread (retrato de chefe, sprite do item ou
+## imagem do livro); "" quando a arte vem do dicionario de texturas do jogo.
+static func art_path(item: Dictionary) -> String:
+	var item_path: String = ItemShowcase.texture_path(item) if String(item.get("kind", "")) == "card" else ""
+	return String(COMBAT_PORTRAITS.get(String(item.get("id", "")), item_path if item_path != "" else item.get("texture_path", "")))
+
+
 static func texture_for(host: Node, item: Dictionary) -> Texture2D:
 	var id: String = String(item.get("id", ""))
+	# Itens: a sprite do objeto (a mesma da loja) no lugar da arte da carta.
+	var item_path: String = ItemShowcase.texture_path(item) if String(item.get("kind", "")) == "card" else ""
+	if item_path != "":
+		return ArtLoader.texture(item_path)
 	if COMBAT_PORTRAITS.has(id):
-		var portrait_path: String = COMBAT_PORTRAITS[id]
-		if not _tex_cache.has(portrait_path):
-			_tex_cache[portrait_path] = load(portrait_path) if ResourceLoader.exists(portrait_path) else null
-		if _tex_cache[portrait_path] is Texture2D:
-			return _tex_cache[portrait_path]
+		var portrait: Texture2D = ArtLoader.texture(COMBAT_PORTRAITS[id])
+		if portrait != null or ArtLoader.pending(COMBAT_PORTRAITS[id]):
+			return portrait
 	if id in ["sineiro_boreal", "suturador_ambar"]:
 		var sheet: Texture2D = host._catalog_item_texture(item)
 		if sheet != null:
@@ -208,14 +219,15 @@ static func texture_for(host: Node, item: Dictionary) -> Texture2D:
 			return frame
 	var path: String = String(item.get("texture_path", ""))
 	if path != "":
-		if not _tex_cache.has(path):
-			_tex_cache[path] = load(path) if ResourceLoader.exists(path) else null
-		if _tex_cache[path] != null:
-			return _tex_cache[path]
+		var tex: Texture2D = ArtLoader.texture(path)
+		if tex != null or ArtLoader.pending(path):
+			return tex
 	return host._catalog_item_texture(item)
 
 
 static func discovered_count(host: Node) -> Vector2i:
+	if host.mode == "catalog" and host.catalog_cache.has("discovered"):
+		return host.catalog_cache["discovered"]
 	var total := 0
 	var open := 0
 	for tab in range(CATEGORIES.size()):
@@ -223,6 +235,8 @@ static func discovered_count(host: Node) -> Vector2i:
 			total += 1
 			if not host._catalog_item_locked(item):
 				open += 1
+	if host.mode == "catalog":
+		host.catalog_cache["discovered"] = Vector2i(open, total)
 	return Vector2i(open, total)
 
 
@@ -257,7 +271,10 @@ static func draw_art(host: Node, item: Dictionary, rect: Rect2) -> void:
 		return
 	var tex: Texture2D = texture_for(host, item)
 	if tex == null:
-		host._draw_centered_with_font(host.menu_ui_font, String(item.get("name", "?")).left(1), rect.get_center() + Vector2(0, 14), 40, Color(MUTED, 0.6))
+		if ArtLoader.pending(art_path(item)):
+			ArtLoader.draw_loading(host, rect, ACCENT)
+		else:
+			host._draw_centered_with_font(host.menu_ui_font, String(item.get("name", "?")).left(1), rect.get_center() + Vector2(0, 14), 40, Color(MUTED, 0.6))
 		return
 	host._draw_texture_contain(tex, rect, Color.WHITE)
 	_draw_enemy_identity(host, item, rect)
@@ -287,13 +304,10 @@ static func _draw_art_clipped(host: Node, item: Dictionary, rect: Rect2, clip: R
 
 
 static func _draw_enemy_identity(host: Node, item: Dictionary, rect: Rect2) -> void:
+	# O Rebobinador ja tem sprite propria; so o Briguer ainda usa o corpo do
+	# Errante e ganha o escudo desenhado por cima.
 	var id: String = String(item.get("id", ""))
-	if id == "rebobinador":
-		var center: Vector2 = rect.get_center() + Vector2(0.0, rect.size.y * 0.11)
-		var radius: float = minf(rect.size.x, rect.size.y) * 0.34
-		host.draw_arc(center, radius, -PI * 0.72, PI * 0.68, 32, Color(1.0, 0.52, 0.12, 0.85), 3.0, true)
-		host.draw_circle(center + Vector2(radius * 0.88, -radius * 0.25), 4.0, Color(1.0, 0.82, 0.32, 0.95))
-	elif id == "briguer_escudeiro":
+	if id == "briguer_escudeiro":
 		var center: Vector2 = rect.get_center() + Vector2(rect.size.x * 0.22, rect.size.y * 0.10)
 		var radius: float = minf(rect.size.x, rect.size.y) * 0.28
 		host.draw_arc(center, radius, -PI * 0.48, PI * 0.48, 24, Color(0.68, 0.96, 1.0, 0.88), 4.0, true)
@@ -497,6 +511,8 @@ static func reader_text(host: Node, item: Dictionary) -> String:
 
 
 static func sync(host: Node, delta: float) -> void:
+	if host.mode == "catalog":
+		ArtLoader.prefetch(host, CATEGORIES.size(), texture_for)
 	if host.mode != "catalog" or not host.catalog_detail_open:
 		if is_instance_valid(host.catalog_detail_text):
 			host.catalog_detail_text.hide()

@@ -2894,7 +2894,7 @@ func _enemy_report_name(kind: String) -> String:
 		ENEMY_AGGLOMERATOR: return "Aglomerador"
 		ENEMY_CURATER: return "Curete"
 		ENEMY_LARAPIO: return "Larapio"
-		ENEMY_ATIRADOR: return "Pinguim atirador"
+		ENEMY_ATIRADOR: return "Guindin"
 		ENEMY_KAMIKAZE: return "Pinguim kamikaze"
 		ENEMY_PYRO_PENGUIN: return "Pinguim vermelho"
 		ENEMY_COUT_ATTACK_SPEED: return "Rebobinador"
@@ -3555,7 +3555,7 @@ func _send_run_report_to_discord(payload: Dictionary) -> void :
 		{"name": "Configuracoes", "value": _limit_discord_field(settings_line), "inline": true},
 		{"name": "Dano em inimigos", "value": _limit_discord_field("total %d\n%s" % [int(round(float(payload["enemy_damage_total"]))), String(payload["enemy_damage_breakdown"])]), "inline": false},
 		{"name": "Bosses", "value": _limit_discord_field("total %s\n%s" % [str(payload.get("boss_damage_total", 0)), String(payload["boss_report"])]), "inline": false},
-		{"name": "Deck detalhado (%d)" % int(payload["cards_total"]), "value": _limit_discord_field(_cards_detailed_report_text()), "inline": false},
+		{"name": "Bolso detalhado (%d)" % int(payload["cards_total"]), "value": _limit_discord_field(_cards_detailed_report_text()), "inline": false},
 		{"name": "Sinais de balanceamento", "value": _limit_discord_field("\n".join(flags)), "inline": false},
 		{"name": "Ranking", "value": ranking_url, "inline": false}
 	]
@@ -18524,6 +18524,7 @@ func _damage_enemy(enemy: Dictionary, amount: float, source: String, show_text: 
 	amount *= _fragilidade_enemy_multiplier(enemy, source)
 	amount *= _pressao_cerco_enemy_multiplier(enemy, source)
 	amount *= henry_incendiary_ability_controller.damage_taken_multiplier(enemy, source)
+	amount *= enemy_manager.chrono.damage_taken_multiplier(enemy, amount)
 	var damage_manifestation: String = source_manifestation if source_manifestation != "" else _damage_source_manifestation_key(source_peer_id)
 	if damage_manifestation == "eletrica" and source != "eletrica_static_lightning":
 		var source_tag: = _eletrica_damage_source_category(source, effective_source_category)
@@ -19263,7 +19264,7 @@ func _kill_enemy(enemy: Dictionary) -> void :
 	if bool(enemy.get("skip_rewards", false)):
 		enemies.erase(enemy)
 		return
-	if _try_reconstitute_enemy(enemy):
+	if enemy_manager.chrono.intercept_death(enemy) or _try_reconstitute_enemy(enemy):
 		return
 	_handle_devorador_enemy_death(enemy)
 	_register_valid_necro_kill(enemy)
@@ -20271,6 +20272,7 @@ func _environment_player_slow_mult() -> float:
 	if current_phase == RTBaileController.PHASE and not _merchant_dimension().active:
 		mult = minf(mult, baile_controller.move_multiplier())
 	mult = minf(mult, _dimension_rupture().move_speed_multiplier())
+	mult = minf(mult, enemy_manager.chrono.player_move_mult())
 	if player_frost_stacks > 0:
 		mult = minf(mult, maxf(0.3, 1.0 - FROST_SLOW_PER_STACK * float(player_frost_stacks)))
 	if boss_wave_slow_timer > 0.0:
@@ -35062,6 +35064,7 @@ func _activate_menu_option(key: String) -> void :
 			catalog_selected = 0
 			catalog_scroll_index = 0
 			catalog_detail_open = false
+			catalog_cache.clear()
 			mode = "catalog"
 		"progress":
 			player_progress_recovery_revealed = false
@@ -35227,7 +35230,7 @@ func _catalog_enemy_items() -> Array:
 		{"kind": "enemy", "name": "Larapio", "summary": "Um ladrao de pontos com rota de fuga.", "desc": "Ele nao quer lutar ate o fim. Quer entrar, roubar, provocar e escapar por um portal antes que a cobranca chegue.", "lore": "Dizem que o Larapio nasceu de recompensas perdidas entre linhas temporais. Toda moeda roubada parece uma piada pequena contra o jogador.", "mechanics": "Cria uma decisao de prioridade: perseguir para recuperar valor ou manter a rota segura contra a onda principal.", "color": Color(0.74, 0.24, 1.0), "texture": "larapio"},
 		{"kind": "enemy", "name": "Rebobinador", "summary": "O inimigo que ensina a morte a voltar.", "desc": "Sua aura laranja nao e uma arma direta; e uma promessa. Tudo que cai perto dele tenta se recompor, como se a derrota tivesse sido escrita errado.", "lore": "Os Rebobinadores sao pequenos altares da Ruptura. Eles nao curam: negociam com o segundo anterior e puxam corpos de volta pela costura.", "mechanics": "Controle de area e prioridade. Inimigos reerguidos voltam uma unica vez, apos animacao de reconstituicao, e mudam o ritmo da limpeza.", "color": Color(1.0, 0.58, 0.16), "texture": "enemy_common_phase_1"},
 		{"kind": "enemy", "name": "Briguer Escudeiro", "summary": "Um corpo dividido entre defesa e furia.", "desc": "Quando o escudo esta erguido, ele avanca pesado e confiante. Quando perde o peso da protecao, vira pressa, raiva e improviso.", "lore": "O Escudeiro e a Ruptura tentando aprender disciplina. O resultado e bruto, instavel e ofensivo demais para uma defesa verdadeira.", "mechanics": "Alterna leitura frontal e janela agressiva. O jogador precisa escolher se contorna a guarda ou aproveita o periodo sem escudo antes que ele encurte distancia.", "color": Color(0.42, 0.92, 1.0), "texture": "enemy_common_phase_1"},
-		{"kind": "enemy", "name": "Pinguim Atirador", "summary": "Frio, organizado e irritantemente paciente.", "desc": "Na fase gelada, ate o inimigo comum aprende cadencia. Ele nao precisa lotar a tela de tiros: basta alternar com o grupo e fechar saidas.", "lore": "Os pinguins sao criaturas da segunda ruptura, nascidas de um mapa que confunde fofura com sobrevivencia hostil.", "mechanics": "Atua em revezamento com outros pinguins comuns, criando pressao legivel sem transformar a fase em parede impossivel.", "color": Color(0.54, 0.88, 1.0), "texture": "enemy_common_phase_2_left"},
+		{"kind": "enemy", "name": "Guindin", "summary": "Frio, organizado e irritantemente paciente.", "desc": "Na fase gelada, ate o inimigo comum aprende cadencia. Ele nao precisa lotar a tela de tiros: basta alternar com o grupo e fechar saidas.", "lore": "Os pinguins sao criaturas da segunda ruptura, nascidas de um mapa que confunde fofura com sobrevivencia hostil.", "mechanics": "Atua em revezamento com outros pinguins comuns, criando pressao legivel sem transformar a fase em parede impossivel.", "color": Color(0.54, 0.88, 1.0), "texture": "enemy_common_phase_2_left"},
 		{"kind": "enemy", "name": "Pinguim Kamikaze", "summary": "Um risco que se anuncia chegando.", "desc": "Ele entra como urgencia. O corpo inteiro dele parece aceitar o proprio fim, desde que Geovana esteja perto o bastante quando isso acontecer.", "lore": "O Kamikaze e o gelo rachando por dentro: uma criatura que aprendeu que impacto tambem e linguagem.", "mechanics": "Forca reposicionamento rapido e pune agrupamento descuidado; funciona como interruptor de conforto na segunda fase.", "color": Color(0.82, 0.94, 1.0), "texture": "enemy_common_phase_2_right"},
 		{"kind": "enemy", "name": "Pinguim Incendiario", "summary": "Fogo em um mundo de gelo.", "desc": "Ele prova que a Ruptura nao respeita tema. No meio da nevasca, abre paredes de calor e transforma caminho seguro em decisao urgente.", "lore": "O Incendiario parece uma contradicao viva: um pinguim carregando a febre de outra fase dentro do peito.", "mechanics": "Controla espaco com paredes de fogo e deve ser lido como alterador de rota, nao apenas como mais um alvo na tela.", "color": Color(1.0, 0.46, 0.2), "texture": "enemy_common_phase_2_left"},
 		{"kind": "enemy", "name": "Devoto", "summary": "Fe corrompida em forma de perseguidor.", "desc": "Na terceira ruptura, alguns inimigos nao parecem nascer da fome, mas de uma ideia fixa: aproximar, insistir, converter pressao em erro.", "lore": "Os Devotos cercam o Pai-Rato como uma liturgia quebrada. Cada passo deles parece repetir uma prece que ninguem lembra por inteiro.", "mechanics": "Pressao corporal da fase 3. Funciona junto com venenos, rituais e projeteis para impedir que Geovana jogue parada.", "color": Color(0.74, 1.0, 0.46), "texture": "enemy_phase_3_left"},
@@ -35313,7 +35316,12 @@ func _catalog_item_texture(item: Dictionary) -> Texture2D:
 	return null
 
 
+## Com a tela do catalogo aberta, as entradas de cada aba sao montadas uma vez
+## por visita (abrir o catalogo limpa o cache): montar as 7 abas custava ~100 ms
+## por quadro.
 func _catalog_public_entries_for_tab(tab_index: int) -> Array:
+	if mode == "catalog" and catalog_cache.has(tab_index):
+		return catalog_cache[tab_index]
 	var visible_manifestations: Array = _manifest_selection_visible_items(false)
 	var visible_spectrums: Array = _manifest_selection_visible_items(true)
 	var entries: Array = CatalogRepository.entries_for_tab(tab_index, visible_manifestations, visible_spectrums, CARDS)
@@ -35329,6 +35337,8 @@ func _catalog_public_entries_for_tab(tab_index: int) -> Array:
 					public_related_ids.append(related_id)
 			entry["related_entry_ids"] = public_related_ids
 		public_entries.append(entry)
+	if mode == "catalog":
+		catalog_cache[tab_index] = public_entries
 	return public_entries
 
 
@@ -35340,8 +35350,14 @@ func _catalog_all_items_by_tab() -> Array:
 
 
 func _catalog_items() -> Array:
+	var key := "items:%d:%s:%s:%s" % [catalog_tab, catalog_search_query, catalog_filter_mode, catalog_subfilter]
+	if mode == "catalog" and catalog_cache.has(key):
+		return catalog_cache[key]
 	var base_items: Array = _catalog_public_entries_for_tab(catalog_tab)
-	return CatalogInterface.apply_subfilter(self, CatalogRepository.filter_entries(base_items, catalog_search_query, catalog_filter_mode))
+	var items: Array = CatalogInterface.apply_subfilter(self, CatalogRepository.filter_entries(base_items, catalog_search_query, catalog_filter_mode))
+	if mode == "catalog":
+		catalog_cache[key] = items
+	return items
 
 
 func _catalog_find_entry(entry_id: String) -> Dictionary:

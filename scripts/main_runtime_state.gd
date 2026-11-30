@@ -3379,6 +3379,8 @@ var buttons = {}
 var menu_buttons = {}
 var settings_buttons = {}
 var catalog_tab = 0
+## Entradas do catalogo montadas nesta visita (limpo ao abrir a tela).
+var catalog_cache: Dictionary = {}
 var catalog_selected = 0
 var catalog_scroll_index = 0
 var catalog_detail_open = false

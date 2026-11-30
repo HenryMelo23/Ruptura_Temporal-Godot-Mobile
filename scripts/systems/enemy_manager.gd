@@ -96,6 +96,8 @@ var dead_enemy_buffer: Array = []
 var phase2_common_uid_buffer: Array[int] = []
 var phase2_common_shooter_uids: Dictionary = {}
 var horde = preload("res://scripts/systems/enemies/horde_pressure_controller.gd").new()
+## Corrupcao Cronologica (mutacao apos 8 min na mesma fase).
+var chrono = preload("res://scripts/systems/enemies/chrono_corruption_controller.gd").new()
 var lod_target_positions: Array = []
 
 
@@ -103,6 +105,7 @@ func bind_game(p_game: Node) -> void:
 	game = p_game
 	separation_accumulator = 0.0
 	horde.configure(p_game)
+	chrono.bind_game(p_game)
 	reset_special_pacing(true)
 	clear_spatial_index()
 
@@ -506,6 +509,7 @@ func update_enemies(delta: float) -> void:
 	if game == null or not game._is_world_authority():
 		return
 	var cost_started := Time.get_ticks_usec()
+	chrono.update(delta)
 	_update_enemies_body(delta)
 	horde.note_update_cost(Time.get_ticks_usec() - cost_started)
 
@@ -595,6 +599,7 @@ func _update_enemies_body(delta: float) -> void:
 			continue
 		if phase1_boss_freeze:
 			continue
+		chrono.before_enemy(enemy)
 		# Plain commons (most of the horde) have no per-kind update.
 		if kind != kind_common:
 			if kind == game.ENEMY_CURATER:
@@ -648,6 +653,7 @@ func _update_enemies_body(delta: float) -> void:
 			game._update_phase3_enemy(enemy, enemy_delta)
 		elif game.current_phase == 4:
 			game._update_phase4_enemy(enemy, enemy_delta)
+		chrono.update_enemy(enemy, enemy_delta)
 		var custom_move: bool = custom_move_kinds.has(kind)
 		if not custom_move and float(enemy.get("stun", 0.0)) <= 0.0 and float(enemy.get("ferrolho_root", 0.0)) <= 0.0 and (not bool(enemy.get("parado", false)) or prismatica_active):
 			game._move_enemy(enemy, enemy_delta, lacerante_secondary, prismatica_active, combat_targets)
@@ -678,6 +684,7 @@ func _update_enemies_body(delta: float) -> void:
 				if enemy_pos.distance_squared_to(game.player_pos) < 46.0 * 46.0 and game._local_player_damageable_by_contact():
 					enemy["hit_cd"] = 0.55
 					game._damage_player(game._enemy_damage(enemy), enemy["type"])
+					chrono.on_contact_hit(enemy)
 				else:
 					for peer_id in remote_target_peer_ids:
 						var remote_state: Dictionary = game.net_players_by_peer.get(peer_id, {})

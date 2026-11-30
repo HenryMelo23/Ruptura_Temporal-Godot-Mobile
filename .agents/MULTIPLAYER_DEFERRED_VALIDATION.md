@@ -1301,3 +1301,19 @@ Smoke solo: `tests/gameplay_batch_nov27_smoke.gd`.
   - a posição continua vindo da autoridade. Conferir no cliente a interpolação quando ela cruza o mapa longe do altar;
   - o centro da luta (`RTBoss6StageController.fight_anchor`) acompanha a Matriarca e congela durante o anel do miasma, os órgãos do parto e o coração rachado. Ele é recalculado em cada máquina a partir de `boss_pos` e do estado sincronizado, sem ir no snapshot. Conferir se o anel do miasma aparece no mesmo lugar no host e no cliente.
 - **Chamar o boss (fase 9):** os ecos da Cripta não viram Aranha Mímica com o boss chamado. O sorteio só roda na autoridade; conferir que o cliente não vê mímica nascer depois do chamado.
+
+## 2026-11-30 — Corrupção Cronológica, catálogo com sprites de itens, "Bolso" e Guindin (só solo validado)
+
+Smoke solo: `tests/chrono_corruption_smoke.gd` (relógio, chance 35%→80%, elegibilidade e as 24 evoluções). Captura: `tests/chrono_corruption_gif_capture.gd`.
+
+**Pendente em sala real:**
+- **Relógio e sorteio (`RTChronoCorruption` em `enemy_manager.chrono`):** rodam só na autoridade, a partir do `_phase_elapsed_time()` local. Com a oficina (`hold_run_clock`) o `phase_started_at` pode divergir entre host e cliente; a corrupção segue o relógio do host. Conferir que o cliente recebe o aviso: hoje `_show_event_alert` só dispara na autoridade, o cliente não vê o banner nem a vinheta.
+- **Visual dos corrompidos:** as chaves `chrono`, `chrono_scale` e `chrono_lift` vivem só no dicionário do inimigo da autoridade e não vão no snapshot (`net_contract.unpack_enemy_snapshot`). O cliente vê o inimigo sem tom, sem aura, sem tamanho dobrado (Pústula, Cristalizador) e sem o pulo (Espreitador, Kamikaze). Decidir se vai um bit `chrono` no snapshot.
+- **Perigos próprios (`hazards`):** poeira, zona de deslize do Guindin, fogo que cresce, laser do Briguer, chicote do Flagelante, onda do Relicário, ecos em 3 níveis, curas do Curater e bênçãos da Enguia são locais da autoridade. O dano e o controle só valem para o jogador local: peers remotos não levam o laser, o chicote, a onda, os ecos, o fogo nem a explosão do Kamikaze corrompido. O cliente também não vê nada disso.
+- **Efeitos no jogador (lentidão 35%, raiz 1,2 s, cegueira do incenso, Necrose, salmo, sangramento):** aplicados só ao jogador local da autoridade, via `player_move_mult()` (entra em `_environment_player_slow_mult`) e `player_stun_timer`. O peer remoto atingido por um disparo marcado não recebe Necrose, deslize, cegueira nem atordoamento.
+- **Disparos marcados:** o rastreio (`tracked`) decide o acerto pela posição final do projétil perto do jogador local. Com peer remoto, o acerto remoto (`_send_peer_damage`) não aplica o efeito.
+- **Rebobinador (segunda vida):** `_kill_enemy` só roda na autoridade; conferir no cliente que o inimigo não pisca morto/vivo e que os 4 Errantes convocados aparecem pelo snapshot.
+- **Fervor 5x do Relicário:** `chrono_fervor_until` só na autoridade; o movimento já é da autoridade, então só conferir a interpolação no cliente com os devotos a 1,8x.
+- **Enguia:** o cuspe corrompido some antes de ir para o snapshot. Conferir que o cliente não vê um projétil fantasma no primeiro quadro.
+- **Pústula (gancho-cobra):** a perseguição muda `aim_dist`, `dir` e `speed_mult` do cordão na autoridade, por cima do `steer_cords` do lote 27/11. Somam-se aqui as pendências do cordão já anotadas acima.
+- **Catálogo, "Bolso" e Guindin:** só texto e arte local, sem rede.
