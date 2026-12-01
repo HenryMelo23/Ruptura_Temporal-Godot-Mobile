@@ -293,11 +293,11 @@ func cone_half() -> float:
 
 
 func cone_range() -> float:
-	return cone_range_for(sight_k) * grapple.vision_mult()
+	return cone_range_for(sight_k) * grapple.vision_mult() * core.enemy_manager.interference.cripta_vision_mult()
 
 
 func aura() -> float:
-	return aura_for(sight_k) * grapple.vision_mult()
+	return aura_for(sight_k) * grapple.vision_mult() * core.enemy_manager.interference.cripta_vision_mult()
 
 
 func add_sight() -> void:
@@ -530,7 +530,7 @@ func _update_lamps(delta: float) -> void:
 				lit += 1
 		else:
 			l["gap"] = maxf(0.0, float(l.get("gap", 0.0)) - delta)
-	var want: int = 2 if core._phase_elapsed_time() > 200.0 else 3
+	var want: int = core.enemy_manager.interference.cripta_lamp_want(2 if core._phase_elapsed_time() > 200.0 else 3)
 	if lit < want:
 		var options: Array = []
 		for l in lamps:

@@ -316,7 +316,7 @@ func build_minimal_session_payload(result: String) -> Dictionary:
 			"role": game._run_role_text(),
 			"started_unix": int(game.run_started_unix),
 			"ended_unix": int(Time.get_unix_time_from_system()),
-			"duration_seconds": int(round(game.time_alive)),
+			"duration_seconds": int(round(game._merchant_dimension().run_clock())),
 			"phase": int(game.current_phase),
 			"phase_seconds": game._run_phase_seconds_report(),
 			"pacing": game._pacing_report() if game.has_method("_pacing_report") else {}
@@ -436,7 +436,7 @@ func build_run_report_payload(result: String) -> Dictionary:
 		"death_source": game.run_death_source,
 		"death_phase": game.run_death_phase,
 		"duration": game._run_time_text(),
-		"duration_seconds": int(round(game.time_alive)),
+		"duration_seconds": int(round(game._merchant_dimension().run_clock())),
 		"phase": game.current_phase,
 		"pacing": game._pacing_report() if game.has_method("_pacing_report") else {},
 		"kills": game.enemies_killed,

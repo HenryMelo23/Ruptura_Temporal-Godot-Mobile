@@ -66,8 +66,9 @@ static func _draw_tutorial_overlay(game: Node2D, viewport: Vector2, camera: Vect
 		return
 	if game._tutorial_practical_state():
 		game._draw_tutorial_practical_step(viewport, camera, t)
-		return
-	game._draw_tutorial_story_step(viewport, t)
+	else:
+		game._draw_tutorial_story_step(viewport, t)
+	game._tutorial_guide().draw_skip(game, viewport)
 
 
 static func _draw_tutorial_offer(game: Node2D, viewport: Vector2, t: float) -> void:
@@ -2535,77 +2536,6 @@ static func _draw_end_overlay(game: Node2D, viewport: Vector2, title: String, co
 	game._draw_big_button(menu_rect, "MENU", Color(0.04, 0.13, 0.17, 0.92), Color(0.0, 1.0, 0.82))
 	game.buttons["end_ranking"] = ranking_rect
 	game.buttons["end_menu"] = menu_rect
-
-
-static func _draw_specter_upgrade(game: Node2D, viewport: Vector2) -> void:
-	game.buttons.erase("specter_upgrade_prev")
-	game.buttons.erase("specter_upgrade_next")
-	game.buttons.erase("specter_upgrade_confirm")
-	game.buttons.erase("specter_upgrade_continue")
-	var portrait = game._is_portrait(viewport)
-	game.draw_rect(Rect2(Vector2.ZERO, viewport), Color(0.0, 0.0, 0.0, 0.68), true)
-	var panel_w = viewport.x * (0.82 if not portrait else 0.9)
-	var panel_h = viewport.y * (0.68 if not portrait else 0.76)
-	var panel = Rect2(viewport.x * 0.5 - panel_w * 0.5, viewport.y * 0.5 - panel_h * 0.5, panel_w, panel_h)
-	game._draw_holo_panel(panel, Color(0.0, 1.0, 0.82), true, 0.86)
-	game._draw_glitch_title("UPGRADE DE ESPECTRO", Vector2(panel.get_center().x, panel.position.y + 44.0), 30 if not portrait else 24, Color(0.0, 1.0, 0.82))
-	game._draw_centered("SALDO: %d NUCLEOS  //  NESTA RUN: +%d" % [game.spectral_coins, game.spectral_coins_collected], Vector2(panel.get_center().x, panel.position.y + 78.0), 15 if not portrait else 12, Color(0.76, 0.94, 1.0, 0.92))
-
-	var key = game._current_specter_key()
-	var name = game._current_specter_name()
-	var level = game._specter_level(key)
-	var unlocked = game._spectrum_unlocked(game.specter_upgrade_selected_index)
-	var maxed = level >= game.AuraSystem.RUN_MAX_LEVEL
-	var cost = game._specter_upgrade_cost_for_key(key)
-	var accent = Color(0.0, 1.0, 0.82) if unlocked else Color(1.0, 0.22, 0.42)
-	var body_top = panel.position.y + 108.0
-	var icon_box = Rect2(panel.position.x + panel.size.x * 0.08, body_top + 18.0, panel.size.x * 0.26, panel.size.y * 0.42)
-	game.draw_rect(icon_box, Color(0.015, 0.026, 0.04, 0.88), true)
-	game.draw_rect(icon_box, Color(accent.r, accent.g, accent.b, 0.8), false, 2)
-	var aura_texture: Texture2D = game._get_texture("aura_" + key)
-	if aura_texture != null:
-		game._draw_texture_contain(aura_texture, icon_box.grow(-22.0), Color(1.0, 1.0, 1.0, 0.98 if unlocked else 0.28))
-	else:
-		game.draw_circle(icon_box.get_center(), min(icon_box.size.x, icon_box.size.y) * 0.24, Color(accent.r, accent.g, accent.b, 0.38))
-	game._draw_centered(name.to_upper() if unlocked else "???", Vector2(icon_box.get_center().x, icon_box.end.y + 28.0), 22 if not portrait else 17, accent)
-	game._draw_centered("NIVEL %d/%d" % [level, game.AuraSystem.RUN_MAX_LEVEL], Vector2(icon_box.get_center().x, icon_box.end.y + 56.0), 15, Color.WHITE)
-
-	var info = Rect2(panel.position.x + panel.size.x * 0.39, body_top + 18.0, panel.size.x * 0.53, panel.size.y * 0.43)
-	game.draw_rect(info, Color(0.01, 0.016, 0.028, 0.82), true)
-	game.draw_rect(info, Color(accent.r, accent.g, accent.b, 0.64), false, 2)
-	var headline = "PROXIMO NIVEL" if unlocked and not maxed else ("NIVEL MAXIMO" if maxed else "ESPECTRO BLOQUEADO")
-	game._draw_centered(headline, Vector2(info.get_center().x, info.position.y + 30.0), 18, accent)
-	var text_rect = Rect2(info.position + Vector2(24.0, 58.0), info.size - Vector2(48.0, 118.0))
-	var lines: Array = []
-	if not unlocked:
-		var rule: Dictionary = game._spectrum_unlock_rule(key)
-		lines.append("Desbloqueie este espectro antes de investir nucleos nele.")
-		if not rule.is_empty():
-			lines.append(game._spectrum_unlock_objective_text(key, true))
-	elif maxed:
-		lines.append("Este espectro ja atingiu o limite maximo da run.")
-	else:
-		lines = game._specter_upgrade_effect_lines()
-		lines.append("Custo do upgrade: %d nucleos." % cost)
-	game._draw_wrapped("\n".join(lines), text_rect, 14 if not portrait else 12, Color(0.86, 0.94, 1.0, 0.94))
-	var status_text = game.specter_upgrade_message
-	if status_text == "":
-		status_text = "Saldo suficiente." if game._specter_can_upgrade() else ("Colete mais nucleos instaveis nas proximas runs." if unlocked and not maxed else "")
-	game._draw_centered(status_text, Vector2(info.get_center().x, info.end.y - 34.0), 13 if not portrait else 11, Color(1.0, 0.86, 0.28, 0.96))
-
-	var nav_y = panel.end.y - 92.0
-	var nav_w = 76.0
-	game.buttons["specter_upgrade_prev"] = Rect2(panel.position.x + 28.0, nav_y, nav_w, 46.0)
-	game.buttons["specter_upgrade_next"] = Rect2(panel.end.x - 28.0 - nav_w, nav_y, nav_w, 46.0)
-	var confirm_w: float = min(300.0, panel.size.x * 0.34)
-	var continue_w: float = min(260.0, panel.size.x * 0.28)
-	game.buttons["specter_upgrade_confirm"] = Rect2(panel.get_center().x - confirm_w - 8.0, nav_y, confirm_w, 46.0)
-	game.buttons["specter_upgrade_continue"] = Rect2(panel.get_center().x + 8.0, nav_y, continue_w, 46.0)
-	game._draw_big_button(game.buttons["specter_upgrade_prev"], "<", Color(0.02, 0.08, 0.12, 0.88), Color(0.5, 0.94, 1.0))
-	game._draw_big_button(game.buttons["specter_upgrade_next"], ">", Color(0.02, 0.08, 0.12, 0.88), Color(0.5, 0.94, 1.0))
-	var confirm_label = "EVOLUIR (%d)" % cost if unlocked and not maxed else "INDISPONIVEL"
-	game._draw_big_button(game.buttons["specter_upgrade_confirm"], confirm_label, Color(0.02, 0.16, 0.14, 0.88) if game._specter_can_upgrade() else Color(0.09, 0.09, 0.11, 0.72), Color(0.0, 1.0, 0.82) if game._specter_can_upgrade() else Color(0.42, 0.48, 0.54))
-	game._draw_big_button(game.buttons["specter_upgrade_continue"], "CONTINUAR", Color(0.12, 0.04, 0.08, 0.88), Color(1.0, 0.24, 0.42))
 
 
 static func _draw_game_over_overlay(game: Node2D, viewport: Vector2) -> void :

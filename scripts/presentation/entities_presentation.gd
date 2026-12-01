@@ -3,6 +3,7 @@ const Lightning = preload("res://scripts/presentation/lightning_presentation.gd"
 const HenryQuimeraPresentation = preload("res://scripts/presentation/henry_quimera_presentation.gd")
 const PlayerStatusVfx = preload("res://scripts/presentation/player_status_vfx_presentation.gd")
 const ChronoFx = preload("res://scripts/presentation/chrono_corruption_presentation.gd")
+const Phase6CreatureAnimation := preload("res://scripts/presentation/phase6_creature_animation.gd")
 
 const CROWD_BATCH_THRESHOLD := 32
 const PERFORMANCE_CROWD_BATCH_THRESHOLD := 12
@@ -217,6 +218,7 @@ static func _draw_enemies_body(game: Node2D, camera: Vector2) -> void :
 		if String(special.get("type", "")) == kind_amber_node:
 			game.AmberSuturerPresentation.draw_node(game, special, camera)
 		else:
+			Phase6CreatureAnimation.draw_eel_dive(game, special, camera)
 			game._draw_miasma_eel_relocation_path(special, camera)
 	for record_value in records:
 		var r: Array = record_value

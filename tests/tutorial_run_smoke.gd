@@ -24,12 +24,19 @@ func _initialize() -> void:
 	call_deferred("_run")
 
 
+var qa_before := false
+
+
 func _run() -> void:
 	DirAccess.make_dir_absolute(ProjectSettings.globalize_path(OUT_DIR))
 	await process_frame
 	game.startup_thanks_done = true
 	game.startup_thanks_fading = false
 	game.startup_thanks_timer = 0.0
+	# Perfil com dados de QA liberados desliga a oferta do tutorial: o teste
+	# nao depende do save de quem roda (o valor volta no fim).
+	qa_before = bool(game.qa_data_unlocked)
+	game.qa_data_unlocked = false
 	game._set_run_tutorial_enabled(true, false)
 	game.forced_initial_phase = 3
 	game._start_game()
@@ -126,21 +133,15 @@ func _run() -> void:
 	guide.update(0.016)
 	guide.update(1.0)
 	_check(int(game.player_hp) == hp_before, "teleport through the line dealt damage")
-	_check(game.tutorial_state == game.TUTORIAL_STATE_MANIFESTATION, "teleport across line did not advance to manifestation context")
-	await _capture("tutorial_manifestation_1280x720.png")
-	game._continue_tutorial_story()
-	_check(game.tutorial_state == game.TUTORIAL_STATE_AURA, "manifestation context did not advance to aura")
-	await _capture("tutorial_aura_1280x720.png")
+	# 2026-11-27: a linha leva direto à Missão (Manifestação/Áurea/Essência
+	# viraram uma linha dela); o tutorial ficou bem mais curto.
+	_check(game.tutorial_state == RTTutorialGuide.STATE_MISSION, "teleport across line did not advance to mission")
+	_check(game._tutorial_guide().skip_available(), "skip button missing on mission step")
 	root.size = Vector2i(960, 540)
 	await process_frame
-	await _capture("tutorial_aura_960x540.png", Vector2i(960, 540))
+	await _capture("tutorial_mission_960x540.png", Vector2i(960, 540))
 	root.size = Vector2i(1280, 720)
 	await process_frame
-	game._continue_tutorial_story()
-	_check(game.tutorial_state == game.TUTORIAL_STATE_ESSENCE, "aura context did not advance to essence")
-	await _capture("tutorial_essence_1280x720.png")
-	game._continue_tutorial_story()
-	_check(game.tutorial_state == RTTutorialGuide.STATE_MISSION, "essence did not advance to mission")
 	await _capture("tutorial_mission_1280x720.png")
 	game._continue_tutorial_story()
 	_check(game.tutorial_state == game.TUTORIAL_STATE_FINISH, "mission context did not advance to finish")
@@ -178,9 +179,11 @@ func _run() -> void:
 	_check(not game.run_tutorial_enabled, "declining tutorial did not disable future offers")
 
 	if failed:
+		game.qa_data_unlocked = qa_before
 		_cleanup()
 		quit(1)
 		return
+	game.qa_data_unlocked = qa_before
 	print("TUTORIAL_RUN_SMOKE_OK " + ProjectSettings.globalize_path(OUT_DIR))
 	_cleanup()
 	quit(0)

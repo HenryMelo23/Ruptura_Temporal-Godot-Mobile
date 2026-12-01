@@ -1302,6 +1302,25 @@ Smoke solo: `tests/gameplay_batch_nov27_smoke.gd`.
   - o centro da luta (`RTBoss6StageController.fight_anchor`) acompanha a Matriarca e congela durante o anel do miasma, os órgãos do parto e o coração rachado. Ele é recalculado em cada máquina a partir de `boss_pos` e do estado sincronizado, sem ir no snapshot. Conferir se o anel do miasma aparece no mesmo lugar no host e no cliente.
 - **Chamar o boss (fase 9):** os ecos da Cripta não viram Aranha Mímica com o boss chamado. O sorteio só roda na autoridade; conferir que o cliente não vê mímica nascer depois do chamado.
 
+## 2026-11-27 (B) — Fratura, oficina, tutorial, Pústula, setas, Verme-Rei, pactos e Caranguejo (só solo validado)
+
+Smoke solo: `tests/gameplay_batch_nov27b_smoke.gd`.
+
+**Pendente em sala real:**
+- **Fratura (Fragmento Instável) em 180/300/420 s:** o relógio continua só na autoridade e vai no snapshot (`rem`). Conferir no cliente a barra e o texto em m:ss com as janelas novas, e a reconexão no meio da janela perfeita (agora de 3 min).
+- **Relógio parado na oficina (`RTMerchantDimension.hold_run_clock`/`run_clock`):** em sala, o mundo da fase não é selado para quem ficou de fora. `frozen_run_seconds` é local de cada máquina, então o tempo da partida, a escalada por tempo e o `phase_started_at` podem divergir entre host e cliente quando só um entra na oficina. Decidir se a escalada usa o relógio do host e conferir o relatório de fim de partida.
+- **Bônus de DNA na oficina (+15 s por DNA):** entra no `_limit_for` local. Com o orçamento da sala (`on_remote_budget`), cada peer soma o próprio DNA. Conferir se todos veem a mesma contagem regressiva.
+- **PULAR (conversa e tutorial):** a narrativa e o tutorial já são só solo (`narrative_enabled`, `_maybe_start_context_tutorial`). Sem rede.
+- **Cordão da Pústula:**
+  - recolher e relançar (`steer_cords`) roda só na autoridade e muda `dir`, `hit_radius` e `speed_mult` do projétil. Conferir se o cliente vê o cordão voltando pelo snapshot de projéteis (o flag `retract` precisa ir junto para a ponta virar);
+  - a desintegração (`dissolving`) nasce na autoridade (`discard_orphan_cords`) ou no jogador puxado. O cliente não recebe a desintegração do cordão em voo; hoje ele só vê o cordão sumir.
+- **Setas das cápsulas e da máquina de DNA:** só HUD local. A missão do Bússola é solo, e a seta da cápsula só aparece com a missão aberta.
+- **Verme-Rei rebalanceado:** os números mudaram só no owner local (`RTParasiticaController`). Conferir em sala o dano no boss com 2 Parasíticas (sem o % de vida, não deve mais derreter o chefe) e o teto de Alimentado.
+- **Gatilho do pacto (45%, nunca dois seguidos, garantido após 2 bosses sem pacto):** a decisão é tomada em `_queue_post_boss_choice` na autoridade e vai em `begin_multiplayer_boss(choice_kind)`. Conferir que o cliente não abre pacto quando o host sorteou "sem pacto". O contador (`bosses_without_pact`) não vai no save da run interrompida (os pactos escolhidos também não iam).
+- **Caranguejo (Boss 1):**
+  - os relâmpagos perseguidores e os 6 jatos (`RTBoss1TideUlt`) rodam só na autoridade, mirando o `target_peer` da onda. Peers remotos levam dano via `_damage_remote_player_in_radius`, mas `strikes`, `aims` e `drops` não vão no snapshot: o cliente não vê nada desses ataques ainda;
+  - a velocidade da onda agora depende do raio (`RTBoss1TideUlt.wave_speed`). A previsão visual do cliente já usa a mesma fórmula; conferir o descompasso no cliente com latência.
+
 ## 2026-11-30 — Corrupção Cronológica, catálogo com sprites de itens, "Bolso" e Guindin (só solo validado)
 
 Smoke solo: `tests/chrono_corruption_smoke.gd` (relógio, chance 35%→80%, elegibilidade e as 24 evoluções). Captura: `tests/chrono_corruption_gif_capture.gd`.
@@ -1317,3 +1336,42 @@ Smoke solo: `tests/chrono_corruption_smoke.gd` (relógio, chance 35%→80%, eleg
 - **Enguia:** o cuspe corrompido some antes de ir para o snapshot. Conferir que o cliente não vê um projétil fantasma no primeiro quadro.
 - **Pústula (gancho-cobra):** a perseguição muda `aim_dist`, `dir` e `speed_mult` do cordão na autoridade, por cima do `steer_cords` do lote 27/11. Somam-se aqui as pendências do cordão já anotadas acima.
 - **Catálogo, "Bolso" e Guindin:** só texto e arte local, sem rede.
+
+## 2026-11-30 — Fase 6: Enguia olhando para o lado certo, quadros novos da Pústula e da Enguia, nerf do Último Impulso (só solo validado)
+
+Smokes solo: `tests/phase6_eel_facing_smoke.gd` (direção, corrupção, troca de animação) e `tests/skirmish_items_smoke.gd` (Último Impulso). Captura: `tests/phase6_eel_facing_gif_capture.gd`.
+
+**Pendente em sala real:**
+- **Direção da Enguia:** o espelho sai de `facing_dir` do inimigo. Conferir que o snapshot leva `facing_dir` da enguia (ela fica `parado`, então o cliente não pode deduzir a direção pelo deslocamento). A enguia corrompida vira para o aliado só na autoridade (`chrono_corruption_phase6._face_eel_ally`); o cliente só vê isso se o `facing_dir` for no snapshot.
+- **Animação por estado (`scripts/presentation/phase6_creature_animation.gd`):** lê `pustule_spit_cd`, `pustule_spit_flash`, `shoot_cd`, `eel_attack_flash`, `eel_emerged_at` e `eel_relocating` do dicionário do inimigo. No cliente, sem essas chaves no snapshot, a pústula e a enguia ficam só no loop de andar/ondular (sem preparo, disparo nem emersão). `eel_emerged_at` usa o `time_alive` da autoridade.
+- **Último Impulso:** só owner local (`skirmish_items_controller`), sem rede.
+
+## 2026-11-30 — Interferência do chefe aos 10 min e dobro de inimigos depois dele (só solo validado)
+
+Smoke solo: `tests/boss_interference_smoke.gd` (relógio 9:30/10:00, escalada por minuto, maré até o círculo do altar, empurrão do sopro, golpes das fases 3/4/6/7/10, ponteiro, apagão, pausa com o chefe, fim e dobro). Captura: `tests/boss_interference_gif_capture.gd`. Owner: `scripts/systems/bosses/boss_interference_controller.gd` em `enemy_manager.interference` (+ `_fields.gd`, `_strikes.gd`, `scripts/presentation/boss_interference_presentation.gd`).
+
+**Pendente em sala real:**
+- **Relógio e estado:** `update` roda só na autoridade (`enemy_manager.update_enemies`), com o `_phase_elapsed_time()` do host. Nada vai no snapshot: o cliente não vê o aviso dos 9:30/10:00, a água, o vento, a sombra do ponteiro, os círculos, as línguas, as gotas, as faixas de fogo nem os holofotes.
+- **Efeitos no jogador:** lentidão da água (`TIDE_SLOW`), lentidão da sombra do ponteiro e do miasma, empurrão do sopro e puxão da língua (`_shove_player`), dano do ritual, da língua, da chuva ácida, do fogo e do rojão valem só para o jogador local da autoridade. Decidir se cada peer calcula a água/vento/ponteiro localmente (é tudo determinístico a partir de nível, centro do altar e ângulo) e se os golpes passam a usar `_damage_remote_player_in_radius`.
+- **Apagão da Cripta (fase 9):** `cripta_lamp_want` e `cripta_vision_mult` só mudam na autoridade. As lamparinas já vão pelo snapshot da Cripta; o cone de visão do cliente (réplica) continua com o tamanho cheio porque `interference.running()` é falso fora da autoridade.
+- **Holofote (fase 10):** conta as batidas pelo `beat_index` do relógio da autoridade; com `beat.sync` no cliente, conferir que o rojão cai na mesma batida que o cliente ouve.
+- **Dobro de inimigos:** `enemy_multiplier()` entra em `get_desired_enemy_limit` e no `spawn_timer` da autoridade; o teto do aparelho (`horde.clamp_limit`) continua valendo. Conferir com o bônus de multiplayer (`_multiplayer_enemy_limit_bonus`) que o dobro não estoura o orçamento do host, e que `carry_cap` não leva o dobro para a próxima fase.
+- **Save da run interrompida:** `doubled` não vai no save; retomar uma run salva depois do chefe volta ao número normal de inimigos (a interferência em si é recalculada pelo relógio da fase).
+
+## 2026-11-30 — Co-op local no mesmo aparelho (sala ENet loopback dentro do processo)
+
+Arquitetura: o runtime normal (o "shell") abre o lobby de colunas e, ao começar, cria no mesmo processo um servidor dedicado (`_start_dedicated_room_server`) e dois runtimes convidados, cada um com seu `SubViewport` e seu `MultiplayerAPI` (`SceneTree.set_multiplayer` por ramo): Geovana é a dona da sala e a autoridade do mundo; Henry é o cliente 2. Tudo vai pelos contratos online que já existem (RPC, snapshot, seleção, pronto). Owners: `scripts/systems/local_coop/local_coop_{controller,session,lobby,config}.gd` e `scripts/presentation/local_coop_presentation.gd`. Ganchos de uma linha no core: `_process`, `_unhandled_input`, `_draw`, `_activate_menu_option("start")` e `_camera_target_position`. Também são guardas sem linha nova: o dispositivo do analógico de menu, o teclado e o mouse em `_is_keyboard_binding_pressed`.
+
+Smoke: `tests/local_coop_smoke.gd`, com dispositivos simulados (detecção, colunas, troca, sair, seleção dividida, carimbo, B para voltar, entrada conjunta, câmera, Start e configurações do Henry salvas). Captura: `tests/local_coop_gif_capture.gd` (`.agent_logs/gifs/local_coop_{lobby,split,camera}.gif`). Regressões de processo único passaram: cohesion, character_assignment, solo_start_clears, manifest_flow, lobby_rpc_contract, mobile_multiplayer_regressions, three_player_contract, team_revival, network_smoothing, spectator_contract, player_control_controller, gamepad_accessibility, gameplay_batch_nov19 e runtime_save_controller.
+
+**Pendente (co-op local):**
+- **Controles físicos:** só houve dispositivos simulados (eventos injetados). Falta validar com 2 controles reais e com teclado + controle. Pontos a conferir: o analógico de cada convidado lê `Input.get_joy_axis(local_coop.joy_device)`; o mouse da mira por cursor só vale para quem está no teclado; e o `device` de cada `InputEventJoypad*` precisa bater com `Input.get_connected_joypads()`.
+- **Desempenho:** são três runtimes inteiros num processo (servidor leve, Geovana desenhada e Henry sem desenho e sem som). Medir o FPS real em PC fraco e TV box. A carga das três instâncias leva entre 1 e 9 s, com o cartão "PREPARANDO PROTOCOLO" na tela, e a janela trava em cada passo, porque cada passo instancia uma `Main.tscn`.
+- **Porta:** o servidor da sala local usa `_start_dedicated_room_server`, que escuta em todas as interfaces numa porta aleatória entre 47610 e 48510, por toda a sessão. Avaliar se deve ouvir só em 127.0.0.1 (`set_bind_ip`), sem duplicar a função.
+- **Saves:** Henry e o servidor rodam com `persistence_suppressed`, que bloqueia profile, card_unlocks, hud_config e a run interrompida no `runtime_save_controller`. Outros owners ainda podem gravar arquivos próprios pelo runtime do Henry: `story_progress.cfg`, `tutorial_guide.cfg`, `merchant_npc.cfg`, `quantum_chips.cfg` e `unlock_news.cfg`. A Geovana grava o profile normalmente, e o shell relê config, profile e card_unlocks ao fim da sessão. Conferir se o progresso do Henry (desbloqueios ganhos na run) deve ou não entrar no profile.
+- **Pedidos de voto (loja, chefe, fase):** continuam sendo votos de rede. O Henry aceita com o botão de ataque/A, e o shell mostra "HENRY: A PARA ACEITAR" sobre a tela da Geovana. Só a pausa é aceita sozinha. Validar em jogo se a loja e o chefe devem ser automáticos no co-op local.
+- **Fim de run e retorno:** a sessão termina quando a Geovana ou o Henry voltam ao menu/multiplayer_menu ou perdem a conexão; o shell volta ao menu. Não validado: game over, vitória, Espectro (`specter_upgrade`), "tentar de novo" e o retorno ao lobby da sala depois da run.
+- **Telas de seleção a 640×720:** as telas `manifest_mp`/`mutation_select_mp` foram feitas para paisagem cheia; na metade elas ficam apertadas e ainda dizem "EQUIPE ONLINE"/"HOST (você)". Revisar o layout e os textos para o co-op local.
+- **Configurações do segundo jogador:** o Henry abre só a tela de controle (`settings_gamepad`, ou `settings_keys` se ele estiver no teclado). Ela é salva em `user://local_coop.cfg` ao sair e reaplicada na próxima sessão. A tecla de sair do lobby no teclado também fica lá (`exit_keycode`, padrão Backspace), mas ainda não há tela para trocá-la.
+- **Mobile:** o lobby nunca abre em runtime mobile ou de toque (`_is_mobile_runtime`/`_uses_desktop_ui`), por decisão do senhor (co-op local é só desktop/TV).
+- **Select em jogo:** o Select do controle continua chamando o chefe (`gamepad_bindings.boss`); só no lobby ele significa "sair".

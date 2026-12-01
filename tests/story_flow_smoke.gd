@@ -56,6 +56,7 @@ func _run() -> void:
 	_check(story.active_id.begins_with("arrive_"), "chegada da primeira dimensao nao abriu")
 	story.skip()
 	_check(game.mode == "game", "nao voltou ao jogo")
+	game._boss_pacts().bosses_without_pact = RTBossPactController.OFFER_GUARANTEE_AFTER  # pacto garantido (gatilho 2026-11-27)
 	game._queue_post_boss_choice(1)
 	_pump(2.0)
 	_check(game.mode == "story_comic" and story.active_id == "boss_1", "HQ pos-chefe nao abriu antes do pacto")

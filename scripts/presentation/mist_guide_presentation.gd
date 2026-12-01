@@ -262,6 +262,7 @@ static func draw_overlay(game: Node2D, camera: Vector2, viewport: Vector2) -> vo
 		draw_edge_marker(game, camera, viewport, Vector2(rift_target["pos"]), palette_for("rift", unstable), float(rift_target.get("life_ratio", 1.0)), unstable)
 	if altar_guide_visible(game):
 		draw_edge_marker(game, camera, viewport, Vector2(game.experimental_boss_altar_pos), PALETTE_ALTAR)
+	RTObjectiveGuidesPresentation.draw_capsule_markers(game, camera, viewport)
 
 
 static func altar_guide_visible(game: Node2D) -> bool:

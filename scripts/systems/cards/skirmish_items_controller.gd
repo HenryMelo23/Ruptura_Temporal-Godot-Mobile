@@ -36,9 +36,11 @@ const DISPARO_CRIT := 0.05
 const DISPARO_HEAL := 8.0
 const DISPARO_HEAL_PER_COPY := 4.0
 
-const IMPULSO_SPEED := 1.25
-const IMPULSO_TIME := 1.0
-const IMPULSO_TIME_PER_COPY := 0.5
+## Acumulativo: começa baixo e cresce por cópia (nerf 30/11: era +125% por 1 s).
+const IMPULSO_SPEED := 0.30
+const IMPULSO_SPEED_PER_COPY := 0.15
+const IMPULSO_SPEED_CAP := 1.05
+const IMPULSO_TIME := 0.6
 
 const SANGUE_PER_KILL := 1
 const SANGUE_CAP := 100
@@ -77,7 +79,7 @@ var core: Node = null
 var bolts: Array = []
 var flashes: Array = []
 var impulso_timer := 0.0
-var impulso_duration := 1.0
+var impulso_duration := IMPULSO_TIME
 var sangue_gained := 0
 var pulso_left := 0
 var pulso_timer := 0.0
@@ -153,12 +155,19 @@ func hab1_cooldown_multiplier() -> float:
 func movement_speed_bonus() -> float:
 	var bonus := 0.0
 	if impulso_timer > 0.0:
-		bonus += IMPULSO_SPEED * impulso_timer / maxf(0.01, impulso_duration)
+		bonus += impulso_speed() * impulso_timer / maxf(0.01, impulso_duration)
 	if veu_timer > 0.0:
 		bonus += VEU_SPEED
 	if copies(BOTAS_ID) > 0 and combat_quiet >= BOTAS_OUT_OF_COMBAT:
 		bonus += BOTAS_SPEED * count(BOTAS_ID)
 	return bonus
+
+
+## Pico de velocidade do Último Impulso logo após o abate.
+func impulso_speed() -> float:
+	if copies(IMPULSO_ID) <= 0:
+		return 0.0
+	return clampf(IMPULSO_SPEED + IMPULSO_SPEED_PER_COPY * (count(IMPULSO_ID) - 1.0), 0.0, IMPULSO_SPEED_CAP)
 
 
 func veiled() -> bool:
@@ -245,7 +254,7 @@ func on_enemy_killed(enemy: Dictionary) -> void:
 		_reset_cooldowns()
 		flashes.append({"kind": "fe", "pos": core.player_pos, "life": 0.6, "max": 0.6})
 	if copies(IMPULSO_ID) > 0:
-		impulso_duration = IMPULSO_TIME + IMPULSO_TIME_PER_COPY * (count(IMPULSO_ID) - 1.0)
+		impulso_duration = IMPULSO_TIME
 		impulso_timer = impulso_duration
 	var sangue := copies(SANGUE_ID)
 	if sangue > 0:

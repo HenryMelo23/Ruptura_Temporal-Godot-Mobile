@@ -1857,6 +1857,7 @@ func _open_specter_upgrade(previous: String, force: = false) -> void:
 		_cycle_specter_upgrade_selection(1)
 	specter_upgrade_message = ""
 	mode = "specter_upgrade"
+	specter_upgrade_fx.begin(self)
 	_block_ui_input()
 
 
@@ -5600,15 +5601,15 @@ func _is_escape_or_pause_key(event: InputEvent) -> bool:
 
 
 func _is_keyboard_binding_pressed(action: String) -> bool:
-	if action == "attack" and _desktop_attack_uses_cursor() and Input.is_mouse_button_pressed(MOUSE_BUTTON_LEFT):
+	if action == "attack" and local_coop.keyboard_allowed and _desktop_attack_uses_cursor() and Input.is_mouse_button_pressed(MOUSE_BUTTON_LEFT):
 		return true
 	var bind_str: = String(keyboard_bindings.get(action, INPUT_BIND_NONE))
 	if bind_str.begins_with(INPUT_BIND_KEY_PREFIX):
 		var key_code: = int(bind_str.trim_prefix(INPUT_BIND_KEY_PREFIX))
-		return key_code > 0 and Input.is_key_pressed(key_code)
+		return key_code > 0 and local_coop.keyboard_allowed and Input.is_key_pressed(key_code)
 	elif bind_str.begins_with(INPUT_BIND_MOUSE_PREFIX):
 		var button: = int(bind_str.trim_prefix(INPUT_BIND_MOUSE_PREFIX))
-		return button > 0 and Input.is_mouse_button_pressed(button)
+		return button > 0 and local_coop.keyboard_allowed and Input.is_mouse_button_pressed(button)
 	return false
 
 
@@ -7265,7 +7266,7 @@ func _start_game(clear_interrupted_save: = true) -> void :
 	_clear_build_random()
 	# Fenda estabilizada e encomendas do Bussola valem so para a run.
 	_merchant_npc().begin_run(clear_interrupted_save)
-	_merchant_dimension().dna.reset_run()
+	_merchant_dimension().reset_run()
 	prophetic_rewind.reset(self)
 	_ensure_runtime_controllers_bound()
 	player_shove.reset()
@@ -7766,6 +7767,8 @@ func _continue_tutorial_story() -> void :
 func _handle_tutorial_input(event: InputEvent, viewport: Vector2) -> bool:
 	if not _tutorial_active():
 		return false
+	if _tutorial_guide().handle_skip_input(event, viewport):
+		return true
 	if _tutorial_practical_state():
 		return false
 	if event is InputEventKey and event.pressed and not event.echo:
@@ -9749,6 +9752,7 @@ func _update_manifest_evolution_effects(delta: float) -> void :
 
 
 func _process(delta: float) -> void :
+	if local_coop.update(self, delta): return
 	RTFrameProfiler.begin()
 	_ensure_runtime_controllers_bound()
 	_begin_runtime_frame_services()
@@ -9758,6 +9762,7 @@ func _process(delta: float) -> void :
 	geovana_first_run_monologue.update(self, delta)
 	CatalogInterface.sync(self, delta)
 	_update_menu_presentation(delta)
+	specter_upgrade_fx.update(self, delta)
 	if vfx_director:
 		vfx_director.set_particles_enabled(gfx_particles)
 		vfx_director.update(delta)
@@ -9792,8 +9797,8 @@ func _process(delta: float) -> void :
 	if mp_manifest_rejection_timer > 0.0:
 		mp_manifest_rejection_timer = maxf(0.0, mp_manifest_rejection_timer - delta)
 	if is_gamepad_active and _gamepad_navigation_mode() and menu_analog_cooldown <= 0.0:
-		var menu_y = Input.get_joy_axis(0, JOY_AXIS_LEFT_Y)
-		var menu_x = Input.get_joy_axis(0, JOY_AXIS_LEFT_X)
+		var menu_y = Input.get_joy_axis(local_coop.joy_device, JOY_AXIS_LEFT_Y)
+		var menu_x = Input.get_joy_axis(local_coop.joy_device, JOY_AXIS_LEFT_X)
 		if menu_y < -0.5:
 			_simulate_key_press(KEY_UP)
 			menu_analog_cooldown = 0.25
@@ -10137,6 +10142,7 @@ func _update_game(delta: float) -> void :
 		return
 	time_alive += delta
 	elapsed_unpaused += delta
+	_merchant_dimension().hold_run_clock(delta)
 	_umbra_phase_observer().update(delta)
 	# Oficina do Mercador = sala segura: guarda unico (RTMerchantDimension).
 	var sealed: bool = _merchant_dimension().seals_phase_world()
@@ -16405,7 +16411,8 @@ func _fire_fossil_pustule_spit(enemy: Dictionary, target_pos: Vector2) -> void :
 		"radius": 18.0,
 		"hit_radius": 24.0,
 		"source_enemy_uid": int(enemy.get("uid", -1)),
-		"source_enemy_pos": origin
+		"source_enemy_pos": origin,
+		"aim_dist": (target_pos + predict).distance_to(origin)
 	})
 	_spawn_radial_particles(origin + aimed_dir * 22.0, Color(0.72, 1.0, 0.18), 4)
 
@@ -16579,6 +16586,7 @@ func _update_miasma_eel(enemy: Dictionary, delta: float) -> void :
 		enemy["eel_relocating"] = relocating
 		if relocating >= 1.0:
 			enemy["eel_relocating"] = 0.0
+			enemy["eel_emerged_at"] = time_alive
 			enemy["alpha"] = 0.92
 			enemy["eel_scan_timer"] = rng.randf_range(0.7, 1.4)
 			enemy["eel_relocate_timer"] = _miasma_eel_relocate_interval(enemy)
@@ -18975,7 +18983,7 @@ func _queue_post_boss_choice(phase: int) -> Dictionary:
 	var choice_kind := ""
 	if phase == 2 and _form_evolutions().chosen.is_empty() and not RTFormEvolutionCatalog.for_form(_form_evolutions().form_key()).is_empty():
 		choice_kind = "evolution"
-	elif phase != 2:
+	elif phase != 2 and _boss_pacts().roll_after_boss():
 		choice_kind = "pact"
 	if is_multiplayer:
 		return _run_choice().begin_multiplayer_boss(choice_kind)
@@ -20273,6 +20281,7 @@ func _environment_player_slow_mult() -> float:
 		mult = minf(mult, baile_controller.move_multiplier())
 	mult = minf(mult, _dimension_rupture().move_speed_multiplier())
 	mult = minf(mult, enemy_manager.chrono.player_move_mult())
+	mult = minf(mult, enemy_manager.interference.player_move_mult())
 	if player_frost_stacks > 0:
 		mult = minf(mult, maxf(0.3, 1.0 - FROST_SLOW_PER_STACK * float(player_frost_stacks)))
 	if boss_wave_slow_timer > 0.0:
@@ -34027,6 +34036,7 @@ func _draw_phase_transition(viewport: Vector2) -> void :
 
 
 func _draw() -> void :
+	if local_coop.draw(self): return
 	RTRationalVfx.reset_frame(self)
 	if mode != "game":
 		RTExecutionCamera.clear(self)
@@ -35052,6 +35062,7 @@ func _activate_menu_option(key: String) -> void :
 				_load_interrupted_run_summary()
 				menu_selected = 0
 		"start":
+			if local_coop.try_open_lobby(self): return
 			_reset_multiplayer_session_for_solo()
 			_open_character_select("solo")
 		"multiplayer":
@@ -37332,7 +37343,7 @@ func _draw_end_overlay(viewport: Vector2, title: String, color: Color) -> void :
 
 
 func _draw_specter_upgrade(viewport: Vector2) -> void:
-	MenusPresentation._draw_specter_upgrade(self, viewport)
+	specter_upgrade_fx.draw(self, viewport)
 
 
 func _local_dead_overlay_active() -> bool:
@@ -37399,7 +37410,7 @@ func _game_over_button_layout(viewport: Vector2) -> Dictionary:
 
 
 func _run_time_text() -> String:
-	var total_seconds = maxi(0, int(time_alive))
+	var total_seconds = maxi(0, int(_merchant_dimension().run_clock()))
 	return "%02d:%02d" % [int(total_seconds / 60), total_seconds % 60]
 
 
@@ -37832,6 +37843,7 @@ func _camera(viewport: Vector2) -> Vector2:
 
 
 func _camera_target_position() -> Vector2:
+	if local_coop.camera_active: return local_coop.camera_center
 	if is_multiplayer and (online_local_spectator or (is_dead and not _all_multiplayer_players_dead())):
 		return _spectator_target_pos()
 	return player_pos
@@ -38032,6 +38044,7 @@ func _activate_app_update_selection() -> void :
 
 
 func _unhandled_input(event: InputEvent) -> void :
+	if local_coop.handle_input(self, event): return
 	var viewport = get_viewport_rect().size
 	# Conversa do Mercador: qualquer toque, clique ou tecla avanca a fala
 	# e nada mais acontece enquanto ela estiver aberta.
@@ -39118,6 +39131,8 @@ func _handle_key(event: InputEventKey) -> void :
 		elif event.keycode in [KEY_ENTER, KEY_SPACE]:
 			_choose_manifest_evolution(manifest_evolution_selected)
 	elif mode == "specter_upgrade":
+		if specter_upgrade_fx.consume_skip():
+			return
 		if event.keycode == KEY_ESCAPE:
 			_return_from_specter_upgrade()
 		elif event.keycode == KEY_LEFT or event.keycode == KEY_A or event.keycode == KEY_UP or event.keycode == KEY_W:
@@ -39323,6 +39338,8 @@ func _handle_press(pos: Vector2, viewport: Vector2) -> void :
 				return
 		return
 	if mode == "specter_upgrade":
+		if specter_upgrade_fx.consume_skip():
+			return
 		if buttons.get("specter_upgrade_prev", Rect2()).has_point(pos):
 			_cycle_specter_upgrade_selection(-1)
 		elif buttons.get("specter_upgrade_next", Rect2()).has_point(pos):
@@ -46383,6 +46400,8 @@ func _rpc_apply_hostile_status(effect_name: String, duration: float) -> void :
 			sanguessuga_parasite_timer = minf(SANGUESSUGA_PARASITE_MAX_TIME, maxf(sanguessuga_parasite_timer, duration))
 			sanguessuga_bleed_tick_timer = SANGUESSUGA_BLEED_TICK
 			sanguessuga_parasite_visual_timer = 0.1
+		"chrono_slow", "chrono_root", "chrono_blind", "chrono_necrose", "chrono_bleed":
+			enemy_manager.chrono.apply_remote_status(effect_name, duration)
 
 
 @rpc("authority", "call_remote", "reliable", 3)

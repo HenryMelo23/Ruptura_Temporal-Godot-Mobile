@@ -13,10 +13,12 @@ extends RefCounted
 ## econômico é registrado por `event_id` em ledgers: pacotes repetidos,
 ## reconnect e save/retomada não reaplicam nada.
 
-const FAST_WINDOW_SECONDS := 60.0
-const STANDARD_WINDOW_SECONDS := 120.0
-const COLLAPSE_START_SECONDS := 120.0
-const COLLAPSE_TOTAL_SECONDS := 180.0
+## 2026-11-27: janelas ampliadas (eram 60/120/180 s). Mesmo o jogador rapido
+## passa uns 3 min depois do chefe (DNA, oficina, coleta) antes de atravessar.
+const FAST_WINDOW_SECONDS := 180.0
+const STANDARD_WINDOW_SECONDS := 300.0
+const COLLAPSE_START_SECONDS := 300.0
+const COLLAPSE_TOTAL_SECONDS := 420.0
 const EMERGENCY_ESCAPE_SECONDS := 18.0
 const MAX_MOMENTUM_STACKS := 4
 

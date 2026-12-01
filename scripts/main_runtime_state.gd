@@ -15,6 +15,7 @@ const LaceranteVfx = preload("res://scripts/presentation/lacerante_vfx_presentat
 const RangedAttackRange = preload("res://scripts/systems/ranged_attack_range.gd")
 const EntityVisualProfiles = preload("res://scripts/vfx/entity_visual_profiles.gd")
 const MenusPresentation = preload("res://scripts/presentation/menus_presentation.gd")
+const SpecterUpgradePresentation = preload("res://scripts/presentation/specter_upgrade_presentation.gd")
 const CharacterSelectPresentation = preload("res://scripts/presentation/character_select_presentation.gd")
 const HudPresentation = preload("res://scripts/presentation/hud_presentation.gd")
 const CombatEffectsPresentation = preload("res://scripts/presentation/combat_effects_presentation.gd")
@@ -99,8 +100,8 @@ const RuntimeSpriteBatchRendererScript = preload("res://scripts/presentation/run
 
 const DEFAULT_WORLD_SIZE := Vector2(1600, 900)
 var WORLD_SIZE := DEFAULT_WORLD_SIZE
-const GAME_VERSION: = "2.1.4"
-const GAME_VERSION_CODE: = 27400
+const GAME_VERSION: = "2.1.6"
+const GAME_VERSION_CODE: = 27600
 const RUN_MODE_SHOP := "shop"
 const RUN_MODE_DROP := "drop"
 const ContentPackState = preload("res://scripts/systems/content_pack_state.gd")
@@ -1830,7 +1831,7 @@ const CARDS: = [
 	{"id": "fe_emaculada", "name": "Fé Emaculada", "nick": "Pacote de Munição", "rarity": CARD_RARITY_UNCOMMON, "desc": "18% de chance (+10% por cópia) de um abate zerar na hora a recarga da HAB1, da ULT e do teleporte.", "icon": "Cartas_back.png", "color": Color(1.0, 0.86, 0.45)},
 	{"id": "tornozeleira_chumbo", "name": "Tornozeleira de Chumbo", "nick": "Passo Pesado", "rarity": CARD_RARITY_UNCOMMON, "desc": "Acertar um inimigo deixa ele 60% mais lento por 2 s (+2 s por cópia). Chefes ficam 30% mais lentos.", "icon": "Cartas_back.png", "color": Color(0.62, 0.66, 0.74)},
 	{"id": "disparo_vital", "name": "Disparo Vital", "nick": "Crítico Curativo", "rarity": CARD_RARITY_UNCOMMON, "desc": "+5% de chance de crítico. Cada acerto crítico cura 8 de vida (+4 por cópia).", "icon": "Cartas_back.png", "color": Color(1.0, 0.35, 0.42)},
-	{"id": "ultimo_impulso", "name": "Último Impulso", "nick": "Arrancada", "rarity": CARD_RARITY_UNCOMMON, "desc": "Cada abate dá +125% de velocidade, que some ao longo de 1 s (+0,5 s por cópia).", "icon": "Cartas_back.png", "color": Color(0.35, 0.95, 0.85)},
+	{"id": "ultimo_impulso", "name": "Último Impulso", "nick": "Arrancada", "rarity": CARD_RARITY_UNCOMMON, "desc": "Cada abate dá +30% de velocidade (+15% por cópia, até +105%), que some ao longo de 0,6 s.", "icon": "Cartas_back.png", "color": Color(0.35, 0.95, 0.85)},
 	{"id": "sangue_coagulado", "name": "Sangue Coagulado", "nick": "Vida Acumulada", "rarity": CARD_RARITY_UNCOMMON, "desc": "Cada abate aumenta a vida máxima em 1 (+1 por cópia) até o fim da partida, até +100 (+100 por cópia).", "icon": "Cartas_back.png", "color": Color(0.75, 0.08, 0.18)},
 	{"id": "pulso_conversao", "name": "Pulso da Conversão", "nick": "Nova de Cura", "rarity": CARD_RARITY_UNCOMMON, "desc": "Na luta de chefe, a cada 20 s (-10% por cópia) solta uma nova que cura 50% da vida máxima. Uma vez por luta (+1 por cópia).", "icon": "Cartas_back.png", "color": Color(0.5, 1.0, 0.7)},
 	{"id": "bobina_catalisadora", "name": "Bobina Catalisadora", "nick": "Raio Guardado", "rarity": CARD_RARITY_UNCOMMON, "desc": "Cada HAB1 guarda 1 carga (até 5, +1 por cópia). Com 3 cargas, o próximo ataque básico solta 3 raios de 175% de dano (+50% por cópia). A recarga da HAB1 cai 20%.", "icon": "Cartas_back.png", "color": Color(0.55, 0.85, 1.0)},
@@ -2580,6 +2581,8 @@ var rational_end_flash: float = 0.0
 ## Efeitos e avisos de recompensa dos espectros (RTSpectreVfx).
 var spectre_fx: Array = []
 var spectre_toasts: Array = []
+## Animacao/VFX da tela de upgrade de espectro do fim de partida.
+var specter_upgrade_fx: SpecterUpgradePresentation = SpecterUpgradePresentation.new()
 var peregrino_contact_tick: float = 0.0
 var crepuscular_last_phase: String = ""
 var crepuscular_phase_flash_timer: float = 0.0
@@ -3349,6 +3352,7 @@ var hud_shop_pos: = Vector2(-1, -1)
 var auto_target_priority: String = "nearest"
 var haptics_enabled: bool = true
 var is_gamepad_active: bool = false
+var local_coop: RTLocalCoopController = RTLocalCoopController.new()
 var pause_keyboard_active: bool = false
 var gamepad_bindings: Dictionary = {
 	"attack": JOY_BUTTON_X,

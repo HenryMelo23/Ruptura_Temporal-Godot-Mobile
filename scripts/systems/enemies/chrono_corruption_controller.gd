@@ -102,6 +102,55 @@ func reset() -> void:
 	_snap_owner = {}
 
 
+## Estado visual autoritativo. Efeitos de combate continuam resolvidos apenas
+## pela autoridade; a replica usa isto para desenhar alertas e perigos iguais.
+func public_snapshot() -> Dictionary:
+	return {
+		"active": active,
+		"chance": chance,
+		"alert_timer": alert_timer,
+		"phase": _phase,
+		"hazards": hazards.duplicate(true),
+	}
+
+
+func apply_remote_snapshot(snapshot: Dictionary) -> void:
+	active = bool(snapshot.get("active", false))
+	chance = clampf(float(snapshot.get("chance", 0.0)), 0.0, MAX_CHANCE)
+	alert_timer = maxf(0.0, float(snapshot.get("alert_timer", 0.0)))
+	_phase = int(snapshot.get("phase", _phase))
+	var incoming = snapshot.get("hazards", [])
+	hazards.clear()
+	if incoming is Array:
+		for hazard_value in incoming:
+			if hazard_value is Dictionary:
+				hazards.append(Dictionary(hazard_value).duplicate(true))
+
+
+## Efeitos individuais chegam por RPC da autoridade; so o peer atingido os
+## avanca. Isso evita que um perigo do host afete todos os clientes por engano.
+func apply_remote_status(effect_name: String, duration: float) -> void:
+	var safe_duration := maxf(0.0, duration)
+	match effect_name:
+		"chrono_slow": slow_timer = maxf(slow_timer, safe_duration)
+		"chrono_root": root_timer = maxf(root_timer, safe_duration)
+		"chrono_blind":
+			blind_stacks = mini(BLIND_MAX_STACKS, blind_stacks + 1)
+			blind_timer = maxf(blind_timer, safe_duration)
+		"chrono_necrose":
+			if necrose_timer <= 0.0:
+				necrose_tick = NECROSE_TICK
+			necrose_timer = maxf(necrose_timer, safe_duration)
+		"chrono_bleed":
+			bleed_timer = maxf(bleed_timer, safe_duration)
+			bleed_tick = 0.5 if bleed_tick <= 0.0 else minf(bleed_tick, 0.5)
+
+
+func update_remote(delta: float) -> void:
+	alert_timer = maxf(0.0, alert_timer - delta)
+	_update_player_effects(delta)
+
+
 ## Todo quadro da autoridade, antes do laco de inimigos.
 func update(delta: float) -> void:
 	if game == null:
@@ -188,6 +237,22 @@ func on_contact_hit(enemy: Dictionary) -> void:
 			P3.on_contact(self, game, enemy)
 		4:
 			P4.on_contact(self, game, enemy)
+
+
+func on_contact_hit_peer(enemy: Dictionary, peer_id: int) -> void:
+	if not active or not enemy.has("chrono") or peer_id <= 0:
+		return
+	var kind := String(enemy.get("type", ""))
+	match int(enemy["chrono"]):
+		1:
+			if kind == game.ENEMY_COMMON:
+				game._request_peer_status(peer_id, "chrono_slow", game._hostile_control_duration(SLOW_TIME))
+		3:
+			if kind == "devoto_febril":
+				game._request_peer_status(peer_id, "chrono_blind", game._hostile_control_duration(BLIND_TIME))
+		4:
+			if kind == "cartografo_vazio":
+				game._request_peer_status(peer_id, "chrono_root", game._hostile_control_duration(ROOT_TIME))
 
 
 func damage_taken_multiplier(enemy: Dictionary, amount: float) -> float:

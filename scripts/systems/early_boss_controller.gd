@@ -2,10 +2,13 @@ extends Node
 class_name EarlyBossController
 
 var game: Node = null
+## Ultimate da onda: relampagos que perseguem, 6 jatos e onda acelerando.
+var tide_ult := RTBoss1TideUlt.new()
 
 
 func bind_game(root: Node) -> void:
 	game = root
+	tide_ult.configure(root)
 
 
 func capture_boss1_rewind_projectiles() -> Array:
@@ -129,6 +132,7 @@ func start_boss1_time_wave() -> void:
 	game._add_text(chrono_variant_name(variant), game.boss_pos + Vector2(0, -126), chrono_variant_color(variant), 2.0, 28)
 	game._play_sfx("Retrocede.mp3", 0.05, 0.85, 1.0)
 	game._spawn_radial_particles(game.boss_pos, Color(0.34, 0.84, 1.0), 32)
+	tide_ult.on_wave_started()
 
 
 func update_boss1_time_wave(delta: float) -> void:
@@ -140,7 +144,7 @@ func update_boss1_time_wave(delta: float) -> void:
 		return
 	var previous_radius = float(game.boss1_time_wave["radius"])
 	var direction = float(game.boss1_time_wave["direction"])
-	var next_radius = previous_radius + direction * game.BOSS1_TIME_WAVE_SPEED * delta
+	var next_radius = previous_radius + direction * RTBoss1TideUlt.wave_speed(previous_radius) * delta
 	var max_radius = float(game.boss1_time_wave["max_radius"])
 	if direction > 0.0 and next_radius >= max_radius:
 		next_radius = max_radius
@@ -152,6 +156,7 @@ func update_boss1_time_wave(delta: float) -> void:
 		game.boss1_time_wave.clear()
 		game.boss_attack_timer = 1.6
 		game._add_text("LINHA TEMPORAL EVITADA", game.boss_pos + Vector2(0, -108), Color(0.42, 1.0, 0.78), 1.2, 21)
+		tide_ult.on_wave_evaded()
 		return
 	game.boss1_time_wave["radius"] = next_radius
 	var swept_min = min(previous_radius, next_radius) - game.BOSS1_TIME_WAVE_WIDTH - 22.0
@@ -186,6 +191,7 @@ func start_boss1_rewind_sequence(event_id: String = "", variant: int = -1) -> vo
 		return
 	if event_id != "" and game.net_rewind_seen.has(event_id):
 		return
+	tide_ult.on_rewind_started()
 	if event_id == "":
 		event_id = game._next_network_event_id("boss1_team_rewind")
 	game.net_rewind_seen[event_id] = true
@@ -504,6 +510,7 @@ func update_boss1_pincer_tenaz(attack: Dictionary, delta: float) -> void:
 
 
 func reset_boss1_environmental_mechanics() -> void:
+	tide_ult.reset()
 	game.boss1_whirlpool_sequence = 0
 	game.boss1_whirlpool_cooldown = game.BOSS1_WHIRLPOOL_INITIAL_DELAY
 	game.boss1_lightning_storm_active = false
@@ -678,6 +685,7 @@ func apply_boss1_whirlpool_force(delta: float, attack_override: Dictionary = {})
 	var force: Vector2 = (radial * pull_speed + tangent * game.BOSS1_WHIRLPOOL_TANGENT_SPEED) * delta
 	game.player_pos = game._clamp_player_world(game.player_pos + game._hostile_knockback(force))
 func update_boss1_timeout_storm(delta: float) -> void:
+	tide_ult.update(delta)
 	if game.current_phase != 1 or not game.boss_active or game.boss_dead or game.boss_hp <= 0.0:
 		return
 	if not game.boss1_lightning_storm_active:

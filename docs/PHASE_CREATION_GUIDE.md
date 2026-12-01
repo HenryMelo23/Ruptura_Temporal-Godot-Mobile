@@ -118,6 +118,7 @@ uma fase inteira, `Game Base/` ou todos os testes para copiar uma estrutura.
 | Modelo de lógica extraída | `scripts/systems/enemies/phase3_enemy_controller.gd`: `update_enemy`; para FSM/agenda de encontro: `phase2_sineiro_boreal_controller.gd` e `phase6_amber_suturer_controller.gd` no mesmo diretório. Escolher uma referência, não carregar todas. |
 | Exemplo de fase com owner próprio | `scripts/systems/phase8/sertao_controller.gd`: `choose_enemy_type`, `spawn_stats`, `on_spawned`, `update_enemy`, `_update_miniboss_schedule`, `clear_for_boss_call`; boss em `scripts/systems/phase8/boss8_controller.gd`. O motor de bullet hell é específico do Sertão. |
 | Curva de inimigos | `scripts/systems/enemies/regular_enemy_balance.gd`: verificar isenções de encontros especiais. |
+| Interferência do chefe (10 min) | `scripts/systems/bosses/boss_interference_controller.gd`: `PHASES`, `INFO`; regra temática em `boss_interference_fields.gd` (campo contínuo) ou `boss_interference_strikes.gd` (golpe avisado), desenho em `scripts/presentation/boss_interference_presentation.gd`. Toda fase nova com boss precisa de uma interferência ligada ao tema dele; depois da morte do boss, a fase gera o dobro de inimigos. |
 | Carregamento e frames | `scripts/systems/assets/runtime_asset_controller.gd`: `PHASE_TEXTURE_SPECS`, `prepare_phase`, `ensure_key`; `scripts/vfx/entity_visual_profiles.gd`: `_enemy_texture`, `_enemy_draw_size`, `_enemy_should_flip`. |
 | Sistemas transversais | Consultar a linha do domínio em `AGENT_CODEMAP.md` somente se tocar eventos, áudio, save, recompensas, colisão de props ou snapshots. |
 
@@ -169,6 +170,7 @@ Mapa / altar: <perfil, chave do atlas, identidade; padrão compartilhado>
 | Especial 4 | | |
 | Miniboss | <agenda, ataques, recuperação, recompensa> | |
 | Boss | <invocação, ataques/estágios, morte e recompensa> | |
+| Interferência (10 min) | <como o boss atrapalha de longe, aviso e escalada por minuto> | |
 
 Owners / hooks alterados:
 Estados e parâmetros dos ataques: <aviso, geometria, execução, recuperação>

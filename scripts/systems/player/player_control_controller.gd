@@ -23,18 +23,21 @@ func read_move() -> Vector2:
 	if core._apolo_phase5_exhibition_active():
 		return core.apolo_phase5_exhibition_move.normalized() if core.apolo_phase5_exhibition_move.length() > 1.0 else core.apolo_phase5_exhibition_move
 	var move := Vector2.ZERO
-	if Input.is_key_pressed(KEY_A) or Input.is_key_pressed(KEY_LEFT):
-		move.x -= 1.0
-	if Input.is_key_pressed(KEY_D) or Input.is_key_pressed(KEY_RIGHT):
-		move.x += 1.0
-	if Input.is_key_pressed(KEY_W) or Input.is_key_pressed(KEY_UP):
-		move.y -= 1.0
-	if Input.is_key_pressed(KEY_S) or Input.is_key_pressed(KEY_DOWN):
-		move.y += 1.0
+	# Same-device co-op: each runtime reads only its own pad / keyboard.
+	var coop: RTLocalCoopController = core.local_coop
+	if coop.keyboard_allowed:
+		if Input.is_key_pressed(KEY_A) or Input.is_key_pressed(KEY_LEFT):
+			move.x -= 1.0
+		if Input.is_key_pressed(KEY_D) or Input.is_key_pressed(KEY_RIGHT):
+			move.x += 1.0
+		if Input.is_key_pressed(KEY_W) or Input.is_key_pressed(KEY_UP):
+			move.y -= 1.0
+		if Input.is_key_pressed(KEY_S) or Input.is_key_pressed(KEY_DOWN):
+			move.y += 1.0
 	if core.move_touch_index != -1 and core.touch_move.length() > 0.05:
 		move = core.touch_move
-	if core.is_gamepad_active:
-		var gamepad_move := Vector2(Input.get_joy_axis(0, JOY_AXIS_LEFT_X), Input.get_joy_axis(0, JOY_AXIS_LEFT_Y))
+	if core.is_gamepad_active and coop.joy_device >= 0:
+		var gamepad_move := Vector2(Input.get_joy_axis(coop.joy_device, JOY_AXIS_LEFT_X), Input.get_joy_axis(coop.joy_device, JOY_AXIS_LEFT_Y))
 		if gamepad_move.length() > 0.15:
 			move = gamepad_move
 	if core.controls_inverted_timer > 0.0:
@@ -46,9 +49,10 @@ func read_move() -> Vector2:
 
 
 func right_aim_vector() -> Vector2:
-	if not core.is_gamepad_active:
+	var joy_device: int = core.local_coop.joy_device
+	if not core.is_gamepad_active or joy_device < 0:
 		return Vector2.ZERO
-	var aim := Vector2(Input.get_joy_axis(0, JOY_AXIS_RIGHT_X), Input.get_joy_axis(0, JOY_AXIS_RIGHT_Y))
+	var aim := Vector2(Input.get_joy_axis(joy_device, JOY_AXIS_RIGHT_X), Input.get_joy_axis(joy_device, JOY_AXIS_RIGHT_Y))
 	return aim.normalized() if aim.length() > 0.15 else Vector2.ZERO
 
 
@@ -73,7 +77,7 @@ func _resolved_aim_direction(for_ability: bool) -> Vector2:
 		return core.lacerante_prepare_dir.normalized()
 	if core.attack_dragging and core.attack_drag_direction.length() > 0.05:
 		return core.attack_drag_direction.normalized()
-	if core._uses_desktop_ui() and core._sanitize_desktop_attack_aim_mode(core.desktop_attack_aim_mode) == core.DESKTOP_ATTACK_AIM_CURSOR:
+	if core._uses_desktop_ui() and core.local_coop.keyboard_allowed and core._sanitize_desktop_attack_aim_mode(core.desktop_attack_aim_mode) == core.DESKTOP_ATTACK_AIM_CURSOR:
 		var to_cursor: Vector2 = desktop_aim_target_world() - core.player_pos
 		if to_cursor.length() > 0.05:
 			return to_cursor.normalized()

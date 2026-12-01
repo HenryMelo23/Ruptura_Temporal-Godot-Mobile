@@ -98,6 +98,8 @@ var phase2_common_shooter_uids: Dictionary = {}
 var horde = preload("res://scripts/systems/enemies/horde_pressure_controller.gd").new()
 ## Corrupcao Cronologica (mutacao apos 8 min na mesma fase).
 var chrono = preload("res://scripts/systems/enemies/chrono_corruption_controller.gd").new()
+## Interferencia do chefe (apos 10 min na mesma fase) e dobro de inimigos depois dele.
+var interference = preload("res://scripts/systems/bosses/boss_interference_controller.gd").new()
 var lod_target_positions: Array = []
 
 
@@ -106,6 +108,7 @@ func bind_game(p_game: Node) -> void:
 	separation_accumulator = 0.0
 	horde.configure(p_game)
 	chrono.bind_game(p_game)
+	interference.bind_game(p_game)
 	reset_special_pacing(true)
 	clear_spatial_index()
 
@@ -506,10 +509,15 @@ func update(delta: float) -> void:
 
 
 func update_enemies(delta: float) -> void:
-	if game == null or not game._is_world_authority():
+	if game == null:
+		return
+	if not game._is_world_authority():
+		chrono.update_remote(delta)
+		interference.update_remote(delta)
 		return
 	var cost_started := Time.get_ticks_usec()
 	chrono.update(delta)
+	interference.update(delta)
 	_update_enemies_body(delta)
 	horde.note_update_cost(Time.get_ticks_usec() - cost_started)
 
@@ -691,6 +699,7 @@ func _update_enemies_body(delta: float) -> void:
 						if enemy_pos.distance_squared_to(Vector2(remote_state.get("pos", Vector2(-10000, -10000)))) < 46.0 * 46.0:
 							enemy["hit_cd"] = 0.55
 							game._send_peer_damage(peer_id, game._enemy_damage(enemy), kind)
+							chrono.on_contact_hit_peer(enemy, peer_id)
 							break
 
 	RTFrameProfiler.mark("e_contact_tail")
@@ -733,7 +742,7 @@ func spawn_wave() -> void:
 	if game._merchant_dimension().active:
 		return
 	var crowd_mult: float = game._quantum_chips().enemy_count_multiplier()
-	game.spawn_timer = horde.spawn_interval(get_enemy_spawn_interval()) / crowd_mult
+	game.spawn_timer = horde.spawn_interval(get_enemy_spawn_interval()) / crowd_mult / float(interference.enemy_multiplier())
 	if game.boss_active or game._arauto_active():
 		return
 	var desired: int = int(round(float(get_desired_enemy_limit()) * crowd_mult))
@@ -794,12 +803,13 @@ func get_desired_enemy_limit(native_only: bool = false) -> int:
 			native_limit = game.ENEMY_MAX_BASE + mp_bonus
 	native_limit += maxi(game._long_run_enemy_limit_bonus(), horde.extra_enemies())
 	if native_only or game.current_phase <= 1 or phase_density_carry_cap <= 0:
-		return native_limit
+		return native_limit * (1 if native_only else interference.enemy_multiplier())
 	var growth_after_entry: int = maxi(0, native_limit - phase_density_native_entry_cap)
-	return phase_density_carry_cap + growth_after_entry
+	return (phase_density_carry_cap + growth_after_entry) * interference.enemy_multiplier()
 
 
 func prepare_phase_density_carry(previous_effective_cap: int) -> void:
+	previous_effective_cap = interference.carry_cap(previous_effective_cap)
 	if game == null or game.current_phase <= 1:
 		phase_density_carry_cap = 0
 		phase_density_native_entry_cap = 0

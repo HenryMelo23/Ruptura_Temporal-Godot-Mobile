@@ -72,6 +72,15 @@ func _run() -> void:
 	_check_save_and_new_run(dim, dna)
 	_check_supreme_points()
 
+	dna = null
+	dim = null
+	game.mode = "menu"
+	game._cleanup_runtime_resources()
+	root.remove_child(game)
+	game.free()
+	game = null
+	await process_frame
+	await create_timer(0.5).timeout
 	if failed:
 		quit(1)
 		return

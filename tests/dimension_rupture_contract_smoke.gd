@@ -177,7 +177,7 @@ func _test_same_destination_duo_trio() -> void:
 	_open_portal(host)
 	host.dimension_route_queue = [6, 8, 2, 9]
 	host.rupture.activate(R.SOURCE_OBJECTIVE, 3)
-	host.rupture.advance_clock(180.0)
+	host.rupture.advance_clock(R.COLLAPSE_TOTAL_SECONDS)
 	_check(host.rupture.current_state() == R.STATE_EMERGENCY, "host not in emergency")
 	_sync(host, [a, b])
 	var dst := int(host.rupture.state["eject_target"])
@@ -221,7 +221,7 @@ func _test_reconnect() -> void:
 	_check(String(late.rupture.state["event_id"]) == String(host.rupture.state["event_id"]), "reconnect event mismatch")
 	_check(is_equal_approx(float(host.rupture.state["elapsed"]), 42.0), "reconnect restarted host clock")
 	# Reconnect durante emergência recebe o destino já escolhido.
-	host.rupture.advance_clock(200.0)
+	host.rupture.advance_clock(R.COLLAPSE_TOTAL_SECONDS + 20.0)
 	var late2 := _make(false)
 	_sync(host, [late2])
 	_check(int(late2.rupture.state["eject_target"]) == int(host.rupture.state["eject_target"]) and late2.rupture.current_state() == R.STATE_EMERGENCY, "reconnect in emergency lost destination")
@@ -277,7 +277,7 @@ func _test_ejection_idempotent_on_replica() -> void:
 		_open_portal(c)
 		c.dimension_route_queue = [6, 8]
 	host.rupture.activate(R.SOURCE_OBJECTIVE, 3)
-	host.rupture.advance_clock(180.0)
+	host.rupture.advance_clock(R.COLLAPSE_TOTAL_SECONDS)
 	_sync(host, [a, b])
 	a.player_hp = 10.0
 	b.player_hp = 0.0

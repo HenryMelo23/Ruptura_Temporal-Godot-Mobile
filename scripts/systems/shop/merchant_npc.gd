@@ -147,8 +147,6 @@ func greet(dimension) -> void:
 		_save()
 		dialogue.start([
 			{"who": "mercador", "text": "Opa! Opa opa opa. Não encosta nis... espera.", "mood": "preocupado"},
-			{"who": "mercador", "text": "Você está de pé."},
-			{"who": "geovana", "text": "É...?", "mood": "surpresa"},
 			{"who": "mercador", "text": "Querida, faz tempo demais que só cai coisa morta ou coisa com fome aqui dentro. Você está de pé E está me ouvindo. Isso é uma festa.", "mood": "animado"},
 			{"who": "mercador", "text": "Quintiliano Bussolaro, terceiro da linhagem, mercador de sete camadas. Pode me chamar de Bússola. Todo mundo chama.", "mood": "animado"},
 			{"who": "geovana", "text": "Onde eu estou?", "mood": "surpresa"},
@@ -157,10 +155,9 @@ func greet(dimension) -> void:
 			{"who": "mercador", "text": "A geringonça travou meio aberta. Nunca fechou direito desde aquele dia. E porta meio aberta, querida, vaza."},
 			{"who": "geovana", "text": "Vaza pra onde?", "mood": "desconfiada"},
 			{"who": "mercador", "text": "Pra onde você estiver. Ela se enche sozinha com a energia que você levanta correndo lá fora, e quando enche... PLOC. Abre do seu lado e te chupa pra cá."},
-			{"who": "mercador", "text": "Eu não escolho a hora. Eu não escolho o lugar. Eu só varro o chão e espero. Hoje caiu você."},
+			{"who": "mercador", "text": "E relaxa: aqui dentro o tempo não corre. Lá fora o seu relógio fica parado esperando você voltar."},
 			{"who": "mercador", "text": "Enfim! Enquanto eu não conserto, eu vendo. Você traz essência dessas criaturas, eu troco por coisa útil.", "mood": "animado"},
-			{"who": "mercador", "text": "Só uma coisinha, e repare que eu estou avisando bonitinho: a fenda está instável. Enquanto a porta não estiver no prumo, ela se fecha sozinha do mesmo jeito que abre.", "mood": "preocupado"},
-			{"who": "mercador", "text": "Então escolhe rápido. Rápido mesmo.", "mood": "preocupado"},
+			{"who": "mercador", "text": "Só uma coisinha: a fenda está instável. Enquanto a porta não estiver no prumo, ela se fecha sozinha do mesmo jeito que abre. Então escolhe rápido.", "mood": "preocupado"},
 		])
 		return
 	# Primeira vez que ela chega na loja vinda da Cripta de Seda: ele conhece o
@@ -197,18 +194,15 @@ func greet(dimension) -> void:
 			say("Cápsulas de novo, querida: %d inteiras e a porta fica no prumo." % CAPSULES_REQUIRED, 4.2)
 			return
 		dialogue.start([
-			{"who": "mercador", "text": "Escuta aqui. Eu andei pensando, e pensar me dá fome, então vai ser rápido."},
 			{"who": "mercador", "text": "Quando a geringonça travou, ela não travou limpa. De vez em quando ela cospe uma cápsula de carga na SUA linha do tempo. Aquelas douradas que caem do céu, sabe?"},
 			{"who": "geovana", "text": "As da barganha? Os bichos vivem quebrando elas.", "mood": "desconfiada"},
 			{"who": "mercador", "text": "Pois é. Cada uma que quebra, a porta treme mais. Cada uma que chega inteira, eu puxo de volta e calibro um pouquinho.", "mood": "triste"},
 			{"who": "mercador", "text": "Me salva %d. Inteiras, até o fim da queda. Com elas eu paro de deixar a porta escolher sozinha e passo a mirar onde ela abre." % CAPSULES_REQUIRED, "mood": "triste"},
 			{"who": "geovana", "text": "Então vá buscar.", "mood": "decidida"},
-			{"who": "mercador", "text": "Ah, querida. Se eu pudesse eu já teria ido, com chapéu e tudo."},
 			{"who": "mercador", "text": "Eu não atravesso. Eu abro. São ofícios diferentes. O que me segura inteiro aqui dentro é justamente estar aqui dentro - se eu passo pra sua linha, o tempo de vocês me pega e eu viro pó em três segundos. Já vi acontecer com um primo."},
 			{"who": "mercador", "text": "Você, não. Você já vive lá. Pra você é só ficar perto delas e espantar os bichos."},
 			{"who": "mercador", "text": "Salva %d cápsulas e eu te dou o que eu não dou pra ninguém: a porta no prumo. O placar fica aqui na oficina, eu anoto tudo." % CAPSULES_REQUIRED},
 			{"who": "mercador", "text": "Sem tremor. Sem contagem. Sem a fenda sacudindo o seu bolso na saída. Você entra, senta, escolhe no seu tempo e toma um chá."},
-			{"who": "mercador", "text": "E eu passo a abrir pra você de propósito, toda vez que você juntar essência. Cliente boa a gente busca em casa."},
 		])
 		return
 	_ambient_line()
@@ -389,32 +383,18 @@ static func rupture_talk(retold: bool) -> Array:
 			{"who": "geovana", "text": "Rápido é melhor. Já entendi.", "mood": "decidida"},
 			{"who": "mercador", "text": "Rápido é melhor. Afobado é pior. Tem diferença, e ela costuma morder.", "mood": "preocupado"},
 		]
+	# 2026-11-27: explicação completa, mas curta (eram 25 falas, ~2 min).
 	return [
-		{"who": "geovana", "text": "Quando eu derrubo o maior bicho de um lugar, tudo começa a tremer. E tem um pedaço de luz que fica me puxando. O que é aquilo?", "mood": "desconfiada"},
-		{"who": "mercador", "text": "Aaah. Senta. Quer dizer, não senta, que a fenda não espera. Mas finge que sentou.", "mood": "animado"},
-		{"who": "mercador", "text": "Eu sou velho, querida. Velho vivido. Já vi mais dimensão nascer e morrer do que você viu aniversário. Abrir porta é o meu ofício há sete camadas."},
-		{"who": "mercador", "text": "Toda dimensão que a sua Ruptura arrancou do lugar ficou presa por um prego. Um bicho grande, um guardião, uma coisa que segura o pano esticado."},
-		{"who": "mercador", "text": "Você derruba o prego e o pano solta. O que sobra daquele lugar vira um caco vivo, querendo ir embora. Isso é o Fragmento Instável.", "mood": "preocupado"},
-		{"who": "geovana", "text": "E por que ele vem atrás de mim?", "mood": "surpresa"},
-		{"who": "mercador", "text": "Porque você é a única coisa ali dentro que ainda sabe sair. Ele não é seu, nem de ninguém da sua turma. É do grupo inteiro. Não cabe no bolso, nem no meu."},
-		{"who": "mercador", "text": "Agora, a parte que me interessa, que é a parte do lucro.", "mood": "animado"},
-		{"who": "mercador", "text": "Se você atravessa logo, nos primeiros %d segundos, o caco vai junto com a correnteza. Que nem pular num trem andando: o embalo te leva." % fast, "mood": "animado"},
-		{"who": "mercador", "text": "Esse embalo é o Impulso de Ruptura. A próxima dimensão te recebe com ele, e o primeiro item que ela soltar pra você vem melhor. Não vem mais, vem MELHOR.", "mood": "animado"},
-		{"who": "mercador", "text": "É feira, querida. Quem chega cedo leva a fruta boa. Quem chega tarde leva a mesma quantidade, só que machucada."},
-		{"who": "geovana", "text": "E se eu fizer isso de novo, e de novo?", "mood": "decidida"},
-		{"who": "mercador", "text": "Aí o embalo empilha. Impulso um, dois, três, quatro. Quatro é o teto: acima disso nem o corpo de vocês nem a minha porta aguentam o tranco.", "mood": "animado"},
-		{"who": "mercador", "text": "Se você enrola um pouco, até uns %d segundos, a travessia ainda sai estável. Você não perde o embalo, só não ganha mais. E ainda leva um agradinho pequeno." % standard},
-		{"who": "mercador", "text": "Depois disso, a dimensão sem prego começa a dobrar em cima de si mesma. Racha o chão, o ar fica vermelho, a luz pisca. Isso é o Colapso Dimensional.", "mood": "preocupado"},
-		{"who": "mercador", "text": "O caco enfraquece. Você ainda pode atravessar, mas o Impulso morre ali. Zero. Volta pro começo da fila.", "mood": "triste"},
-		{"who": "geovana", "text": "E se eu ficar? Tem muita essência lá dentro.", "mood": "desconfiada"},
-		{"who": "mercador", "text": "Ganância é uma coisa linda. Eu vivo dela. Mas ganância com relógio, querida, é outro bicho.", "mood": "preocupado"},
-		{"who": "mercador", "text": "Aos %d segundos começa a emergência. A dimensão grita, e você tem %d segundos pra achar uma ruptura e pular." % [total, escape], "mood": "preocupado"},
-		{"who": "mercador", "text": "Se não achar, ela te cospe. Todo mundo junto, pra onde ela quiser. Ninguém fica pra trás, mas ninguém escolhe o endereço.", "mood": "preocupado"},
-		{"who": "mercador", "text": "Não te tira o que é seu, e ainda te deixa de pé, com metade do fôlego no mínimo. Mas você chega tonta, lenta e sem embalo nenhum.", "mood": "triste"},
-		{"who": "mercador", "text": "Eu já vi gente que ficou só mais um pouquinho. Mais um pouquinho virou costume, e o costume virou poeira. Eu vendia óleo pra um desses. Bom freguês. Pagava em dia.", "mood": "triste"},
+		{"who": "geovana", "text": "Quando eu derrubo o maior bicho de um lugar, tudo treme e um pedaço de luz fica me puxando. O que é aquilo?", "mood": "desconfiada"},
+		{"who": "mercador", "text": "Eu sou velho, querida. E olha que aqui dentro o relógio não anda: eu só envelheci nas poucas vezes em que pus o pé lá fora. Cada saída cobrou caro."},
+		{"who": "mercador", "text": "Toda dimensão arrancada pela Ruptura fica presa por um prego: o guardião. Derrubou o prego, o que sobra vira um caco vivo querendo ir embora. Isso é o Fragmento Instável.", "mood": "preocupado"},
+		{"who": "mercador", "text": "Atravessou nos primeiros %d segundos? O embalo te leva junto: é o Impulso de Ruptura, e o primeiro item da próxima dimensão vem MELHOR. Empilha até quatro." % fast, "mood": "animado"},
+		{"who": "mercador", "text": "Até %d segundos, travessia estável: o Impulso fica e ainda sai um agradinho. Depois disso vem o Colapso Dimensional: o caco enfraquece e o Impulso zera." % standard, "mood": "preocupado"},
+		{"who": "mercador", "text": "Aos %d segundos começa a emergência: você tem %d segundos pra achar uma ruptura, senão a dimensão te cospe onde quiser, tonta e sem embalo." % [total, escape], "mood": "preocupado"},
+		{"who": "mercador", "text": "E aqui na oficina, na loja e conversando comigo, esse relógio não anda. Pode respirar.", "mood": "animado"},
 		{"who": "geovana", "text": "Então é isso: derrubou, corre.", "mood": "decidida"},
-		{"who": "mercador", "text": "Derrubou, olha em volta, respira, e corre. Nessa ordem. Rápido é melhor. Afobado é pior.", "mood": "preocupado"},
-		{"who": "mercador", "text": "Toma cuidado, tá? Não é sermão de velho. É que cliente boa é difícil de achar, e você é a única que eu tenho.", "mood": "triste"},
+		{"who": "mercador", "text": "Derrubou, olha em volta, respira, e corre. Rápido é melhor. Afobado é pior.", "mood": "preocupado"},
+		{"who": "mercador", "text": "Toma cuidado, tá? Não é sermão de velho. Cliente boa é difícil de achar, e você é a única que eu tenho.", "mood": "triste"},
 	]
 
 
@@ -425,6 +405,7 @@ const ABOUT_TALK := [
 	{"who": "mercador", "text": "Atravessei feira em lugar que não tem nome, vendi lamparina pra quem não tinha olho e guarda-chuva pra quem morava debaixo d'água."},
 	{"who": "geovana", "text": "E agora está preso numa oficina.", "mood": "desconfiada"},
 	{"who": "mercador", "text": "Preso não. Estacionado. Por tempo indeterminado. Com vista pro nada.", "mood": "triste"},
+	{"who": "mercador", "text": "E aqui dentro o tempo não corre, viu? Esse bigode branco é das poucas vezes em que eu saí. Por isso eu saio pouco. Quase nunca.", "mood": "triste"},
 	{"who": "mercador", "text": "Mas olha pelo lado bom: tenho você. E você paga em essência, que é a moeda mais honesta que existe. Ninguém falsifica medo.", "mood": "animado"},
 ]
 

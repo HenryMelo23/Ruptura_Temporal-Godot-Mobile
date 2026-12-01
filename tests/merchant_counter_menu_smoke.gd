@@ -155,7 +155,7 @@ func _run() -> void:
 		_check(term.to_lower() in all_text.to_lower(), "explicação sem '%s'" % term)
 	for n in [int(R.FAST_WINDOW_SECONDS), int(R.STANDARD_WINDOW_SECONDS), int(R.COLLAPSE_TOTAL_SECONDS), int(R.EMERGENCY_ESCAPE_SECONDS)]:
 		_check(str(n) in all_text, "explicação sem o número %d" % n)
-	_check(read.size() >= 18, "explicação curta demais (%d falas)" % read.size())
+	_check(read.size() >= 8 and read.size() <= 12, "explicação fora de 8..12 falas (%d)" % read.size())
 	for line in read:
 		_check(String(line["text"]).length() <= 190, "fala longa demais para a caixa: " + String(line["text"]).left(40))
 	_check(npc.seen.has(RTMerchantNpc.TOPIC_RUPTURE), "tópico não marcado como visto")

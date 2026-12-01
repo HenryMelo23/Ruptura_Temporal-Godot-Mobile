@@ -104,7 +104,21 @@ static func draw_box(game: Node2D, viewport: Vector2, spec: Dictionary) -> Dicti
 		var ax: float = box.end.x - 26.0 if not right else box.position.x + 26.0
 		var arrow := Vector2(ax, box.end.y - 18.0 + sin(float(game.time_alive) * 5.0) * 2.5)
 		game.draw_colored_polygon(PackedVector2Array([arrow + Vector2(-7, -5), arrow + Vector2(7, -5), arrow + Vector2(0, 5)]), Color(accent.r, accent.g, accent.b, 0.95))
-	return {"box": box, "choices": rects}
+	var skip_r := Rect2()
+	if bool(spec.get("skip", false)):
+		skip_r = _draw_skip(game, box, right, accent, scale)
+	return {"box": box, "choices": rects, "skip": skip_r}
+
+
+## PULAR no canto oposto ao retrato, em cima da caixa: alvo de dedo no celular.
+static func _draw_skip(game: Node2D, box: Rect2, right: bool, accent: Color, scale: float) -> Rect2:
+	var size := Vector2(118.0, 38.0) * lerpf(1.0, scale, 0.4)
+	var x: float = box.position.x + 12.0 if right else box.end.x - size.x - 12.0
+	var r := Rect2(Vector2(x, box.position.y - size.y - 8.0), size)
+	game.draw_rect(r, Color(BOX_BG.r, BOX_BG.g, BOX_BG.b, 0.9), true)
+	game.draw_rect(r, Color(accent.r, accent.g, accent.b, 0.85), false, 2.0)
+	game._draw_centered("PULAR  ▶▶", r.get_center() + Vector2(0.0, 5.0), int(round(14.0 * scale)), Color(INK.r, INK.g, INK.b, 0.95))
+	return r
 
 
 ## Botoes empilhados logo acima da caixa, no lado oposto ao retrato: dedo

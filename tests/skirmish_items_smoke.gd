@@ -118,19 +118,26 @@ func _run() -> void:
 	_check(game.player_hp - hp_before >= 11, "Disparo: 2 copias curam 12 (+%d)" % (game.player_hp - hp_before))
 	_own("disparo_vital", 0)
 
-	# --- Ultimo Impulso.
+	# --- Ultimo Impulso (nerf 30/11: +30% e +15% por copia, 0,6 s).
 	_own("ultimo_impulso", 1)
 	c.on_enemy_killed(_enemy(Vector2(200, 0)))
-	_check(is_equal_approx(c.movement_speed_bonus(), 1.25), "Impulso: +125%% no abate (%.2f)" % c.movement_speed_bonus())
-	_tick(0.5)
-	_check(c.movement_speed_bonus() > 0.5 and c.movement_speed_bonus() < 0.75, "Impulso: some ao longo de 1 s")
-	_tick(0.6)
-	_check(c.movement_speed_bonus() == 0.0, "Impulso: deveria acabar em 1 s")
+	_check(is_equal_approx(c.movement_speed_bonus(), 0.30), "Impulso: +30%% no abate (%.2f)" % c.movement_speed_bonus())
+	_check(is_equal_approx(c.impulso_duration, 0.6), "Impulso: dura 0,6 s (%.2f)" % c.impulso_duration)
+	_tick(0.3)
+	_check(c.movement_speed_bonus() > 0.1 and c.movement_speed_bonus() < 0.2, "Impulso: some ao longo de 0,6 s (%.2f)" % c.movement_speed_bonus())
+	_tick(0.35)
+	_check(c.movement_speed_bonus() == 0.0, "Impulso: deveria acabar em 0,6 s")
 	_own("ultimo_impulso", 2)
 	c.on_enemy_killed(_enemy(Vector2(200, 0)))
-	_check(is_equal_approx(c.impulso_duration, 1.5), "Impulso: 2 copias = 1,5 s")
-	_tick(1.6)
+	_check(is_equal_approx(c.movement_speed_bonus(), 0.45), "Impulso: 2 copias = +45%% (%.2f)" % c.movement_speed_bonus())
+	_check(is_equal_approx(c.impulso_duration, 0.6), "Impulso: copias nao alongam a duracao")
+	_tick(0.7)
+	_own("ultimo_impulso", 4)
+	_check(is_equal_approx(c.impulso_speed(), 0.75), "Impulso: 4 copias = +75%% (%.2f)" % c.impulso_speed())
+	_own("ultimo_impulso", 12)
+	_check(is_equal_approx(c.impulso_speed(), 1.05), "Impulso: teto de +105%% (%.2f)" % c.impulso_speed())
 	_own("ultimo_impulso", 0)
+	_check(c.impulso_speed() == 0.0, "Impulso: sem copia, sem bonus")
 
 	# --- Sangue Coagulado.
 	_own("sangue_coagulado", 1)
@@ -238,6 +245,8 @@ func _run() -> void:
 	game._cleanup_runtime_resources()
 	root.remove_child(game)
 	game.free()
+	game = null
+	await process_frame
 	for guard in guards:
 		guard.restore()
 	if failures.is_empty():

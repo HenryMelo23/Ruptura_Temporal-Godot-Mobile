@@ -35,8 +35,13 @@ func points_for_enemy(enemy: Dictionary) -> int:
 	return max(int(enemy.get("points", 20)), int(round(base_points * mult)))
 
 
+## Tempo de run sem a oficina do Mercador (la dentro o tempo nao corre).
+func _run_t() -> float:
+	return float(core._merchant_dimension().run_clock())
+
+
 func long_run_point_multiplier() -> float:
-	var minutes: float = maxf(0.0, core.time_alive / 60.0)
+	var minutes: float = maxf(0.0, _run_t() / 60.0)
 	var mult: float = core.POINT_REWARD_BASE_MULT + minutes * core.POINT_REWARD_PER_MINUTE
 	if minutes > core.POINT_REWARD_LATE_START_MINUTES:
 		mult += (minutes - core.POINT_REWARD_LATE_START_MINUTES) * core.POINT_REWARD_LATE_PER_MINUTE
@@ -44,35 +49,35 @@ func long_run_point_multiplier() -> float:
 
 
 func long_run_curve_progress(start_time: float, end_time: float) -> float:
-	return clampf((core.time_alive - start_time) / maxf(1.0, end_time - start_time), 0.0, 1.0)
+	return clampf((_run_t() - start_time) / maxf(1.0, end_time - start_time), 0.0, 1.0)
 
 
 func long_run_enemy_hp_growth_multiplier() -> float:
-	if core.time_alive <= core.LONG_RUN_RUPTURE_TIME:
+	if _run_t() <= core.LONG_RUN_RUPTURE_TIME:
 		return 1.0
-	if core.time_alive < core.LONG_RUN_BROKEN_BUILD_TIME:
+	if _run_t() < core.LONG_RUN_BROKEN_BUILD_TIME:
 		return lerpf(1.0, core.LONG_RUN_ENEMY_HP_GROWTH_BROKEN_MULT, long_run_curve_progress(core.LONG_RUN_RUPTURE_TIME, core.LONG_RUN_BROKEN_BUILD_TIME))
-	if core.time_alive < core.LONG_RUN_ENDLESS_TIME:
+	if _run_t() < core.LONG_RUN_ENDLESS_TIME:
 		return lerpf(core.LONG_RUN_ENEMY_HP_GROWTH_BROKEN_MULT, core.LONG_RUN_ENEMY_HP_GROWTH_ENDLESS_MULT, long_run_curve_progress(core.LONG_RUN_BROKEN_BUILD_TIME, core.LONG_RUN_ENDLESS_TIME))
 	return core.LONG_RUN_ENEMY_HP_GROWTH_ENDLESS_MULT
 
 
 func long_run_spawn_interval_multiplier() -> float:
-	if core.time_alive <= core.LONG_RUN_RUPTURE_TIME:
+	if _run_t() <= core.LONG_RUN_RUPTURE_TIME:
 		return 1.0
-	if core.time_alive < core.LONG_RUN_BROKEN_BUILD_TIME:
+	if _run_t() < core.LONG_RUN_BROKEN_BUILD_TIME:
 		return lerpf(1.0, core.LONG_RUN_SPAWN_INTERVAL_BROKEN_MULT, long_run_curve_progress(core.LONG_RUN_RUPTURE_TIME, core.LONG_RUN_BROKEN_BUILD_TIME))
-	if core.time_alive < core.LONG_RUN_ENDLESS_TIME:
+	if _run_t() < core.LONG_RUN_ENDLESS_TIME:
 		return lerpf(core.LONG_RUN_SPAWN_INTERVAL_BROKEN_MULT, core.LONG_RUN_SPAWN_INTERVAL_ENDLESS_MULT, long_run_curve_progress(core.LONG_RUN_BROKEN_BUILD_TIME, core.LONG_RUN_ENDLESS_TIME))
 	return core.LONG_RUN_SPAWN_INTERVAL_ENDLESS_MULT
 
 
 func long_run_enemy_limit_bonus() -> int:
-	if core.time_alive < core.LONG_RUN_RUPTURE_TIME:
+	if _run_t() < core.LONG_RUN_RUPTURE_TIME:
 		return 0
-	if core.time_alive < core.LONG_RUN_BROKEN_BUILD_TIME:
+	if _run_t() < core.LONG_RUN_BROKEN_BUILD_TIME:
 		return int(floor(lerpf(0.0, float(core.LONG_RUN_ENEMY_LIMIT_BROKEN_BONUS), long_run_curve_progress(core.LONG_RUN_RUPTURE_TIME, core.LONG_RUN_BROKEN_BUILD_TIME))))
-	if core.time_alive < core.LONG_RUN_ENDLESS_TIME:
+	if _run_t() < core.LONG_RUN_ENDLESS_TIME:
 		return int(floor(lerpf(float(core.LONG_RUN_ENEMY_LIMIT_BROKEN_BONUS), float(core.LONG_RUN_ENEMY_LIMIT_ENDLESS_BONUS), long_run_curve_progress(core.LONG_RUN_BROKEN_BUILD_TIME, core.LONG_RUN_ENDLESS_TIME))))
 	return core.LONG_RUN_ENEMY_LIMIT_ENDLESS_BONUS
 

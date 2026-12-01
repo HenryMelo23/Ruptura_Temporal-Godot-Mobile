@@ -80,6 +80,8 @@ func _load_player_profile() -> void :
 	core.player_progress_identity_creation_confirmed = core.player_identity_auth_token != ""
 
 func _save_player_profile() -> void :
+	if core.local_coop.persistence_suppressed:
+		return # Same-device co-op guest: the profile belongs to the shell/Geovana.
 	core._ensure_player_profile_id()
 	var file = FileAccess.open(core.PLAYER_PROFILE_PATH, FileAccess.WRITE)
 	if file == null:
@@ -255,6 +257,8 @@ func _poll_card_unlock_save(block := false) -> bool:
 	return true
 
 func _save_card_unlocks_async() -> void:
+	if core.local_coop.persistence_suppressed:
+		return # Same-device co-op guest: the profile belongs to the shell/Geovana.
 	if not _poll_card_unlock_save(false):
 		return
 	var state := _capture_card_unlock_cache_state()
@@ -271,6 +275,8 @@ func _save_card_unlocks_async() -> void:
 	core.card_unlock_save_timer = 0.0
 
 func _save_card_unlocks() -> void :
+	if core.local_coop.persistence_suppressed:
+		return # Same-device co-op guest: the profile belongs to the shell/Geovana.
 	_poll_card_unlock_save(true)
 	var payload: Dictionary = _build_card_unlock_cache_payload()
 	var success := _write_card_unlock_cache(
@@ -428,6 +434,8 @@ func _load_config() -> void :
 		core.qa_streaming_enabled = false
 
 func _save_config() -> void :
+	if core.local_coop.persistence_suppressed:
+		return # Same-device co-op guest: the profile belongs to the shell/Geovana.
 	var file = FileAccess.open("user://hud_config.save", FileAccess.WRITE)
 	if file:
 		file.store_string("joy_pos=" + str(core.hud_joy_pos.x) + "," + str(core.hud_joy_pos.y) + "\n")
@@ -652,6 +660,8 @@ func _poll_interrupted_run_save(block := false) -> bool:
 	return true
 
 func _save_interrupted_run_async() -> bool:
+	if core.local_coop.persistence_suppressed:
+		return false # Same-device co-op guest: the profile belongs to the shell/Geovana.
 	if not _poll_interrupted_run_save(false):
 		return false
 	var snapshot := _build_interrupted_run_snapshot(true)
@@ -666,6 +676,8 @@ func _save_interrupted_run_async() -> bool:
 	return true
 
 func _save_interrupted_run(force: = false, compact_autosave := false) -> void :
+	if core.local_coop.persistence_suppressed:
+		return # Same-device co-op guest: the profile belongs to the shell/Geovana.
 	if not _run_can_be_saved():
 		return
 	_poll_interrupted_run_save(true)

@@ -12,6 +12,7 @@ const Boss2AnimationPresentation = preload("res://scripts/presentation/boss2_ani
 const Boss3AnimationPresentation = preload("res://scripts/presentation/boss3_animation_presentation.gd")
 const Boss4AnimationPresentation = preload("res://scripts/presentation/boss4_animation_presentation.gd")
 const Boss6AnimationPresentation = preload("res://scripts/presentation/boss6_animation_presentation.gd")
+const Phase6CreatureAnimation := preload("res://scripts/presentation/phase6_creature_animation.gd")
 
 
 static func _petro_frame(game: Node2D) -> Texture2D:
@@ -165,6 +166,10 @@ static func _enemy_texture(game: Node2D, enemy: Dictionary) -> Texture2D:
 		return corvol_texture if corvol_texture != null else game._texture_frame("enemy_common_phase_1", idx)
 	if game.current_phase == 6:
 		var kind6: = String(enemy.get("type", game.ENEMY_MIASMA_EEL))
+		if kind6 == game.ENEMY_MIASMA_EEL or kind6 == game.ENEMY_FOSSIL_PUSTULE:
+			var anim6: Texture2D = Phase6CreatureAnimation.eel_texture(game, enemy) if kind6 == game.ENEMY_MIASMA_EEL else Phase6CreatureAnimation.pustule_texture(game, enemy)
+			if anim6 != null:
+				return anim6
 		if kind6 == game.ENEMY_MIASMA_EEL:
 			idx = 1 if float(enemy.get("eel_attack_flash", 0.0)) > 0.0 else 0
 		elif kind6 == game.ENEMY_LODARIO:
@@ -264,6 +269,10 @@ static func _enemy_should_flip(game: Node2D, enemy: Dictionary) -> bool:
 		var phase6_dir: Vector2 = Vector2(enemy.get("facing_dir", game._enemy_default_facing(phase6_kind)))
 		if phase6_kind in [game.ENEMY_LODARIO, game.ENEMY_AMBER_SUTURER]:
 			return phase6_dir.x > 0.05
+		# Enguia (arte antiga e nova) olha para a direita: espelha para mirar a
+		# esquerda. A pustula antiga nao tem frente; so a arte nova espelha.
+		if phase6_kind == game.ENEMY_MIASMA_EEL or (phase6_kind == game.ENEMY_FOSSIL_PUSTULE and Phase6CreatureAnimation.pustule_has_new_art(game)):
+			return Phase6CreatureAnimation.faces_left(enemy)
 		return false
 	if game.current_phase == 3:
 		var phase3_kind := String(enemy.get("type", game.ENEMY_COMMON))

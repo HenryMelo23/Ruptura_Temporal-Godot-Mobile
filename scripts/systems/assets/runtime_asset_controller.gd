@@ -129,6 +129,12 @@ const PHASE_TEXTURE_SPECS := {
 		"enemy_phase_6_enguia_miasma": ["enquiadomiasma1.png", "enquiadomiasma2.png"],
 		"enemy_phase_6_lodario": ["lodario1.png", "lodario2.png"],
 		"enemy_phase_6_pustula_fossil": ["pustulafossil1.png", "pustulafossil2.png"],
+		# Quadros novos (pedido ao Codex 30/11); ausentes = sprite antigo acima.
+		"enemy_phase_6_pustula_walk": ["phase6_pustule/walk_0.png", "phase6_pustule/walk_1.png", "phase6_pustule/walk_2.png", "phase6_pustule/walk_3.png", "phase6_pustule/walk_4.png", "phase6_pustule/walk_5.png", "phase6_pustule/walk_6.png", "phase6_pustule/walk_7.png"],
+		"enemy_phase_6_pustula_attack": ["phase6_pustule/attack_0.png", "phase6_pustule/attack_1.png", "phase6_pustule/attack_2.png", "phase6_pustule/attack_3.png", "phase6_pustule/attack_4.png", "phase6_pustule/attack_5.png"],
+		"enemy_phase_6_enguia_idle": ["phase6_eel/idle_0.png", "phase6_eel/idle_1.png", "phase6_eel/idle_2.png", "phase6_eel/idle_3.png", "phase6_eel/idle_4.png", "phase6_eel/idle_5.png"],
+		"enemy_phase_6_enguia_spit": ["phase6_eel/spit_0.png", "phase6_eel/spit_1.png", "phase6_eel/spit_2.png", "phase6_eel/spit_3.png", "phase6_eel/spit_4.png", "phase6_eel/spit_5.png"],
+		"enemy_phase_6_enguia_dive": ["phase6_eel/dive_0.png", "phase6_eel/dive_1.png", "phase6_eel/dive_2.png", "phase6_eel/dive_3.png"],
 		"enemy_phase_6_sanguessuga_cronal": ["sanguesugacronal1.png", "sanguesugacronal2.png"],
 		"enemy_phase_6_suturador_ambar": "suturador_ambar/suturador_ambar_motion.png",
 		"boss6_form_1": ["Boss6-1-1.png", "Boss6-1-2.png", "Boss6-1-3.png", "Boss6-1-4.png"],

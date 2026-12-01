@@ -24,6 +24,10 @@ const TREMOR_SLOW := 0.5
 const STILL_GRACE := 1.2
 const DRAIN_GRACE := 3.0
 const TICK := 0.5
+## Gatilho pos-chefe (2026-11-27; antes TODO chefe menos o 2 oferecia pacto):
+## 45% por chefe, nunca dois seguidos e garantido depois de 2 chefes sem.
+const OFFER_CHANCE := 0.45
+const OFFER_GUARANTEE_AFTER := 2
 
 var core
 var taken: Array[String] = []
@@ -40,6 +44,9 @@ var since_kill := 0.0
 var tick_acc := 0.0
 var moved_recently := 0.0
 var _last_pos := Vector2.INF
+## Chefes elegiveis seguidos sem pacto e se o ultimo elegivel ofereceu.
+var bosses_without_pact := 0
+var last_boss_offered := false
 
 
 func configure(runtime_core) -> void:
@@ -47,6 +54,8 @@ func configure(runtime_core) -> void:
 
 
 func reset() -> void:
+	bosses_without_pact = 0
+	last_boss_offered = false
 	taken.clear()
 	mult.clear()
 	mech.clear()
@@ -59,6 +68,21 @@ func reset() -> void:
 	tick_acc = 0.0
 	moved_recently = 0.0
 	_last_pos = Vector2.INF
+
+
+## Chefe elegivel derrotado (autoridade): decide se este oferece pacto.
+## `roll` em [0, 1) permite testar sem sorteio.
+func roll_after_boss(roll: float = -1.0) -> bool:
+	var offer: bool
+	if last_boss_offered:
+		offer = false
+	elif bosses_without_pact >= OFFER_GUARANTEE_AFTER:
+		offer = true
+	else:
+		offer = (roll if roll >= 0.0 else core.rng.randf()) < OFFER_CHANCE
+	last_boss_offered = offer
+	bosses_without_pact = 0 if offer else bosses_without_pact + 1
+	return offer
 
 
 func hero_name() -> String:

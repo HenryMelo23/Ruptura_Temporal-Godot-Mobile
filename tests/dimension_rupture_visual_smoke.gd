@@ -79,6 +79,10 @@ func _setup() -> void:
 	game._prepare_phase_texture_assets(3)
 
 
+func _elapsed() -> float:
+	return float(_rupture().state.get("elapsed", 0.0))
+
+
 func _tick(seconds: float) -> void:
 	var left := seconds
 	while left > 0.0:
@@ -98,14 +102,14 @@ func _run() -> void:
 	_tick(20.0)
 	game.event_alert_timer = 0.0
 	await _capture("02_band_perfect")
-	_tick(69.0)
+	_tick(R.FAST_WINDOW_SECONDS + 30.0 - _elapsed())
 	await _capture("03_band_stable")
-	_tick(40.0)
+	_tick(R.COLLAPSE_START_SECONDS + 10.0 - _elapsed())
 	await _capture("04_collapse_start")
 	game.player_pos = Vector2(400, 300) # portal longe: seta de direção
-	_tick(25.0)
+	_tick(R.COLLAPSE_TOTAL_SECONDS - 25.0 - _elapsed())
 	await _capture("05_collapse_late_far_portal")
-	_tick(25.0)
+	_tick(R.COLLAPSE_TOTAL_SECONDS + 5.0 - _elapsed())
 	await _capture("06_emergency")
 	# Chegada após travessia perfeita (Impulso II).
 	_rupture().state["momentum"] = 1
@@ -118,7 +122,7 @@ func _run() -> void:
 	await _capture("07_arrival_perfect")
 	# Chegada após ejeção.
 	game._phase_flow()._spawn_phase_fragment(Vector2(1420, 820), 6)
-	_tick(200.0)
+	_tick(R.COLLAPSE_TOTAL_SECONDS + R.EMERGENCY_ESCAPE_SECONDS + 2.0)
 	game.player_hp = float(game.player_hp_max) * 0.2
 	game.mode = "game"
 	game._phase_flow()._advance_to_phase(int(game.pending_phase))

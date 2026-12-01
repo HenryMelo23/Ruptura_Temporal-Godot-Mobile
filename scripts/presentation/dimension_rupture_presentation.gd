@@ -36,16 +36,24 @@ static func band_color(rupture: RTDimensionRuptureController) -> Color:
 static func band_label(rupture: RTDimensionRuptureController) -> String:
 	var s := rupture.current_state()
 	if s == C.STATE_EMERGENCY:
-		return "COLAPSO IMINENTE %ds" % int(ceil(rupture.remaining_seconds()))
+		return "COLAPSO IMINENTE %s" % clock_text(rupture.remaining_seconds())
 	if String(rupture.state.get("suspend_reason", "")) == C.SUSPEND_PORTAL_LOCKED:
 		return "FRAGMENTO INSTÁVEL — RUPTURA FECHADA"
-	var secs := int(ceil(rupture.band_remaining_seconds()))
+	var secs := clock_text(rupture.band_remaining_seconds())
 	match rupture.current_band():
 		C.BAND_PERFECT:
-			return "TRAVESSIA PERFEITA %ds" % secs
+			return "TRAVESSIA PERFEITA %s" % secs
 		C.BAND_STABLE:
-			return "TRAVESSIA ESTÁVEL %ds" % secs
-	return "COLAPSO — FRAGMENTO FRACO %ds" % secs
+			return "TRAVESSIA ESTÁVEL %s" % secs
+	return "COLAPSO — FRAGMENTO FRACO %s" % secs
+
+
+## Janelas de minutos: "2:59"; abaixo de 1 min continua "45s".
+static func clock_text(seconds: float) -> String:
+	var total := int(ceil(maxf(0.0, seconds)))
+	if total < 60:
+		return "%ds" % total
+	return "%d:%02d" % [total / 60, total % 60]
 
 
 ## 1 = estável; cai até 0 aos 180 s. Na emergência, mostra a janela de fuga.

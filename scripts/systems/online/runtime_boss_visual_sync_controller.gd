@@ -31,6 +31,8 @@ func pack(game: Node) -> Dictionary:
 		"weather": game._pack_net_weather_visuals(),
 		"runtime_event": game.runtime_event_director.active_snapshot(),
 		"point_boost": game.point_boost_pickup_controller.active_snapshot(),
+		"chrono_corruption": game.enemy_manager.chrono.public_snapshot(),
+		"boss_interference": game.enemy_manager.interference.public_snapshot(),
 		"experimental_phase": game.experimental_phase_controller.active_snapshot(),
 		"merchant_rift": game.shop_rift_controller.active_snapshot(),
 		"field_artifacts": game._field_artifacts().snapshot()
@@ -251,6 +253,10 @@ func apply(game: Node, snapshot_data) -> void:
 		game.runtime_event_director.apply_remote_snapshot(Dictionary(data["runtime_event"]))
 	if game._is_world_replica() and data.has("point_boost"):
 		game.point_boost_pickup_controller.apply_remote_snapshot(Dictionary(data["point_boost"]))
+	if game._is_world_replica() and data.has("chrono_corruption"):
+		game.enemy_manager.chrono.apply_remote_snapshot(Dictionary(data["chrono_corruption"]))
+	if game._is_world_replica() and data.has("boss_interference"):
+		game.enemy_manager.interference.apply_remote_snapshot(Dictionary(data["boss_interference"]))
 	if game._is_world_replica() and data.has("experimental_phase"):
 		game.experimental_phase_controller.apply_remote_snapshot(Dictionary(data["experimental_phase"]))
 	if game._is_world_replica() and data.has("merchant_rift"):

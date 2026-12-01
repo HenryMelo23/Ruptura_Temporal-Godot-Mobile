@@ -10,7 +10,7 @@ const CHIPS := {
 	"Fé Emaculada": ["18% ABATE", "ZERA RECARGAS"],
 	"Tornozeleira de Chumbo": ["-60% VEL", "2s/CÓPIA"],
 	"Disparo Vital": ["+5% CRIT", "CURA 8"],
-	"Último Impulso": ["+125% VEL", "1s"],
+	"Último Impulso": ["+30% VEL", "0,6s", "+15%/CÓPIA"],
 	"Sangue Coagulado": ["+1 VIDA/ABATE", "ATÉ 100"],
 	"Pulso da Conversão": ["CURA 50%", "CHEFE"],
 	"Bobina Catalisadora": ["Q CARREGA", "-20% REC Q"],

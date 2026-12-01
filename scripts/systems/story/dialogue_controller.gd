@@ -11,7 +11,8 @@ extends RefCounted
 ## `start` com o id (o handler pode abrir outra conversa).
 
 ## Velocidade da maquina de escrever, em caracteres por segundo.
-const TYPE_SPEED := 46.0
+## 2026-11-27: 46 -> 72 (conversas longas demais; o toque ainda completa).
+const TYPE_SPEED := 72.0
 ## Carencia antes de aceitar toque, para o toque que abriu a fala nao pular ela.
 const INPUT_GRACE := 0.18
 
@@ -25,6 +26,8 @@ var handler: Callable = Callable()
 ## Escolha destacada (teclado/controle) e areas de toque desenhadas no quadro.
 var selected := 0
 var choice_rects: Array = []
+## Botao PULAR desenhado na caixa (vazio quando nao ha o que pular).
+var skip_rect := Rect2()
 
 
 func configure(runtime_core: Node) -> void:
@@ -52,6 +55,31 @@ func clear() -> void:
 	handler = Callable()
 	choice_rects.clear()
 
+
+
+## Ha falas pela frente que o jogador pode pular (toque, Esc ou B).
+func can_skip() -> bool:
+	return busy() and not awaiting_choice() and not queue.is_empty()
+
+
+## Pula o resto da conversa. Se alguma fala adiante termina em escolha
+## (menu do balcao, por exemplo), para nela ja revelada: pular nunca come uma
+## decisao. Sem escolha adiante, a conversa so termina.
+func skip_rest() -> bool:
+	if not can_skip():
+		return false
+	while not queue.is_empty():
+		var line: Dictionary = queue.pop_front()
+		if not Array(line.get("choices", [])).is_empty():
+			current = line
+			revealed = float(full_text().length())
+			selected = 0
+			grace = INPUT_GRACE
+			skip_rect = Rect2()
+			return true
+	clear()
+	skip_rect = Rect2()
+	return true
 
 
 func choices() -> Array:
@@ -101,6 +129,9 @@ func move_selection(step: int) -> void:
 func handle_input(event: InputEvent) -> void:
 	if not busy():
 		return
+	if can_skip() and _skip_requested(event):
+		skip_rest()
+		return
 	if awaiting_choice():
 		if (event is InputEventScreenTouch or event is InputEventMouseButton) and event.pressed:
 			for i in range(choice_rects.size()):
@@ -137,6 +168,14 @@ func handle_input(event: InputEvent) -> void:
 	advance = advance or (event is InputEventJoypadButton and event.pressed)
 	if advance:
 		advance_input()
+
+
+func _skip_requested(event: InputEvent) -> bool:
+	if (event is InputEventScreenTouch or event is InputEventMouseButton) and event.pressed:
+		return skip_rect.size.x > 0.0 and skip_rect.has_point(event.position)
+	if event is InputEventKey and event.pressed and not event.echo:
+		return event.keycode == KEY_ESCAPE
+	return event is InputEventJoypadButton and event.pressed and event.button_index == JOY_BUTTON_B
 
 
 func speaker() -> String:

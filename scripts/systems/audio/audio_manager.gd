@@ -2,6 +2,9 @@ class_name RTAudioManager
 extends Node
 
 var _game: Node
+## Same-device co-op: >0 while the muted guest runtime (Henry) runs, so its
+## replica of the world does not play every sound a second time.
+var mute_depth: int = 0
 
 
 func bind_game(game: Node) -> void:
@@ -15,7 +18,7 @@ func unbind_game(game: Node) -> void:
 
 func play_sfx(name: String, pitch_variance: float = 0.0, volume_scale: float = 1.0, pitch_center: float = 1.0) -> void:
 	var game: Node = _game
-	if game == null or not is_instance_valid(game):
+	if game == null or not is_instance_valid(game) or mute_depth > 0:
 		return
 	if game._is_silent_manifestation_shot_sfx(name):
 		return
@@ -53,7 +56,7 @@ func play_sfx(name: String, pitch_variance: float = 0.0, volume_scale: float = 1
 
 func play_music(name: String) -> void:
 	var game: Node = _game
-	if game == null or not is_instance_valid(game) or game.music_player == null:
+	if game == null or not is_instance_valid(game) or game.music_player == null or mute_depth > 0:
 		return
 	if game.current_music == name and not game.music_crossfade_active and game.music_player.playing:
 		return

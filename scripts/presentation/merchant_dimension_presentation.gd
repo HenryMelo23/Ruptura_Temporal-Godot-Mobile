@@ -451,6 +451,7 @@ static func draw_overlay(game: Node2D, viewport: Vector2) -> void:
 		_draw_team_wait(game, viewport, dim)
 	if dim.active and not talking:
 		_draw_mission(game, viewport)
+		RTObjectiveGuidesPresentation.draw_dna_machine_marker(game, viewport)
 	if not dim.active and String(game.mode) == "game":
 		_draw_order_tracker(game, viewport)
 	if dim.active and dim.collapsing > 0.0:
@@ -649,11 +650,13 @@ static func _draw_dialogue(game: Node2D, viewport: Vector2) -> void:
 		"portrait": portrait,
 		"choices": talk.choice_labels(),
 		"selected": talk.selected,
+		"skip": talk.can_skip(),
 	}
 	if portrait == null:
 		spec["portrait_draw"] = func(rect: Rect2) -> void: _draw_portrait_placeholder(game, rect, who)
 	var out: Dictionary = RTDialogueBoxPresentation.draw_box(game, viewport, spec)
 	talk.choice_rects = Array(out.get("choices", []))
+	talk.skip_rect = Rect2(out.get("skip", Rect2()))
 
 
 static func _draw_portrait_placeholder(game: Node2D, rect: Rect2, who: String) -> void:

@@ -126,6 +126,11 @@ func _run() -> void:
 			await call("_capture_" + scene)
 	game.mode = "menu"
 	_restore_saves()
+	game._cleanup_runtime_resources()
+	root.remove_child(game)
+	game.free()
+	game = null
+	await process_frame
 	print("CHRONO_GIF_CAPTURE_DONE")
 	quit(0)
 

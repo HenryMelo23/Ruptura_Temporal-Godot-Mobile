@@ -65,6 +65,8 @@ func _start_role() -> void:
 	game.player_profile_id = "multiplayer-world-interaction-smoke"
 	game.player_identity_auth_token = "local-smoke-token"
 	game.player_progress_sync_timer = INF
+	if scenario == "chips":
+		game._set_run_mode_local(game.RUN_MODE_DROP)
 	game.unlocked_manifestation_ids[game.MANIFESTATIONS[1]["key"]] = true
 	game.unlocked_spectrum_ids[game.AURAS[1]["key"]] = true
 	if role == "server":
@@ -124,6 +126,9 @@ func _run_player_step() -> void:
 
 
 func _lobby_and_selection_step() -> void:
+	if scenario == "chips" and role == "host" and game.online_connected and game.selected_run_mode != game.RUN_MODE_DROP:
+		game._request_lobby_run_mode(game.RUN_MODE_DROP)
+		return
 	if role == "client" and not client_ready_sent and game.online_connected and game.mode == "lobby_online_client":
 		client_ready_sent = true
 		game._set_lobby_ready(true)

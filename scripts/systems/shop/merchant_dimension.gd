@@ -35,6 +35,9 @@ const MIN_SECONDS := 24.0
 const WARN_SECONDS := 10.0
 ## A partir daqui a contagem regressiva grande aparece na tela.
 const COUNTDOWN_SECONDS := 15.0
+## Cada DNA de chefe ainda nao fundido na entrada da +15 s no relogio da
+## oficina: tempo de ir ate a maquina de fusao sem perder a loja.
+const DNA_BONUS_SECONDS := 15.0
 const COLLAPSE_TIME := 1.4
 
 var core: Node = null
@@ -44,6 +47,11 @@ var active := false
 var timer := 0.0
 var limit := 0.0
 var collapsing := 0.0
+## Segundos de run passados aqui dentro. Na oficina o tempo nao corre: o
+## relogio da partida (core._run_clock) e as agendas da fase descontam isso.
+var frozen_run_seconds := 0.0
+## Bonus de DNA aplicado nesta visita (o HUD mostra; o limite ja inclui).
+var dna_bonus := 0.0
 var entry_age := 0.0
 var talked_this_visit := false
 ## A bancada so reabre depois que ela se afasta: senao a loja colaria nela.
@@ -191,7 +199,32 @@ func budget_cards() -> int:
 
 
 func _limit_for(cards: int) -> float:
-	return maxf(float(cards) * SECONDS_PER_CARD, MIN_SECONDS)
+	return maxf(float(cards) * SECONDS_PER_CARD, MIN_SECONDS) + dna_bonus
+
+
+func reset_run() -> void:
+	frozen_run_seconds = 0.0
+	dna_bonus = 0.0
+	dna.reset_run()
+
+
+## Relogio da partida (tempo de run sem a oficina): HUD, relatorio e escalada.
+func run_clock() -> float:
+	return maxf(0.0, float(core.time_alive) - frozen_run_seconds) if core != null else 0.0
+
+
+## Gancho do _update_game: enquanto ela esta na oficina o relogio da run nao
+## anda. time_alive continua (animacoes), mas o tempo da partida, a escalada
+## por tempo de fase e as agendas da fase sao empurrados junto.
+func hold_run_clock(delta: float) -> void:
+	if not active or core == null or delta <= 0.0:
+		return
+	frozen_run_seconds += delta
+	core.phase_started_at = float(core.phase_started_at) + delta
+	core.next_larapio_spawn_time = float(core.next_larapio_spawn_time) + delta
+	core.bargain_capsule_next_check_time = float(core.bargain_capsule_next_check_time) + delta
+	if core.bargain_capsule_pending_discount.has("claim_deadline"):
+		core.bargain_capsule_pending_discount["claim_deadline"] = float(core.bargain_capsule_pending_discount["claim_deadline"]) + delta
 
 
 ## Orcamento anunciado por um companheiro: a sala passa a usar o maior.
@@ -251,6 +284,7 @@ func enter() -> bool:
 	mp_room_stable = false
 	mp_last_second_announced = -1
 	mp_budget_cards = budget_cards()
+	dna_bonus = DNA_BONUS_SECONDS * float(dna.total_dna())
 	limit = _limit_for(mp_budget_cards)
 	if multiplayer_room():
 		# Cada um anuncia o proprio orcamento; a sala fica com o maior.
@@ -447,7 +481,7 @@ func _open_counter() -> void:
 
 
 func save_state() -> Dictionary:
-	return {"active": active, "timer": timer, "limit": limit, "confiscated": confiscated, "talked": talked_this_visit, "collapses": collapses, "rift_entries": core._rift_transition().entries if core != null else 0, "npc_run": core._merchant_npc().run_state() if core != null else {}, "dna": dna.save_state()}
+	return {"active": active, "timer": timer, "limit": limit, "confiscated": confiscated, "talked": talked_this_visit, "collapses": collapses, "rift_entries": core._rift_transition().entries if core != null else 0, "npc_run": core._merchant_npc().run_state() if core != null else {}, "dna": dna.save_state(), "frozen_run": frozen_run_seconds, "dna_bonus": dna_bonus}
 
 
 func load_state(data: Dictionary) -> void:
@@ -456,6 +490,8 @@ func load_state(data: Dictionary) -> void:
 	confiscated = int(data.get("confiscated", 0))
 	talked_this_visit = bool(data.get("talked", false))
 	collapses = int(data.get("collapses", 0))
+	frozen_run_seconds = float(data.get("frozen_run", 0.0))
+	dna_bonus = float(data.get("dna_bonus", 0.0))
 	dna.load_state(Dictionary(data.get("dna", {})))
 	if core != null:
 		core._rift_transition().load_state({"entries": int(data.get("rift_entries", 0))})

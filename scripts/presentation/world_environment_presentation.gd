@@ -1884,7 +1884,7 @@ static func _draw_boss1_time_wave(game: Node2D, camera: Vector2) -> void :
 	var returning = float(game.boss1_time_wave.get("direction", 1.0)) < 0.0
 	var visual_age: float = float(game.boss1_time_wave.get("age", 0.0)) + game._boss1_visual_prediction()
 	if float(game.boss1_time_wave.get("age", 0.0)) >= game.BOSS1_TIME_WAVE_WARNING:
-		radius = clampf(radius + (-1.0 if returning else 1.0) * game.BOSS1_TIME_WAVE_SPEED * game._boss1_visual_prediction(), 34.0, float(game.boss1_time_wave.get("max_radius", radius)))
+		radius = clampf(radius + (-1.0 if returning else 1.0) * RTBoss1TideUlt.wave_speed(radius) * game._boss1_visual_prediction(), 34.0, float(game.boss1_time_wave.get("max_radius", radius)))
 	var pulse = 0.5 + 0.5 * sin(visual_age * 11.0)
 	var variant = int(game.boss1_time_wave.get("variant", 0))
 	var variant_color = game._chrono_variant_color(variant)
@@ -2199,6 +2199,7 @@ static func _draw_boss3_sector_ritual(game: Node2D, camera: Vector2, attack: Dic
 
 static func _draw_boss_attacks(game: Node2D, camera: Vector2) -> void :
 	game._draw_boss1_time_wave(camera)
+	RTBoss1TideUltPresentation.draw(game, camera)
 	game._draw_boss1_absorb(camera)
 	game._draw_boss1_oceanic_slam_impact(camera)
 	var profile: String = game._get_boss_wave_quality_profile()

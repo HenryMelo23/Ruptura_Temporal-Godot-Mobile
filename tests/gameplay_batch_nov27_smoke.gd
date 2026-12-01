@@ -68,6 +68,8 @@ func _run() -> void:
 	game._cleanup_runtime_resources()
 	root.remove_child(game)
 	game.free()
+	game = null
+	await process_frame
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(NEWS_PATH))
 	for guard in guards:
 		guard.restore()

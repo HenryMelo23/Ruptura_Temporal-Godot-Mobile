@@ -18,6 +18,7 @@ const EEL_RANGE := 700.0
 const EEL_BUFF_TIME := 6.0
 const EEL_BUFF_HEAL := 0.1
 const EEL_BUFF_DAMAGE_TAKEN := 0.65
+const EEL_LOOK_INTERVAL := 0.25
 const LODARIO_COOLDOWN := 14.0
 const LODARIO_MIN_DIST := 340.0
 const LODARIO_MAX_DIST := 900.0
@@ -48,6 +49,7 @@ static func update(c, g, e: Dictionary, kind: String, delta: float, snap: int, n
 		"enguia_miasma":
 			if new_bullets > 0:
 				_redirect_eel(c, g, e, snap)
+			_face_eel_ally(c, g, e, delta)
 		"pustula_fossil":
 			if new_bullets > 0:
 				c.track_new_bullets(e, snap, new_bullets, "snake")
@@ -73,6 +75,27 @@ static func _redirect_eel(c, g, e: Dictionary, snap: int) -> void:
 	if ally.is_empty():
 		return
 	c.add_hazard({"kind": "eel_bolt", "pos": origin, "target": int(ally.get("uid", 0)), "speed": 420.0, "life": 3.0, "max": 3.0, "seed": g.rng.randf() * TAU})
+
+
+## Enguia corrompida olha para o aliado que vai abencoar, nao para a jogadora
+## (o core vira a enguia para o alvo a cada quadro; isto corrige depois).
+## O aliado mais proximo e procurado a cada EEL_LOOK_INTERVAL.
+static func _face_eel_ally(c, g, e: Dictionary, delta: float) -> void:
+	if float(e.get("eel_relocating", 0.0)) > 0.0:
+		return
+	var origin := Vector2(e["pos"])
+	var look_t: float = float(e.get("chrono_eel_look_t", 0.0)) - delta
+	if look_t <= 0.0:
+		look_t = EEL_LOOK_INTERVAL
+		var ally: Dictionary = c.nearest_ally(origin, int(e.get("uid", -1)), 24.0, EEL_RANGE, "enguia_miasma")
+		e["chrono_eel_look_uid"] = int(ally.get("uid", -1)) if not ally.is_empty() else -1
+		e["chrono_eel_look_pos"] = Vector2(ally["pos"]) if not ally.is_empty() else origin
+	e["chrono_eel_look_t"] = look_t
+	if int(e.get("chrono_eel_look_uid", -1)) < 0:
+		return
+	var dir: Vector2 = (Vector2(e.get("chrono_eel_look_pos", origin)) - origin).normalized()
+	if dir.length() > 0.05:
+		e["facing_dir"] = dir
 
 
 ## Pustula: cordao perseguidor em curvas de cobra; depois recolhe rapido.

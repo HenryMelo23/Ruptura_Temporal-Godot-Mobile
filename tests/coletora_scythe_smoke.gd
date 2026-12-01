@@ -88,8 +88,11 @@ func _run() -> void:
 	game._cleanup_runtime_resources()
 	root.remove_child(game)
 	game.free()
+	game = null
+	fx = null
 	for guard in guards:
 		guard.restore()
+	await process_frame
 	if failures.is_empty():
 		print("COLETORA_SCYTHE_SMOKE_OK")
 		quit(0)
