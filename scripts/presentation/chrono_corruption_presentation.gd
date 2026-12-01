@@ -9,6 +9,49 @@ extends RefCounted
 const COLOR := Color(0.62, 1.0, 0.34)
 const GLITCH := Color(0.3, 0.95, 1.0)
 const DARK := Color(0.05, 0.09, 0.04)
+## Quadros feitos a parte (Codex, 30/11): assets/sprites/chrono_corruption/
+## <efeito>_<n>.png + manifest.json. Efeito sem quadros cai no desenho em codigo.
+const ART_ROOT := "res://assets/sprites/chrono_corruption/"
+
+static var _art: Dictionary = {}
+static var _art_loaded := false
+
+
+## Quadros e fps do efeito ({} quando nao ha arte).
+static func art(name: String) -> Dictionary:
+	if not _art_loaded:
+		_art_loaded = true
+		var path := ART_ROOT + "manifest.json"
+		var parsed: Variant = JSON.parse_string(FileAccess.get_file_as_string(path)) if FileAccess.file_exists(path) else null
+		if parsed is Dictionary:
+			for key in Dictionary(parsed).keys():
+				var entry: Dictionary = parsed[key]
+				var frames: Array[Texture2D] = []
+				for i in range(int(entry.get("frames", 0))):
+					var file := ART_ROOT + "%s_%d.png" % [key, i]
+					var tex: Texture2D = load(file) if ResourceLoader.exists(file) else null
+					if tex != null:
+						frames.append(tex)
+				if not frames.is_empty():
+					_art[String(key)] = {"frames": frames, "fps": float(entry.get("fps", 10.0)), "loop": bool(entry.get("loop", true))}
+	return _art.get(name, {})
+
+
+## Quadro em loop (t em segundos) ou pelo progresso k (0..1) de um efeito unico.
+static func frame(name: String, t: float, k: float = -1.0) -> Texture2D:
+	var a: Dictionary = art(name)
+	if a.is_empty():
+		return null
+	var frames: Array = a["frames"]
+	var i: int = int(t * float(a["fps"])) % frames.size() if k < 0.0 else mini(frames.size() - 1, int(clampf(k, 0.0, 1.0) * float(frames.size())))
+	return frames[i]
+
+
+## Desenha o quadro com a largura pedida; anchor = ponto do quadro (0..1) que
+## cai em pos.
+static func _blit(game: Node2D, tex: Texture2D, pos: Vector2, width: float, anchor: Vector2, alpha: float = 1.0) -> void:
+	var size := Vector2(width, width * tex.get_height() / maxf(1.0, float(tex.get_width())))
+	game.draw_texture_rect(tex, Rect2(pos - size * anchor, size), false, Color(1, 1, 1, alpha))
 
 
 static func _ctl(game: Node2D):
@@ -28,6 +71,11 @@ static func draw_aura(game: Node2D, enemy: Dictionary, pos: Vector2, visual_size
 	var r: float = clampf(visual_size.x * 0.42, 22.0, 120.0)
 	var foot: Vector2 = pos + Vector2(0.0, visual_size.y * 0.32)
 	var pulse: float = 0.5 + 0.5 * sin(t * 4.0 + float(uid % 11))
+	var tex: Texture2D = frame("aura", t + float(uid % 13) * 0.11)
+	if tex != null:
+		# O anel do quadro fica a ~66% da altura; as fitas de DNA sobem atras do corpo.
+		_blit(game, tex, foot, r * 3.0, Vector2(0.5, 0.62), 0.82 + 0.18 * pulse)
+		return
 	game.draw_set_transform(foot, 0.0, Vector2(1.0, 0.4))
 	game.draw_circle(Vector2.ZERO, r * (0.9 + 0.1 * pulse), Color(COLOR.r, COLOR.g, COLOR.b, 0.2 + 0.08 * pulse))
 	game.draw_arc(Vector2.ZERO, r, t * 1.6, t * 1.6 + PI * 1.4, 24, Color(COLOR, 0.9), 3.5, true)
@@ -69,6 +117,10 @@ static func _draw_hazard(game: Node2D, h: Dictionary, camera: Vector2, t: float)
 		"dust":
 			var p: Vector2 = Vector2(h["pos"]) - camera
 			var k: float = clampf(age / maxl, 0.0, 1.0)
+			var dust_tex: Texture2D = frame("dust", t, k)
+			if dust_tex != null:
+				_blit(game, dust_tex, p, 150.0, Vector2(0.5, 0.75))
+				return
 			for i in range(6):
 				var a: float = float(i) * TAU / 6.0 + float(h.get("seed", 0.0))
 				game.draw_circle(p + Vector2.from_angle(a) * (16.0 + 46.0 * k), 13.0 + 10.0 * k, Color(0.62, 0.55, 0.42, 0.42 * (1.0 - k)))
@@ -76,6 +128,10 @@ static func _draw_hazard(game: Node2D, h: Dictionary, camera: Vector2, t: float)
 		"slide_zone":
 			var p: Vector2 = Vector2(h["pos"]) - camera
 			var r: float = float(h["r"])
+			var slide_tex: Texture2D = frame("slide_zone", t + float(h.get("seed", 0.0)))
+			if slide_tex != null:
+				_blit(game, slide_tex, p, r * 2.3, Vector2(0.5, 0.5), 0.92 * fade)
+				return
 			game.draw_set_transform(p, 0.0, Vector2(1.0, 0.62))
 			game.draw_circle(Vector2.ZERO, r, Color(0.46, 0.9, 1.0, 0.2 * fade))
 			game.draw_circle(Vector2.ZERO, r * 0.62, Color(0.8, 1.0, 1.0, 0.14 * fade))
@@ -89,6 +145,10 @@ static func _draw_hazard(game: Node2D, h: Dictionary, camera: Vector2, t: float)
 		"fire_patch":
 			var p: Vector2 = Vector2(h["pos"]) - camera
 			var r: float = float(h["r"])
+			var fire_tex: Texture2D = frame("fire_patch", t + float(h.get("seed", 0.0)))
+			if fire_tex != null:
+				_blit(game, fire_tex, p, r * 2.4, Vector2(0.5, 0.72), fade)
+				return
 			var flick: float = 0.5 + 0.5 * sin(t * 13.0 + float(h.get("seed", 0.0)))
 			game.draw_set_transform(p, 0.0, Vector2(1.0, 0.7))
 			game.draw_circle(Vector2.ZERO, r, Color(1.0, 0.36, 0.06, 0.26 * fade))
@@ -108,9 +168,17 @@ static func _draw_hazard(game: Node2D, h: Dictionary, camera: Vector2, t: float)
 				var k: float = clampf(age / float(h["warn"]), 0.0, 1.0)
 				var blink: float = 0.4 + 0.6 * float(int(t * 18.0) % 2)
 				game.draw_line(a, b, Color(0.7, 1.0, 1.0, 0.25 + 0.4 * k * blink), 2.0 + 4.0 * k)
-				game.draw_circle(a, 10.0 + 14.0 * k, Color(GLITCH, 0.35 + 0.4 * k))
+				var charge_tex: Texture2D = frame("laser_charge", t, k)
+				if charge_tex != null:
+					_blit(game, charge_tex, a, 70.0 + 50.0 * k, Vector2(0.5, 0.5))
+				else:
+					game.draw_circle(a, 10.0 + 14.0 * k, Color(GLITCH, 0.35 + 0.4 * k))
 			else:
 				var k2: float = clampf(life / 0.4, 0.0, 1.0)
+				var beam_tex: Texture2D = frame("laser_beam", t)
+				if beam_tex != null:
+					_draw_beam(game, beam_tex, a, Vector2(h["dir"]), float(h["len"]), width * 1.8 * k2)
+					return
 				game.draw_line(a, b, Color(0.4, 0.95, 1.0, 0.45 * k2), width * 1.6 * k2)
 				game.draw_line(a, b, Color(0.92, 1.0, 1.0, 0.95 * k2), width * 0.55 * k2)
 				game.draw_line(a, b, Color(COLOR, 0.6 * k2), 3.0)
@@ -185,11 +253,31 @@ static func _draw_hazard(game: Node2D, h: Dictionary, camera: Vector2, t: float)
 			for i in range(7):
 				var a: float = float(i) * TAU / 7.0 + t * 0.6
 				game.draw_circle(p + Vector2.from_angle(a) * (20.0 + 40.0 * k), 18.0 + 12.0 * k, Color(0.78, 0.86, 0.6, 0.32 * (1.0 - k)))
+		"mutate":
+			var mut_tex: Texture2D = frame("mutate", t, clampf(age / maxl, 0.0, 1.0))
+			if mut_tex != null:
+				_blit(game, mut_tex, Vector2(h["pos"]) - camera, 130.0, Vector2(0.5, 0.6))
+			else:
+				game.draw_arc(Vector2(h["pos"]) - camera, 20.0 + 40.0 * age / maxl, 0.0, TAU, 24, Color(COLOR, 0.8 * fade), 3.0, true)
 		"revive":
 			var p: Vector2 = Vector2(h["pos"]) - camera
 			var k: float = clampf(age / maxl, 0.0, 1.0)
 			game.draw_arc(p, 20.0 + 90.0 * k, 0.0, TAU, 40, Color(1.0, 0.6, 0.16, 0.9 * (1.0 - k)), 5.0, true)
 			game.draw_arc(p, 14.0 + 60.0 * k, -t * 4.0, -t * 4.0 + PI * 1.3, 24, Color(COLOR, 0.9 * (1.0 - k)), 3.0, true)
+
+
+## Feixe: o quadro emendado ao longo da linha (sem repetir na vertical).
+static func _draw_beam(game: Node2D, tex: Texture2D, a: Vector2, dir: Vector2, length: float, thickness: float) -> void:
+	if thickness <= 0.5:
+		return
+	var seg: float = thickness * tex.get_width() / maxf(1.0, float(tex.get_height()))
+	game.draw_set_transform(a, dir.angle(), Vector2.ONE)
+	var x := 0.0
+	while x < length:
+		var w: float = minf(seg, length - x)
+		game.draw_texture_rect_region(tex, Rect2(x, -thickness * 0.5, w, thickness), Rect2(0, 0, tex.get_width() * w / seg, tex.get_height()))
+		x += seg
+	game.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 
 
 static func _draw_tracked(game: Node2D, entry: Dictionary, camera: Vector2, t: float) -> void:

@@ -1,0 +1,65 @@
+{
+  "aura": {
+    "frames": 8,
+    "size": [
+      232,
+      160
+    ],
+    "fps": 10,
+    "loop": true
+  },
+  "mutate": {
+    "frames": 6,
+    "size": [
+      192,
+      158
+    ],
+    "fps": 14,
+    "loop": false
+  },
+  "dust": {
+    "frames": 6,
+    "size": [
+      192,
+      154
+    ],
+    "fps": 10,
+    "loop": false
+  },
+  "slide_zone": {
+    "frames": 4,
+    "size": [
+      256,
+      159
+    ],
+    "fps": 6,
+    "loop": true
+  },
+  "fire_patch": {
+    "frames": 6,
+    "size": [
+      192,
+      183
+    ],
+    "fps": 10,
+    "loop": true
+  },
+  "laser_beam": {
+    "frames": 4,
+    "size": [
+      130,
+      48
+    ],
+    "fps": 14,
+    "loop": true
+  },
+  "laser_charge": {
+    "frames": 4,
+    "size": [
+      128,
+      98
+    ],
+    "fps": 10,
+    "loop": false
+  }
+}

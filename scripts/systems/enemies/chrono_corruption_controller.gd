@@ -243,6 +243,7 @@ func corrupt(enemy: Dictionary) -> bool:
 		6:
 			P6.on_corrupt(self, game, enemy)
 	game._spawn_radial_particles(Vector2(enemy["pos"]), COLOR, 6)
+	add_hazard({"kind": "mutate", "pos": Vector2(enemy["pos"]), "life": 0.45, "max": 0.45})
 	return true
 
 
