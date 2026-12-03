@@ -21,6 +21,10 @@ func _run() -> void:
 	game.boss_pos = game.WORLD_SIZE * 0.5
 	game.player_hp_max = 450.0
 	game.player_hp = 450.0
+	# Vida cheia explicita: com boss_hp herdado de outra rodada o estagio
+	# entrava enfurecido e as aberturas mudavam.
+	game.boss_hp_max = maxf(float(game.boss_hp_max), 1000.0)
+	game.boss_hp = game.boss_hp_max
 	game._start_boss_stage()
 	game.boss_stage_safe_angle = 0.0
 
@@ -92,7 +96,11 @@ func _run() -> void:
 	game.boss_ready = true
 	game.boss_dead = false
 	game.boss_call_timer = -1.0
+	# No mapa definitivo o chamado so vale pelo altar; o altar autoriza antes
+	# de chamar (experimental_phase_controller._update_altar).
+	game.experimental_boss_altar_authorized = true
 	game._start_boss_call()
+	assert(game.mode == "boss_call")
 	assert(game.enemies.is_empty())
 	assert(game.enemy_bullets.is_empty())
 
