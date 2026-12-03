@@ -44,6 +44,15 @@ const JET_DAMAGE_RATE := 0.045
 const JET_DAMAGE_FLAT := 14.0
 const DROP_LIMIT := 40
 
+## Volta no tempo (03/12). Antes: o caranguejo curava 40% da vida que faltava
+## e a Geovana CURAVA 25% da vida que faltava (pegar a onda nao punia).
+## Agora o caranguejo cura menos (BOSS1_REWIND_BOSS_HEAL = 25%) e cada vez que
+## a onda pega alguem na mesma luta a volta cobra mais da Geovana: 6% da vida
+## maxima na 1a, +4% a cada nova captura, ate 18%. Nunca mata (fica com 1).
+const REWIND_TOLL_BASE := 0.06
+const REWIND_TOLL_STEP := 0.04
+const REWIND_TOLL_MAX := 0.18
+
 var game: Node = null
 ## Relampagos telegrafados: {pos, t, warn, hit}. Depois do impacto ficam
 ## CHASE_FLASH s so para o clarao.
@@ -57,6 +66,8 @@ var aims: Array[Dictionary] = []
 ## Gotas do jato: {pos, dir, travel, delay, hit}.
 var drops: Array[Dictionary] = []
 var volleys_fired := 0
+## Capturas pela onda nesta luta (zera no inicio de cada luta do Boss 1).
+var rewind_catches := 0
 
 
 func configure(root: Node) -> void:
@@ -90,6 +101,22 @@ func on_wave_started() -> void:
 ## A onda pegou alguem: a volta no tempo comeca, os relampagos param.
 func on_rewind_started() -> void:
 	strikes.clear()
+	rewind_catches += 1
+
+
+func reset_fight() -> void:
+	reset()
+	rewind_catches = 0
+
+
+## Fracao da vida maxima cobrada na captura numero `catch_index` (1, 2, 3...).
+static func rewind_toll(catch_index: int) -> float:
+	return minf(REWIND_TOLL_MAX, REWIND_TOLL_BASE + REWIND_TOLL_STEP * float(maxi(1, catch_index) - 1))
+
+
+## Vida final da Geovana depois da volta (a partir da vida na hora da captura).
+func rewind_player_final_hp(hp: float, hp_max: float) -> int:
+	return maxi(1, int(round(hp - hp_max * rewind_toll(rewind_catches))))
 
 
 ## A onda voltou ao caranguejo sem pegar ninguem: 6 jatos d'agua.

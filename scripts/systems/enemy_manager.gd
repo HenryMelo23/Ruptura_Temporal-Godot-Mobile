@@ -686,7 +686,7 @@ func _update_enemies_body(delta: float) -> void:
 		var contact_blocked: bool = contact_blocked_kinds.has(kind) or (game.current_phase == RTCriptaController.PHASE and game.cripta_controller.owns_kind(kind) and game.cripta_controller.contact_blocked(enemy)) or (game.current_phase == RTBaileController.PHASE and game.baile_controller.owns_kind(kind) and game.baile_controller.contact_blocked(enemy))
 		if not lacerante_storm and not contact_blocked and not bool(enemy.get("invisible", false)) and float(enemy.get("hit_cd", 0.0)) <= 0.0:
 			if bargain_capsule_vulnerable and game._try_damage_bargain_capsule_contact(enemy):
-				enemy["hit_cd"] = 0.55
+				enemy["hit_cd"] = RTBargainCapsuleBalance.CONTACT_HIT_CD
 			else:
 				var enemy_pos := Vector2(enemy.get("pos", game.player_pos))
 				if enemy_pos.distance_squared_to(game.player_pos) < 46.0 * 46.0 and game._local_player_damageable_by_contact():

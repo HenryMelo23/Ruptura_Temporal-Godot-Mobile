@@ -116,14 +116,15 @@ func _run() -> void:
 	if items.orbs.size() > 0:
 		game.player_pos = Vector2(items.orbs[0]["pos"])
 		_tick(0.05)
-	_check(items.speed_stacks == 1 and is_equal_approx(items.movement_speed_bonus(), 0.12), "Espectro: pegar o orbe = +12%%")
-	_check(game._new_common_speed_multiplier() >= 1.119, "Espectro fora da velocidade de movimento")
+	# 03/12: curva de velocidade (RTSpeedItemCurve) — +8% por orbe, +2 orbes por copia.
+	_check(items.speed_stacks == 1 and is_equal_approx(items.movement_speed_bonus(), 0.08), "Espectro: pegar o orbe = +8%%")
+	_check(game._new_common_speed_multiplier() >= 1.079, "Espectro fora da velocidade de movimento")
 	items.speed_stacks = 9
 	items.speed_timer = 12.0
 	items.speed_stacks = mini(items.speed_max_stacks(), items.speed_stacks)
 	_check(items.speed_stacks == 3, "Espectro: limite de 3 acumulos com 1 copia")
 	_own("espectro_eletrico", 2)
-	_check(is_equal_approx(items.espectro_interval(), 9.0) and items.speed_max_stacks() == 6, "Espectro com 2 copias: 9 s e 6 acumulos")
+	_check(is_equal_approx(items.espectro_interval(), 9.0) and items.speed_max_stacks() == 5, "Espectro com 2 copias: 9 s e 5 acumulos")
 	_tick(12.5)
 	_check(items.speed_stacks == 0, "Espectro: bonus deveria acabar em 12 s")
 	_own("espectro_eletrico", 0)

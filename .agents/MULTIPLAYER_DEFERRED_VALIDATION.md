@@ -1375,3 +1375,154 @@ Smoke: `tests/local_coop_smoke.gd`, com dispositivos simulados (detecção, colu
 - **Configurações do segundo jogador:** o Henry abre só a tela de controle (`settings_gamepad`, ou `settings_keys` se ele estiver no teclado). Ela é salva em `user://local_coop.cfg` ao sair e reaplicada na próxima sessão. A tecla de sair do lobby no teclado também fica lá (`exit_keycode`, padrão Backspace), mas ainda não há tela para trocá-la.
 - **Mobile:** o lobby nunca abre em runtime mobile ou de toque (`_is_mobile_runtime`/`_uses_desktop_ui`), por decisão do senhor (co-op local é só desktop/TV).
 - **Select em jogo:** o Select do controle continua chamando o chefe (`gamepad_bindings.boss`); só no lobby ele significa "sair".
+
+## 2026-12-01 — Reconciliação e publicação pública 2.1.6
+
+- O contrato de inimigos passou para o schema 5 (`ENEMY_STRIDE=84`) com leitura
+  retrocompatível dos schemas 4/3/2 e antigos. O snapshot agora leva corrupção
+  cronológica, escala/elevação, estado visual da Pústula e da Enguia, fervor e
+  buffs da fase 6. O smoke determinístico
+  `tests/multiplayer_new_systems_parity_smoke.gd` passou com
+  `MULTIPLAYER_NEW_SYSTEMS_PARITY_OK`.
+- Corrupção Cronológica e Interferência de Chefe passaram a publicar/aplicar
+  snapshot visual nas réplicas. Efeitos hostis remotos de contato, ritual,
+  maré, vento, ponteiro, língua, ácido, fogo, holofote e rojão são enviados pela
+  autoridade com cadência limitada; dano, status e reposicionamento continuam
+  decididos pela autoridade.
+- A reconciliação multiprocessos local passou em `ready`, `spectator`,
+  `owner_leave`, `shop`, `boss1-rewind`, `death-cycle`, `deck`, execução
+  Lacerante, entrada no chefe, loja/mundo, pós-chefe, chips da equipe e fases
+  8/9/10, terminando em `MULTIPLAYER_RECONCILIATION_OK`. Log:
+  `.agent_logs/release_2.1.6_multiplayer_reconciliation_final.log`.
+- A árvore exata do cliente foi importada no Godot 4.7 da VPS com `rc=0` e sem
+  `Parse Error`, `SCRIPT ERROR`, `ERROR:` ou `Invalid`. O smoke público 2.1.6
+  passou em criação/entrada de sala, pronto, espectador, autoridade de combate,
+  altar, ida/volta da loja, pós-chefe, chips e fases 8/9/10:
+  `PUBLIC_RELEASE_SMOKE_OK ready spectator gameplay altar shop_roundtrip aftermath chips phase8 phase9 phase10`.
+  Ping observado no cenário de combate: 32–33 ms. `/health` retornou a
+  `rooms=0`, `standby=1` no fim.
+- Não houve `unknown method`, `invalid packet`, erro de script ou erro de parse
+  nas salas aprovadas. Os cenários `ready` e `spectator` ainda registraram uma
+  mensagem ENet `Unable to send packet on channel 0, max channels: 0` durante o
+  encerramento simultâneo dos dois clientes; a sala encerrou com status 0 e o
+  manager criou o standby seguinte normalmente.
+- **Ainda não exercitado:** Android físico, Windows executado, dois controles
+  físicos no co-op local e uma run cooperativa longa com todos os ataques
+  visuais específicos de cada chefe. O smoke público prova contratos e fluxos,
+  não substitui a inspeção visual simultânea em dois aparelhos.
+
+## 2026-12-02 — Fênix com 7+ passagens por voo e ganchos de quadros da interferência (só solo validado)
+
+Smoke solo: `tests/boss_interference_smoke.gd` (agora confere ≥ 7 passagens por voo e o descanso depois). Os quadros saem de `scripts/presentation/boss_interference_art.gd` (só apresentação; usa o desenho em código quando falta o efeito).
+
+**Pendente em sala real:**
+- **Voo da Fênix:** o estado do voo (`fire_passes_left`, `fire_pass_index`, `fire_angle`, `fire_spin`) roda só na autoridade e não vai no `public_snapshot`. As faixas (`hazards`, com a chave nova `pass`) já vão. Conferir que o cliente vê as 7+ sombras e faixas na mesma ordem e que `remote_cadence` não abre um voo próprio no cliente.
+- **Quadros:** o carregamento é local e só da fase ativa (`Art.warm`). Conferir no cliente que a troca de fase solta os quadros da fase anterior.
+
+## 2026-12-02 — Sem quadrinhos e arte de carta trocada pela sprite do item (só solo validado)
+
+Removido o modo `story_comic` (o `RTStoryController` e as imagens de `assets/story/`). A cena da UMBRA guarda o "já vista" em `RTUmbraIntroProgress`. A textura `card_<nome>` agora é a sprite do item (`assets/sprites/items/`) ou o marcador neutro da raridade; `assets/sprites/Deck/` foi apagado. O ranking (`server/relay_manager.js`) resolve o ícone pelo `items/manifest.json`.
+Validação solo: `tests/story_flow_smoke.gd`, `tests/all_card_frames_smoke.gd`, `tests/umbra_intro_smoke.gd`, `tests/shop_items_capture.gd`, `tests/catalog_interface_visual_smoke.gd`.
+
+**Pendente em sala real:**
+- Itens no chão, Bolso remoto (`deck_view_peer_id`) e pacto no cliente: conferir que aparecem com a sprite do item (os nomes de carta trafegam iguais; só a textura local mudou).
+- `multiplayer_phase8_parity_smoke.gd` perdeu a checagem `_story().open("prologo")` (o controlador não existe mais). `multiplayer_world_interaction_smoke.gd` agora só confere o diálogo. Não foram rodados.
+- Página do ranking: run antiga com `icon: "Deck/..."` deve cair no índice do manifesto (pelo id, nome ou apelido) e mostrar a sprite do item.
+
+## 2026-12-02 — Modo Drop só pelo chip Corruptor Mercantil (só solo validado)
+
+A escolha LOJA/DROP saiu da seleção de personagem e do lobby online (o botão `lobby_mode` virou só um rótulo; o popup `lobby_mode_shop/drop` e `run_mode_popup_*` foram removidos). O modo agora é derivado dos chips (`RTQuantumChipController.run_mode_for` / `sync_core_run_mode`):
+- no início da run, `on_run_started(team_config)` aplica `selected_run_mode` a partir dos chips **ativos** (no online, da `team_config` validada que o host manda em `_start_multiplayer_game`), então todos os pares derivam o mesmo modo;
+- no lobby, ligar/desligar o Corruptor no dono da sala chama `_request_lobby_run_mode`, e o servidor dedicado repassa por `_online_run_mode_state` (só para o rótulo `MODO ...` do cliente);
+- o chip ALEATÓRIO nunca sorteia o Corruptor; run restaurada só mantém o Drop se o Corruptor estiver ativo no snapshot.
+Validação solo: `tests/drop_mode_chip_only_smoke.gd` (inclui `on_run_started` com `team_config` simulando um par), `tests/quantum_chips_drop_smoke.gd`, `tests/gameplay_batch_nov24_smoke.gd`, `tests/drop_journey_mode_smoke.gd`, `tests/runtime_save_controller_smoke.gd`.
+
+**Pendente em sala real:**
+- Sala dedicada: o dono liga o Corruptor no lobby → o rótulo dos clientes mostra `MODO DROP`; ao iniciar, servidor e clientes entram no Drop (inimigos dropam `?`, sem loja) e a Fenda do Corruptor abre para cada um.
+- Sala dedicada sem o Corruptor: mesmo que um cliente antigo envie `_set_lobby_run_mode("drop")`, a run começa na Loja em todos (o `on_run_started` sobrescreve pelo `team_config`).
+- `tests/drop_mode_lobby_wire_smoke.gd` ainda pede Drop por `_request_lobby_run_mode` e só confere o estado do lobby; não foi rodado nem atualizado para o novo fluxo (pede o Drop sem o chip, então a run real começaria na Loja).
+- Host LAN/co-op local (`is_host` sem `online_room_owner`): conferir que o modo do host segue os chips dele e chega igual ao convidado.
+
+## 2026-12-02 — Rework dos chefes 8 e 9 (só solo validado)
+
+A lógica nova mora em owners próprios, que o `RTBoss8Controller` e o `RTBoss9Controller` chamam pelo modo:
+- **Casco-de-Sol** (`scripts/systems/bosses/boss8_sundial_skills.gd`): Hora Marcada substitui as Doze Badaladas; Pião do Sol substitui a Rolagem; Eclipse Rebobinado.
+- **Matriarca** (`scripts/systems/bosses/boss9_silk_skills.gd`): Farol dos Oito Olhos substitui o Olhar; Tear da Cripta; Escuta no Apagão substitui o Apagão dos 60%; Mil Olhos em Órbita.
+
+Os dois `visual_snapshot()` levam a chave nova `"sk"`, com o estado de desenho de cada owner (`snapshot()` e `apply_snapshot()`). O dano e as decisões continuam só na autoridade, contra `_combat_targets()`.
+Validação solo: `tests/boss8_boss9_rework_smoke.gd` (67 checagens, inclui a ida e volta do `snapshot`), `tests/phase8_sertao_smoke.gd`, `tests/phase9_cripta_smoke.gd`, `tests/boss_interference_smoke.gd` e o budget de arquitetura.
+
+**Pendente em sala real:**
+- **Hora Marcada:**
+  - o cliente desenha o mostrador por `"sk"` (`h`, `ht`, `dc`, `bl`, `rv`, `fl`);
+  - conferir que os setores acendem e explodem em sincronia (`ht` só avança no pacote, uns 10 Hz);
+  - conferir que o dano do setor chega ao par remoto por `_damage_target` → `_send_peer_damage`, com o `hit_lock_by_peer` do Sertão.
+- **Pião do Sol:**
+  - o caminho (`path`, `seg`) vai no `"sk"`;
+  - conferir que o cliente vê a faixa no `roll_prep` e as brasas (balas com `delay` no pacote do Sertão).
+- **Eclipse Rebobinado:**
+  - a chave `rewind` das balas **não** vai no pacote do Sertão. As linhas-fantasma do cliente saem de `fc == COL_FROZEN` e `delay > 0`; conferir que aparecem;
+  - conferir que as balas voltam para o casco no cliente (o pacote já leva `v` invertido).
+- **Farol:**
+  - `farol_base`, `farol_base2` e `farol_step` vão no `"sk"`;
+  - a réplica não gira mais por conta própria (o giro antigo por `BEAM_SPIN` saiu do `update_replica`), então a pré-linha depende do `t` que avança no cliente.
+- **Tear e corrida pelo fio:**
+  - os fios do Tear entram em `cr.threads` com `tear=true`, e essa chave **não** vai no pacote da Cripta. O cliente desenha o fio comum (no chão), e o brilho de seda por cima do breu só aparece na autoridade;
+  - a vibração usa a posição de todos os `viewers()`;
+  - conferir que o par remoto que encosta no fio recebe o aviso (`ride_path` no `"sk"`) e o dano do pouso;
+  - o `_warn_local()` da corrida só vibra na autoridade.
+- **Escuta no Apagão:**
+  - o som do par remoto vem de `cr._target_velocity(v)`, que usa `net_players_by_peer[peer].velocity`. Conferir que esse campo existe e vem preenchido no host;
+  - as batidas (`_beat`: vibração e som) só tocam na autoridade. O cliente vê só a vinheta e o aviso pelo `"sk"` (`es`, `et`).
+- **Mil Olhos em Órbita:**
+  - os olhos são inimigos e a posição vem pelo snapshot de inimigos;
+  - o anel, o giro e o aviso vêm do `"sk"` (`oo`, `oc`, `oa`, `ot`);
+  - conferir que `facing_dir` dos olhos chega no cliente para os cones ficarem certos. Se não chegar, o cliente desenha o cone apontando para o centro (fallback no `eye_sees`).
+
+## 2026-12-02 — lote de ajustes (cápsulas, mapa, reroll, horda, dobro, Prismática, emojis)
+Solo validado por `tests/gameplay_batch_dec02_smoke.gd`. Pendências de multiplayer:
+- Cápsulas da Barganha: em MP continuam caindo perto do CENTRO (anel 180–520 px); só o solo usa o anel em volta do jogador. Validar se o host deve ancorar no grupo. A missão do Bússola continua solo.
+- Reroll +4 s (teto +20 s): soma no `limit` local de cada jogador; o relógio da sala usa o maior orçamento anunciado. Validar se o bônus de um jogador precisa ser anunciado à sala (`_announce_merchant_rift_budget`).
+- Dobro de inimigos: cristal bônus nasce só na autoridade por `_spawn_enemy_point_drop`; a chance de item do modo Drop ×1,5 roda na autoridade. Validar replicação do orbe `large_prism_shard` e dos drops para clientes.
+- Prismática 2,5 s pós-ULT: o bloqueio de dano vale no cliente que recebe (`_damage_player`). O halo NÃO é replicado para os outros jogadores (precisa de campo no snapshot visual remoto).
+- Horda: atraso para 5 min usa `run_clock()` da autoridade; validar clientes.
+
+## 2026-12-03 — vida/armadura dos chefes, Pinça Enterrada do boss 1 e Verme-Rei
+Solo validado por `tests/boss_fight_balance_dec03_smoke.gd` (mais as regressões dos chefes, da Parasítica e da interferência). Pendências de multiplayer:
+- **Curva de durabilidade** (`RTBossDurabilityCurve.hp_factor`, ×0,4 até 8 min e volta a 1,0 aos 25 min, armadura −5 pontos):
+  - entra em `_boss_hp_for_phase`, multiplicada pelo coeficiente de grupo, e usa o `time_alive` da autoridade;
+  - validar que os clientes recebem `boss_hp_max` já reduzido pelo snapshot e que a barra de vida bate;
+  - `multiplayer_three_player_contract_smoke` foi ajustado para o fator novo, mas não rodou (multiplayer congelado).
+- **Matriarca:** `BOSS6_HP_SCALE` caiu de 4,5 para 2,0. Mesma checagem de snapshot.
+- **Pinça Enterrada** (`scripts/systems/bosses/boss1_buried_pincer.gd`):
+  - só a autoridade roda; cada pinça mira o alvo do chefe (`_boss_target_entry`) e segue a posição remota de `net_players_by_peer`;
+  - o golpe remoto usa `_damage_remote_player_in_radius`;
+  - `claws` **não** vai no snapshot: o cliente não vê o montinho, o anel nem a pinça. Precisa de campo no snapshot do boss 1 (posição, estado e `t` de cada pinça) para o desenho na réplica;
+  - a pose de garras na areia (`casting()`) também é só local da autoridade.
+- **Verme-Rei:**
+  - o dano ×0,35 em alvo grande e o respingo do Devorar (dano em área e +1 larva em quem estiver a 170 px) rodam onde o Rei roda;
+  - conferir em `multiplayer_parasitica_parity_smoke` que as larvas espalhadas pelo respingo chegam aos clientes (`seeds`, `parasite_mark_time`) e que o evento visual `splash` aparece na réplica.
+- **Tempestade do Anel de Tesla** (`scripts/systems/abilities/eletrica_storm_field.gd`, 03/12):
+  - os raios, os acúmulos (`storm_stacks`) e o anel maior rodam no dono do anel;
+  - `storm_bolts` e `storm_stacks` **não** vão no snapshot visual remoto da Elétrica. Os outros jogadores veem o anel com o raio base (210) e sem os raios;
+  - raio só acerta o próprio dono, não os aliados. Validar se aliados também devem levar raio ou dar acúmulo.
+
+## 2026-12-03 — corpo pesado dos bosses, clones do Pai-Rato, Caranguejo e itens de velocidade
+Solo validado por `tests/boss_body_dec03_smoke.gd` (mais as regressões dos chefes e dos itens). Pendências de multiplayer:
+- **Corpo pesado** (`scripts/systems/bosses/boss_body_physics.gd`, gancho em `_update` logo antes de `u_boss`):
+  - cada peer resolve só o PRÓPRIO jogador contra o `boss_pos` replicado (sem RPC). Validar em host/cliente e no co-op local (Geovana + Henry) que os dois deslizam pela borda e são cuspidos;
+  - na réplica o `boss_pos` chega interpolado: conferir que o salto de snapshot não conta como "chegada brusca" (`ARRIVAL_JUMP` = 12 px por quadro) e cospe o cliente sem motivo;
+  - `solid()` lê estados que podem não estar no snapshot da réplica (rush do boss 1, `boss2_ultimate_timer`, `boss6_relocating`, altitude da Fênix, `mode`/`height` dos bosses 8–10). Se algum não chegar, o cliente pode bater num corpo que está no ar;
+  - o boss agora é desenhado depois de `_draw_phantom_player` (por cima dos jogadores remotos também).
+- **Boss 8 e 9:** o contato passou a usar a borda do corpo (`contact_reach`, `touching`). Validar o dano de contato nos jogadores remotos.
+- **Clones do Pai-Rato** (`scripts/systems/bosses/boss3_clone_burst.gd`):
+  - só a autoridade registra o acerto no clone (`_register_boss3_clone_hit`, tiros locais). Tiros de clientes (`remote_bullets`) não quebram clone;
+  - `bursts` foi para o snapshot visual do boss 3 (`boss3_clone_bursts`); validar o aviso e a explosão na réplica e o dano remoto por `_damage_remote_player_in_radius`;
+  - a mira é o jogador mais próximo do clone (`_combat_targets`).
+- **Volta no tempo do Caranguejo:** o pedágio usa `rewind_catches` de cada peer (sobe em `start_boss1_rewind_sequence`, que também roda na réplica pelo RPC). Validar que a contagem bate entre host e cliente quando alguém entra no meio da luta.
+- **Itens de velocidade:** a curva e o teto total são locais de cada jogador (nada a replicar), só conferir que o cliente usa a mesma contagem de cópias.
+- **Vigília das Velas da UMBRA** (`scripts/systems/bosses/umbra_candle_vigil.gd`, substitui a Missa do Ninho na ação MIASMA):
+  - o campo de velas fica em meta do core da autoridade (`umbra_vigil_field`) e **não** vai no snapshot: o cliente não vê as velas, as acesas nem a aura de quem pega a luz;
+  - qualquer alvo de `_combat_targets` pega a luz e entrega; validar a entrega por um jogador remoto (posição de `net_players_by_peer`) e a fuga da UMBRA atrás dele;
+  - EXPOSTA e o multiplicador de dano são locais (meta do core): só valem para o jogador local da autoridade. O cliente que deixar a luz apagar não fica exposto;
+  - o dano das outras fontes ×0,5 durante a vigília entra em `_damage_boss` antes do pedido de dano do cliente.

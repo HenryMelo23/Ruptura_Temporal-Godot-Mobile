@@ -67,7 +67,6 @@ func _run() -> void:
 		if failed: return
 		_check(game._card_texture(card) != null, "missing_frame_1_%s" % card_id)
 		if failed: return
-		_check(game._get_texture("card_" + String(card["name"]) + "_2") != null, "missing_frame_2_%s" % card_id)
 		if failed: return
 
 	var estase: Dictionary = game._find_card_by_id(game.CARD_ESTASE_ID)

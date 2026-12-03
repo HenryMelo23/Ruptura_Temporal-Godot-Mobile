@@ -59,6 +59,9 @@ const KING_RECAST_FED := 2
 const DEVOUR_DAMAGE := 3.0
 ## Devorar em chefe/miniboss/Arauto: golpe do Rei x (1 + 1.5). Era 6% da vida atual.
 const DEVOUR_BIG_MULT := 1.5
+## 2026-12-03: Rei x0.35 em alvo grande (rendia ~58 s de basico num chefe); o
+## respingo do Devorar em comum mora em parasitica_devour_splash.gd.
+const KING_BIG_TARGET_MULT := 0.35
 const EXEC_NORMAL := 0.20
 const EXEC_PERFECT := 0.25
 
@@ -607,6 +610,7 @@ func _devour(ref: Dictionary) -> void:
 		if enemy != null:
 			enemy["parasite_devoured"] = true
 		_damage_ref(ref, float(core.player_damage) * DEVOUR_DAMAGE * fed_mult, "parasite_devour", "skill_e")
+		preload("res://scripts/systems/abilities/parasitica_devour_splash.gd").apply(self, tpos, int(ref.get("uid", -1)), fed_mult)
 		if enemy != null and float(enemy.get("hp", 0.0)) > 0.0:
 			var ratio: float = float(enemy["hp"]) / maxf(1.0, float(enemy.get("max_hp", enemy["hp"])))
 			if ratio < execute_threshold():
@@ -631,6 +635,8 @@ func _ref_current_hp(ref: Dictionary) -> float:
 func _damage_ref(ref: Dictionary, amount: float, source: String, category: String) -> void:
 	if amount <= 0.0 or not ref_alive(ref):
 		return
+	if source in ["parasite_king", "parasite_devour"] and ref_is_big(ref):
+		amount *= KING_BIG_TARGET_MULT
 	var origin: Vector2 = Vector2(king.get("pos", core.player_pos)) if source != "parasite_bite" else Vector2(core.player_pos)
 	match String(ref.get("kind", "")):
 		"boss":

@@ -9,6 +9,7 @@ static func draw(game: Node2D, center: Vector2) -> void:
 	if game.is_dead or game._spectator_controls_locked():
 		return
 	_draw_aura(game, center)
+	RTPrismaticaPostUltGuard.draw(game, center)
 	_draw_card_readiness(game, center)
 	if game.revive_heal_penalty_timer > 0.0 or game._is_player_calcified():
 		for side in [-1.0, 1.0]:

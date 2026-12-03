@@ -1,6 +1,8 @@
 class_name RTSkirmishItemsController
 extends RefCounted
 
+const SpeedItemCurve = preload("res://scripts/systems/cards/speed_item_curve.gd")
+
 ## Dono dos 10 itens incomuns do lote de 26/11 (estado local do jogador):
 ## Fe Emaculada, Tornozeleira de Chumbo, Disparo Vital, Ultimo Impulso,
 ## Sangue Coagulado, Pulso da Conversao, Bobina Catalisadora, Espinhos do
@@ -37,9 +39,6 @@ const DISPARO_HEAL := 8.0
 const DISPARO_HEAL_PER_COPY := 4.0
 
 ## Acumulativo: começa baixo e cresce por cópia (nerf 30/11: era +125% por 1 s).
-const IMPULSO_SPEED := 0.30
-const IMPULSO_SPEED_PER_COPY := 0.15
-const IMPULSO_SPEED_CAP := 1.05
 const IMPULSO_TIME := 0.6
 
 const SANGUE_PER_KILL := 1
@@ -69,10 +68,8 @@ const ESPINHOS_RANGE_PER_COPY := 60.0
 
 const VEU_HP_RATIO := 0.25
 const VEU_TIME := 5.0
-const VEU_SPEED := 0.40
 const VEU_COOLDOWN := 30.0
 
-const BOTAS_SPEED := 0.30
 const BOTAS_OUT_OF_COMBAT := 1.5
 
 var core: Node = null
@@ -157,9 +154,9 @@ func movement_speed_bonus() -> float:
 	if impulso_timer > 0.0:
 		bonus += impulso_speed() * impulso_timer / maxf(0.01, impulso_duration)
 	if veu_timer > 0.0:
-		bonus += VEU_SPEED
+		bonus += SpeedItemCurve.sample(SpeedItemCurve.VEU, count(VEU_ID))
 	if copies(BOTAS_ID) > 0 and combat_quiet >= BOTAS_OUT_OF_COMBAT:
-		bonus += BOTAS_SPEED * count(BOTAS_ID)
+		bonus += SpeedItemCurve.sample(SpeedItemCurve.BOTAS, count(BOTAS_ID))
 	return bonus
 
 
@@ -167,7 +164,8 @@ func movement_speed_bonus() -> float:
 func impulso_speed() -> float:
 	if copies(IMPULSO_ID) <= 0:
 		return 0.0
-	return clampf(IMPULSO_SPEED + IMPULSO_SPEED_PER_COPY * (count(IMPULSO_ID) - 1.0), 0.0, IMPULSO_SPEED_CAP)
+	# 03/12: curva em SpeedItemCurve.IMPULSO (era 30% +15%/copia, ate 105%).
+	return SpeedItemCurve.sample(SpeedItemCurve.IMPULSO, count(IMPULSO_ID))
 
 
 func veiled() -> bool:

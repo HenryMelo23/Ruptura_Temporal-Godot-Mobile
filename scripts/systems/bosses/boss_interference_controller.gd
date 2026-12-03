@@ -95,11 +95,20 @@ var wind_timer := 0.0
 var wind_turn := 0.0
 ## Ponteiro (fase 8).
 var gnomon_angle := 0.0
+## Voo da Fenix (fase 7): passagens que faltam no voo atual.
+var fire_passes_left := 0
+var fire_pass_index := 0
+var fire_pass_timer := 0.0
+var fire_angle := 0.0
+var fire_spin := 1.0
 var remote_cadence: Dictionary = {}
+## Recompensa do dobro de inimigos (cristal bonus e item do modo Drop).
+var rewards := RTBossInterferenceRewards.new()
 
 
 func bind_game(p_game: Node) -> void:
 	game = p_game
+	rewards.bind(p_game, self)
 
 
 func reset() -> void:
@@ -124,6 +133,9 @@ func reset() -> void:
 	tide_radius = 0.0
 	wind_force = 0.0
 	wind_turn = 0.0
+	fire_passes_left = 0
+	fire_pass_index = 0
+	fire_pass_timer = 0.0
 	remote_cadence.clear()
 
 
@@ -445,6 +457,7 @@ func _clear_transient() -> void:
 	water_mult = 1.0
 	in_water = false
 	wind_force = 0.0
+	fire_passes_left = 0
 
 
 func _update_pending_alert(delta: float) -> void:

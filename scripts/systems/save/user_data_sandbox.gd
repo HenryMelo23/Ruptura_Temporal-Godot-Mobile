@@ -154,12 +154,21 @@ static func _prune_stale(root_abs: String, keep_id: String) -> void:
 	for entry in DirAccess.get_directories_at(root_abs):
 		if entry == keep_id or not entry.is_valid_int():
 			continue
-		if OS.is_process_running(int(entry)):
+		if _process_is_running(int(entry)):
 			continue
 		var path := root_abs.path_join(entry)
 		if now - int(FileAccess.get_modified_time(path)) < STALE_SECONDS:
 			continue
 		_remove_tree(path)
+
+
+static func _process_is_running(process_id: int) -> bool:
+	# Godot 4.7 reports an engine ERROR when OS.is_process_running() receives a
+	# PID that is not a child of this process. Linux exposes this check without
+	# that side effect through /proc; other platforms keep the engine fallback.
+	if OS.get_name() == "Linux":
+		return DirAccess.dir_exists_absolute("/proc/%d" % process_id)
+	return OS.is_process_running(process_id)
 
 
 static func _remove_tree(path: String) -> void:

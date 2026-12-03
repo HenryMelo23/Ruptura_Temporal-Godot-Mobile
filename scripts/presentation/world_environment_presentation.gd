@@ -10,6 +10,7 @@ const Boss3AnimationPresentation = preload("res://scripts/presentation/boss3_ani
 const Boss4AnimationPresentation = preload("res://scripts/presentation/boss4_animation_presentation.gd")
 const Boss6AnimationPresentation = preload("res://scripts/presentation/boss6_animation_presentation.gd")
 const Miasma = preload("res://scripts/presentation/boss3_miasma_presentation.gd")
+const VigilFx = preload("res://scripts/presentation/umbra_candle_vigil_presentation.gd")
 const Phase3RitualPulsePresentation = preload("res://scripts/presentation/phase3_ritual_pulse_presentation.gd")
 const Phase4InstabilityPulsePresentation = preload("res://scripts/presentation/phase4_instability_pulse_presentation.gd")
 const Boss4InstabilityFissurePresentation = preload("res://scripts/presentation/boss4_instability_fissure_presentation.gd")
@@ -965,6 +966,8 @@ static func _draw_phase5_environment(game: Node2D, camera: Vector2) -> void :
 							game.draw_rect(Rect2(p_pos - Vector2(1, 4), Vector2(2, 8)), Color(1.0, 1.0, 1.0, 0.95 * fade), true)
 			"missa":
 				RTUmbraNecrosePresentation.draw_floor(game, hazard, camera)
+			"vigilia":
+				VigilFx.draw_floor(game, hazard, camera)
 			"miasma", "siphon":
 				var pos = Vector2(hazard.get("pos", game.boss_pos)) - camera
 				var radius = float(hazard.get("radius", 160.0))
@@ -2200,6 +2203,7 @@ static func _draw_boss3_sector_ritual(game: Node2D, camera: Vector2, attack: Dic
 static func _draw_boss_attacks(game: Node2D, camera: Vector2) -> void :
 	game._draw_boss1_time_wave(camera)
 	RTBoss1TideUltPresentation.draw(game, camera)
+	preload("res://scripts/presentation/boss1_buried_pincer_presentation.gd").draw(game, camera)
 	game._draw_boss1_absorb(camera)
 	game._draw_boss1_oceanic_slam_impact(camera)
 	var profile: String = game._get_boss_wave_quality_profile()
@@ -2516,12 +2520,6 @@ static func _draw_boss_attacks(game: Node2D, camera: Vector2) -> void :
 					game.Boss1VFX.tide(game, Vector2(-camera.x, line_pos - camera.y), Vector2(game.WORLD_SIZE.x - camera.x, line_pos - camera.y), game.time_alive, profile == "LOW", Vector2(0.0, advance_sign))
 				else:
 					game.Boss1VFX.tide(game, Vector2(line_pos - camera.x, -camera.y), Vector2(line_pos - camera.x, game.WORLD_SIZE.y - camera.y), game.time_alive, profile == "LOW", Vector2(advance_sign, 0.0))
-			"sand":
-				var p = attack["target"] - camera
-				var r = 48.0 + sin(game.time_alive * 8.0) * 8.0
-				game.draw_arc(p, r, 0, TAU, 48, Color(0.78, 0.64, 0.42, 0.72), 5)
-				for i in range(8):
-					game.draw_circle(p + Vector2.from_angle(game.time_alive * 5.0 + i) * (r * 0.65), 3, Color(0.9, 0.82, 0.62, 0.75))
 			"pincer":
 				var p = attack["target"] - camera
 				var alpha = 0.32 if age < 1.55 else 0.76

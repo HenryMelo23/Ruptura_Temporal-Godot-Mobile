@@ -252,9 +252,12 @@ func _check_guides() -> void:
 	var targets: Array = RTObjectiveGuidesPresentation.capsule_targets(game)
 	_check(not targets.is_empty(), "no capsule marker during the stabilize mission")
 	if not targets.is_empty():
-		var want: Vector2 = Vector2(targets[0].get("target_pos", targets[0].get("pos")))
-		print("NOV27B_CAPSULE state=%s marker=%s target=%s" % [String(targets[0].get("state", "")), str(RTObjectiveGuidesPresentation.capsule_world_pos(targets[0], Vector2.ZERO)), str(want)])
-		_check(RTObjectiveGuidesPresentation.capsule_world_pos(targets[0], Vector2.ZERO).distance_to(want) < 1.0 and want.distance_to(game.player_pos) > 600.0, "capsule marker points to the wrong place")
+		# 02/12: as outras capsulas caem perto do jogador; a seta testada e a
+		# da capsula forcada longe (a mais distante da lista).
+		var far: Dictionary = targets[-1]
+		var want: Vector2 = Vector2(far.get("target_pos", far.get("pos")))
+		print("NOV27B_CAPSULE state=%s marker=%s target=%s" % [String(far.get("state", "")), str(RTObjectiveGuidesPresentation.capsule_world_pos(far, Vector2.ZERO)), str(want)])
+		_check(RTObjectiveGuidesPresentation.capsule_world_pos(far, Vector2.ZERO).distance_to(want) < 1.0 and want.distance_to(game.player_pos) > 600.0, "capsule marker points to the wrong place")
 	npc.mission_done = true
 	_check(RTObjectiveGuidesPresentation.capsule_targets(game).is_empty(), "capsule marker after the mission is done")
 	var dim: RTMerchantDimension = game._merchant_dimension()
@@ -305,7 +308,8 @@ func _check_parasitica_king_balance() -> void:
 	game._damage_boss(100.0, "bullet", true, true, "attack", game.player_pos)
 	var basic_dps: float = (hp0 - float(game.boss_hp)) / game._current_attack_interval()
 	var basic_equiv: float = small / maxf(0.01, basic_dps)
-	_check(basic_equiv >= 55.0 and basic_equiv <= 100.0, "king cast outside ~60-80 s of basic attack (%.0f s)" % basic_equiv)
+	# 2026-12-03: Rei x0.35 em alvo grande (lote 03/12) -> faixa de ~20-30 s.
+	_check(basic_equiv >= 12.0 and basic_equiv <= 35.0, "king cast outside ~20-30 s of basic attack (%.0f s)" % basic_equiv)
 	var ctl: RTParasiticaController = game._parasitica()
 	ctl.king = {"active": true, "consumed": 5, "fed": 40}
 	_check(ctl.fed_stacks() == RTParasiticaController.KING_FED_MAX, "Alimentado not capped")

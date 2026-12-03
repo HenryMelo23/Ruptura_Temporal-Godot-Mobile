@@ -5,7 +5,7 @@ extends RefCounted
 ##
 ## Arte: res://assets/sprites/items/<raridade>/<slug>.png, indexada pelo
 ## manifest.json (campo "card" = nome da carta no catalogo). Sem arte, a vaga
-## usa a textura antiga da carta.
+## usa um marcador neutro da raridade (placeholder), desenhado uma vez.
 
 const ITEMS_ROOT := "res://assets/sprites/items/"
 const EMBER := Color(1.0, 0.42, 0.1)
@@ -15,6 +15,15 @@ static var _by_name: Dictionary = {}
 static var _item_names: Dictionary = {}
 static var _loaded := false
 static var _tex_cache: Dictionary = {}
+static var _placeholder_cache: Dictionary = {}
+
+const PLACEHOLDER_SIZE := 128
+const PLACEHOLDER_TINT := {
+	"common": Color(0.62, 0.7, 0.76),
+	"uncommon": Color(0.36, 0.86, 0.52),
+	"rare": Color(0.36, 0.62, 1.0),
+	"legendary": Color(1.0, 0.74, 0.28),
+}
 
 
 ## Chave sem acento, minuscula, so letras e numeros: "Âncora Vital" e
@@ -58,8 +67,17 @@ static func texture_path(card: Dictionary) -> String:
 	return full if ResourceLoader.exists(full) else ""
 
 
+## Sprite do item da carta; sem arte ainda, o marcador neutro da raridade.
+## rarity: chave da raridade ("" = a do proprio dicionario, ou comum).
+static func texture(card: Dictionary, rarity: String = "") -> Texture2D:
+	var tex: Texture2D = art(card)
+	if tex != null:
+		return tex
+	return placeholder(rarity if rarity != "" else String(card.get("rarity", "common")))
+
+
 ## Sprite do item da carta (null quando ainda nao ha arte).
-static func texture(card: Dictionary) -> Texture2D:
+static func art(card: Dictionary) -> Texture2D:
 	if not _loaded:
 		_load_manifest()
 	var key: String = String(_by_name.get(normalize(String(card.get("name", ""))), ""))
@@ -71,6 +89,45 @@ static func texture(card: Dictionary) -> Texture2D:
 	var tex: Texture2D = load(full) if ResourceLoader.exists(full) else null
 	_tex_cache[key] = tex
 	return tex
+
+
+## Marcador neutro (losango da cor da raridade com aro escuro e brilho) para
+## item sem sprite. Gerado uma vez por raridade: 128x128, sem arquivo no disco.
+static func placeholder(rarity: String) -> Texture2D:
+	var key: String = rarity if PLACEHOLDER_TINT.has(rarity) else "common"
+	if _placeholder_cache.has(key):
+		return _placeholder_cache[key]
+	var tint: Color = PLACEHOLDER_TINT[key]
+	var n: int = PLACEHOLDER_SIZE
+	var img := Image.create(n, n, false, Image.FORMAT_RGBA8)
+	img.fill(Color(0, 0, 0, 0))
+	var c: float = float(n) * 0.5
+	var outer: float = float(n) * 0.42
+	var inner: float = outer - 7.0
+	for y in range(n):
+		for x in range(n):
+			var dx: float = absf(float(x) + 0.5 - c)
+			var dy: float = absf(float(y) + 0.5 - c)
+			var d: float = dx + dy
+			if d > outer:
+				continue
+			if d > inner:
+				img.set_pixel(x, y, Color(tint.darkened(0.62), 1.0))
+				continue
+			# Faceta de cima mais clara, de baixo mais escura: le como gema.
+			var shade: float = 0.18 if y < int(c) else -0.22
+			var col: Color = tint.lightened(shade) if shade > 0.0 else tint.darkened(-shade)
+			if float(x) < c and float(y) < c and d < inner * 0.42:
+				col = col.lightened(0.45)
+			img.set_pixel(x, y, Color(col, 0.96))
+	var tex := ImageTexture.create_from_image(img)
+	_placeholder_cache[key] = tex
+	return tex
+
+
+## True quando a carta ja tem sprite de item.
+static func has_art(card: Dictionary) -> bool:
+	return texture_path(card) != ""
 
 
 ## Nome do objeto (ex.: "Tênis da Última Corrida"); "" sem arte.

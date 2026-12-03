@@ -8,7 +8,7 @@ static func aura_details(name: String) -> Dictionary:
 				"funcao": "Controle e leitura. Recompensa ficar calma, parar por instantes e usar o tempo contra a fase.", 
 				"disparo": "Fique imovel para gerar Analise; use Teleporte para ativar Dilatacao.", 
 				"habilidade": "Dilatacao", 
-				"desc_hab": "Desacelera o mundo por 8s e cria Rebote por 3s.", 
+				"desc_hab": "Desacelera o mundo por 11s e cria Rebote por 6s.", 
 				"traco": "Controle, leitura e reposicionamento seguro.", 
 				"risco": "Perde valor se voce nunca para ou teleporta sem plano."
 			}

@@ -46,7 +46,7 @@ static func manifestation(key: String) -> Dictionary:
 				"style": "Longo alcance · médio",
 				"difficulty": 2,
 				"rows": [
-					{"label": "ATAQUE", "title": "Feixe", "text": "Feixe rápido (60% do dano) que atravessa inimigos e ricocheteia nas bordas até 3 vezes, +2% de dano por ricochete. A mira automática só dispara em alvos até 420 px."},
+					{"label": "ATAQUE", "title": "Feixe", "text": "Feixe rápido (90% do dano) que atravessa inimigos e ricocheteia nas bordas até 3 vezes, +2% de dano por ricochete. A mira automática só dispara em alvos até 420 px."},
 					{"label": "PASSIVA", "title": "Horizonte refratado", "text": "Cada item Horizonte da Ruptura vira +3% de crítico nos feixes que já ricochetearam, em vez de alcance."},
 					{"label": "Q · 7,5 s", "title": "Prisma de Refração", "text": "Prisma no ponto mirado por 6,2 s. Feixes que passam por ele viram 5 (mais abertos quanto mais perto você atira). O prisma queima 75% do dano/s em volta."},
 					{"label": "E · 75 s", "title": "Coroa Espectral", "text": "Até 10 s parada e invulnerável: feixes giram (350 px) e descargas acertam até 4 alvos a cada 0,24 s (430 px). Aperte E para encerrar antes."},
@@ -89,8 +89,8 @@ static func spectrum(name: String) -> Dictionary:
 		"Racional":
 			return _aura("Controle do tempo para quem joga com calma.", [
 				["GATILHO", "Parar e teleportar", "Fique parada 4,5 s: +7 pontos (Análise). O Teleporte ativa a Dilatação."],
-				["EFEITO", "Dilatação", "Por 8 s o mundo anda a 42% da velocidade; você fica 35% mais rápida e ataca 28% mais rápido."],
-				["CUSTO", "Rebote", "Depois, 3 s com o mundo 18% mais rápido. Nova Dilatação só 30 s após o fim."],
+				["EFEITO", "Dilatação", "Por 11 s o mundo anda a 42% da velocidade; você fica 35% mais rápida e ataca 28% mais rápido."],
+				["CUSTO", "Rebote", "Depois, 6 s com o mundo 18% mais rápido. Nova Dilatação só 30 s após o fim."],
 			])
 		"Impulsiva":
 			return _aura("Ritmo agressivo: abates em sequência viram Frenesi.", [

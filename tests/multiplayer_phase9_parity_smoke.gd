@@ -33,9 +33,7 @@ func _run() -> void:
 	await process_frame
 	for game in [host, replica]:
 		game._start_game()
-		game._story().queue.clear()
 		game._advance_to_phase(9)
-		game._story().queue.clear()
 		game.mode = "game"
 		game.is_multiplayer = true
 	host.is_host = true

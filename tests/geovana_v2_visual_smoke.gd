@@ -59,7 +59,6 @@ func _run() -> void:
 	var capture: bool = DisplayServer.get_name() != "headless"
 	game.startup_thanks_done = true
 	game._start_game()
-	game._story().queue.clear()
 	game.mode = "game"
 	game.player_start_down_fall_timer = 0.0
 	game.player_start_down_landing_timer = 0.0

@@ -1003,6 +1003,8 @@ func _update_mimica(enemy: Dictionary, delta: float) -> void:
 
 func _update_olho(enemy: Dictionary, delta: float) -> void:
 	# Olho-vigia da Matriarca: flutua e olha para a Geovana (o chefe usa).
+	if enemy.has("b9_orbit"):
+		return  # no anel dos Mil Olhos quem move e o RTBoss9SilkSkills
 	var info := _info(enemy)
 	enemy["cr_anim"] = "walk"
 	var orbit: Vector2 = Vector2(info["dir"]).orthogonal() * float(enemy["strafe"])

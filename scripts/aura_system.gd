@@ -26,8 +26,8 @@ const RATIONAL_STILL_TIME: = 4.5
 ## O placar interno vale 10x o que o HUD mostra (POINT_DISPLAY_DENOMINATION).
 ## "ANALISE +7" precisa somar 7 pontos visiveis, nao 0,7.
 const RATIONAL_POINT_SCALE: = 10
-const RATIONAL_DILATION_TIME: = 8.0
-const RATIONAL_REBOUND_TIME: = 3.0
+const RATIONAL_DILATION_TIME: = 11.0
+const RATIONAL_REBOUND_TIME: = 6.0
 const RATIONAL_COOLDOWN: = 30.0
 const IMPULSIVE_KILLS: = 5
 const DEVOTED_CHARGES: = 3

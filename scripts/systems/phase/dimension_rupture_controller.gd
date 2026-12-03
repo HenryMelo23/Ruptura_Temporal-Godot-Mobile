@@ -73,7 +73,7 @@ const MSG_EJECTED := "EJETADO PELO COLAPSO — DESORIENTAÇÃO TEMPORAL"
 const GLOBAL_SUSPEND_MODES: Array[String] = [
 	"phase_transition", "loading", "boss_call", "shop_countdown", "shop_opening", "shop",
 	"shop_return", "shop_mp_waiting", "multiplayer_syncing", "multiplayer_preload",
-	"game_over", "victory", "story_comic", "retry_return",
+	"game_over", "victory", "retry_return",
 ]
 
 var core: Node = null

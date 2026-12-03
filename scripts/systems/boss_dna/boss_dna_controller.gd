@@ -57,6 +57,8 @@ var rewind_fx: Dictionary = {}
 ## Chip do HUD que acabou de disparar.
 var last_fired := ""
 var last_fired_timer := 0.0
+## Rastro visual para os quadros das habilidades (so apresentacao).
+var fx := RTBossDnaFxState.new()
 ## Chefe caiu: abre uma Fenda do Mercador assim que a arena liberar, para ela
 ## poder levar o DNA a maquina (compensacao da passagem do chefe).
 var rift_requested := false
@@ -92,6 +94,7 @@ func _clear_transient() -> void:
 	bursts.clear()
 	rewind_history.clear()
 	rewind_fx = {}
+	fx.clear()
 
 
 # ================================================================ banco/fusao
@@ -175,6 +178,7 @@ func update(delta: float) -> void:
 		cooldowns[id] = maxf(0.0, float(cooldowns.get(id, 0.0)) - delta)
 	shield_timer = maxf(0.0, shield_timer - delta)
 	if shield_timer <= 0.0:
+		if shield > 0.0: fx.on_shield_break(core.player_pos)
 		shield = 0.0
 	guard_timer = maxf(0.0, guard_timer - delta)
 	_record_rewind(delta)
@@ -230,6 +234,7 @@ func on_player_hit(final: int) -> int:
 		amount -= absorbed
 		if absorbed > 0.0:
 			bursts.append({"kind": "shield_hit", "pos": core.player_pos, "radius": 46.0, "life": 0.3, "max": 0.3, "color": Color(0.7, 0.95, 1.0)})
+			if shield <= 0.0: fx.on_shield_break(core.player_pos)
 	var result := int(round(amount))
 	if result > 0 and _try_near_death(result):
 		return 0
@@ -281,8 +286,10 @@ func fire(id: String) -> bool:
 	var potency := RTBossDnaCatalog.potency_for(r)
 	var color := RTBossDnaCatalog.boss_color(int(data.get("phase", 1)))
 	cooldowns[id] = RTBossDnaCatalog.cooldown_for(id, r)
+	var counts := [zones.size(), waves.size(), orbits.size()]
 	for effect in data.get("effects", []):
 		_apply_effect(Dictionary(effect), potency, color)
+	fx.on_fire(id, data, Vector2(core.player_pos), [zones, waves, orbits], counts)
 	last_fired = id
 	last_fired_timer = 1.6
 	core._add_text(String(data.get("name", "")).to_upper(), Vector2(core.player_pos) + Vector2(-90.0, -128.0), color, 1.3, 20)
@@ -385,6 +392,7 @@ func _nova(center: Vector2, radius: float, units: float, effect: Dictionary, col
 
 func _freeze(center: Vector2, radius: float, seconds: float, boss_ratio: float, color: Color) -> void:
 	bursts.append({"kind": "freeze", "pos": center, "radius": radius if radius > 0.0 else 1100.0, "life": 0.9, "max": 0.9, "color": color})
+	fx.on_freeze(seconds, color)
 	if not _world_authority():
 		return
 	for enemy in core.enemies:
@@ -524,14 +532,8 @@ func orbit_points(orbit: Dictionary) -> Array[Vector2]:
 
 
 func _update_bursts(delta: float) -> void:
-	for i in range(bursts.size() - 1, -1, -1):
-		bursts[i]["life"] = float(bursts[i]["life"]) - delta
-		if float(bursts[i]["life"]) <= 0.0:
-			bursts.remove_at(i)
-	if not rewind_fx.is_empty():
-		rewind_fx["life"] = float(rewind_fx.get("life", 0.0)) - delta
-		if float(rewind_fx["life"]) <= 0.0:
-			rewind_fx = {}
+	fx.update(delta, bursts)
+	rewind_fx = fx.age_one(rewind_fx, delta)
 
 
 # ================================================================ rewind

@@ -7,7 +7,10 @@ extends RefCounted
 ## - 4 LINGUA DO NEXO: linha avisada atravessa a tela; a lingua acerta e puxa
 ##   o jogador para a borda de onde veio.
 ## - 6 CHUVA DA MATRIARCA: gotas com sombra crescendo; o impacto deixa poca acida.
-## - 7 SOBREVOO DA FENIX: a sombra da Fenix cruza uma faixa; a faixa pega fogo.
+## - 7 SOBREVOO DA FENIX: um voo e uma serie de FIRE_MIN_PASSES ou mais passagens
+##   seguidas (a Fenix cruza a tela varias vezes, girando o angulo); cada passagem
+##   e avisada pela sombra e deixa uma faixa de fogo. Passagens pares miram na
+##   Geovana, as impares raspam ao lado, para sempre haver por onde sair.
 ## - 10 HOLOFOTE DA DONA BOLETA: holofote segue o jogador por SPOT_TRACK_BEATS,
 ##   trava por SPOT_LOCK_BEATS e o rojao cai na batida.
 
@@ -34,7 +37,9 @@ const ACID_POOL_DOT := 0.012
 const ACID_MAX_POOLS := 14
 
 const FIRE_WARN := 1.5
-const FIRE_BURN := 3.5
+const FIRE_BURN := 2.8
+const FIRE_MIN_PASSES := 7
+const FIRE_MAX_PASSES := 10
 const FIRE_LENGTH := 2400.0
 const FIRE_DOT := 0.025
 
@@ -77,6 +82,15 @@ static func fire_interval(level: int) -> float:
 	return maxf(3.6, 9.0 - 0.9 * float(level))
 
 
+## Passagens por voo: no minimo 7 (pedido do usuario, 02/12), +1 a cada 2 minutos.
+static func fire_passes(level: int) -> int:
+	return mini(FIRE_MAX_PASSES, FIRE_MIN_PASSES + level / 2)
+
+
+static func fire_pass_gap(level: int) -> float:
+	return maxf(0.55, 0.8 - 0.04 * float(level))
+
+
 static func fire_width(level: int) -> float:
 	return minf(170.0, 80.0 + 14.0 * float(level))
 
@@ -102,7 +116,7 @@ static func update(ctl, game: Node, phase: int, delta: float) -> void:
 				ctl.spawn_acc = float(ctl.spawn_acc) - 1.0
 				_spawn_acid(ctl, game)
 		7:
-			_cadence(ctl, game, delta, fire_interval(level), func() -> void: _spawn_flyover(ctl, game, fire_width(level)))
+			_update_flight(ctl, game, delta, level)
 		10:
 			_update_spot_beats(ctl, game, level)
 	var in_dot := false
@@ -266,13 +280,42 @@ static func _update_acid(ctl, game: Node, h: Dictionary) -> void:
 
 
 # ------------------------------------------------------------ fenix (7)
-static func _spawn_flyover(ctl, game: Node, width: float) -> void:
-	if count_kind(ctl, "fire") >= 2 + int(ctl.level) / 2:
+## Voo: descansa fire_interval, depois faz fire_passes passagens separadas por
+## fire_pass_gap. O angulo gira a cada passagem (ela circula por cima da Geovana).
+static func _update_flight(ctl, game: Node, delta: float, level: int) -> void:
+	if int(ctl.fire_passes_left) > 0:
+		ctl.fire_pass_timer = float(ctl.fire_pass_timer) - delta
+		if float(ctl.fire_pass_timer) <= 0.0:
+			_spawn_flyover(ctl, game, fire_width(level), int(ctl.fire_pass_index))
+			ctl.fire_pass_index = int(ctl.fire_pass_index) + 1
+			ctl.fire_passes_left = int(ctl.fire_passes_left) - 1
+			ctl.fire_pass_timer = fire_pass_gap(level)
+			if int(ctl.fire_passes_left) <= 0:
+				ctl.strike_timer = fire_interval(level)
 		return
-	var dir: Vector2 = Vector2.from_angle(game.rng.randf_range(-PI, PI))
-	var center: Vector2 = Vector2(game.player_pos) + dir.orthogonal() * game.rng.randf_range(-0.4, 0.4) * width
-	ctl.add_hazard({"kind": "fire", "center": center, "dir": dir, "len": FIRE_LENGTH, "width": width, "life": FIRE_WARN + FIRE_BURN, "max": FIRE_WARN + FIRE_BURN})
-	game._play_sfx("Boss-Onda.mp3", 0.1, 0.25, 1.3)
+	_cadence(ctl, game, delta, fire_interval(level), func() -> void: _begin_flight(ctl, game, level))
+
+
+static func _begin_flight(ctl, game: Node, level: int) -> void:
+	ctl.fire_passes_left = fire_passes(level)
+	ctl.fire_pass_index = 0
+	ctl.fire_pass_timer = 0.0
+	ctl.fire_angle = game.rng.randf_range(-PI, PI)
+	ctl.fire_spin = 1.0 if game.rng.randf() < 0.5 else -1.0
+	game._play_sfx("Boss-Onda.mp3", 0.05, 0.35, 1.2)
+
+
+static func _spawn_flyover(ctl, game: Node, width: float, index: int) -> void:
+	var angle: float = float(ctl.fire_angle) + float(ctl.fire_spin) * float(index) * (PI / float(FIRE_MIN_PASSES)) * 2.3
+	var dir: Vector2 = Vector2.from_angle(angle)
+	var side: float = 0.0
+	if index % 2 == 1:
+		side = (1.0 if (index / 2) % 2 == 0 else -1.0) * (width + game.rng.randf_range(40.0, 160.0))
+	else:
+		side = game.rng.randf_range(-0.4, 0.4) * width
+	var center: Vector2 = Vector2(game.player_pos) + dir.orthogonal() * side
+	ctl.add_hazard({"kind": "fire", "center": center, "dir": dir, "len": FIRE_LENGTH, "width": width, "life": FIRE_WARN + FIRE_BURN, "max": FIRE_WARN + FIRE_BURN, "pass": index})
+	game._play_sfx("Boss-Onda.mp3", 0.1, 0.16, 1.45)
 
 
 static func in_strip(h: Dictionary, pos: Vector2, margin: float = 0.0) -> bool:

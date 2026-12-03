@@ -1,6 +1,8 @@
 class_name RTBoss10Controller
 extends RefCounted
 
+const BossBodyPhysics = preload("res://scripts/systems/bosses/boss_body_physics.gd")
+
 ## Chefe do Bailao — DONA BOLETA, "a Rainha do Bailao".
 ## Esta no PALCO desde a entrada na fase, cantando: o palco e solido, absorve
 ## tiros e ela nao leva dano. Invocada pelo microfone (fluxo do altar), DESCE do
@@ -495,7 +497,7 @@ func _update_contact() -> void:
 	if height > 20.0 or contact_cd > 0.0:
 		return
 	for v in bl().viewers():
-		if RTUmbraHitbox.body_hits_circle(Vector2(v["pos"]), game.boss_pos, HIT_RADIUS * 0.7):
+		if RTUmbraHitbox.body_hits_circle(Vector2(v["pos"]), game.boss_pos, HIT_RADIUS * 0.7) or BossBodyPhysics.touching(game, Vector2(v["pos"])):
 			contact_cd = 1.0
 			bl().hurt_peer(int(v["peer_id"]), CONTACT_DAMAGE, "boleta")
 			return

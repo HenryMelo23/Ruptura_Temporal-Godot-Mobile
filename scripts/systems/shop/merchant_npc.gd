@@ -21,8 +21,9 @@ extends RefCounted
 
 const SAVE_PATH := "user://merchant_npc.cfg"
 ## Capsulas da Barganha salvas (sobreviventes ao fim do evento) para estabilizar
-## a fenda. Antes eram 5 pecas largadas por inimigos extraordinarios.
-const CAPSULES_REQUIRED := 10
+## a fenda. Antes eram 5 pecas largadas por inimigos extraordinarios; depois
+## 10 capsulas (02/12: 6, e elas caem perto do jogador).
+const CAPSULES_REQUIRED := 6
 ## A partir desta partida (contando as novas, nao as retomadas) o Bussola
 ## pula a explicacao de como estabilizar a fenda: so lembra no balao.
 const SKIP_MISSION_TALK_FROM_RUN := 5

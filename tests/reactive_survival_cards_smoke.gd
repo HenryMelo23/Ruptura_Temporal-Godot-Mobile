@@ -58,7 +58,6 @@ func _run() -> void:
 		_check(String(card.get("rarity", "")) == game.CARD_RARITY_UNCOMMON, "new card is not uncommon")
 		_check(game._card_max_count(card) >= game.CARD_UNLIMITED_COUNT, "new uncommon card is not unlimited")
 		_check(game._card_texture(card) != null, "new card frame 1 is missing")
-		_check(game._get_texture("card_" + String(card["name"]) + "_2") != null, "new card frame 2 is missing")
 
 	game._apply_card(fragment_card)
 	_check(is_equal_approx(owner.fragment_radius(), 150.0), "fragment initial radius is not 150px")

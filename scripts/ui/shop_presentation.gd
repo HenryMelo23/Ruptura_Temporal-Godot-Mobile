@@ -1061,37 +1061,6 @@ func draw_card_trail(g, from: Vector2, to: Vector2, flight: float, accent: Color
 	g.draw_circle(to, 10.0, Color(accent.lightened(0.4), 0.5))
 
 
-## Chamas na borda de cartas ja queimadas (Cinzas): mais cargas = mais fogo,
-## sem nunca apagar o desenho.
-func draw_card_flames(g, rect: Rect2, card: Dictionary, now: float) -> void:
-	var stacks: int = clampi(int(card.get("cinzas_buff_stacks", 1)), 1, 10)
-	var heat: float = float(stacks) / 10.0
-	var n: int = 4 + stacks * 2
-	for k in range(n):
-		var u: float = (float(k) + 0.5) / float(n)
-		var phase: float = float(k) * 2.3 + float(stacks)
-		var hgt: float = (8.0 + 16.0 * heat) * (0.6 + 0.4 * sin(now * 10.0 + phase))
-		var base := Vector2(rect.position.x + u * rect.size.x, rect.end.y - 2.0)
-		var wob: float = sin(now * 6.0 + phase) * 4.0
-		g.draw_colored_polygon(PackedVector2Array([base + Vector2(-7, 0), base + Vector2(wob, -hgt), base + Vector2(7, 0)]), Color(1.0, 0.32, 0.06, 0.75))
-		g.draw_colored_polygon(PackedVector2Array([base + Vector2(-3, 0), base + Vector2(wob * 0.6, -hgt * 0.6), base + Vector2(3, 0)]), Color(1.0, 0.85, 0.3, 0.9))
-	if stacks >= 4:
-		# Lados pegam fogo a partir da 4a carga.
-		var side_n: int = mini(6, stacks - 2)
-		for s in [rect.position.x + 2.0, rect.end.x - 2.0]:
-			for k in range(side_n):
-				var v: float = 1.0 - (float(k) + 0.5) / float(side_n) * (0.35 + heat * 0.4)
-				var phase2: float = float(k) * 1.9 + s
-				var base2 := Vector2(s, rect.position.y + rect.size.y * v)
-				var hh: float = (6.0 + 8.0 * heat) * (0.6 + 0.4 * sin(now * 9.0 + phase2))
-				var dir: float = -1.0 if s < rect.get_center().x else 1.0
-				g.draw_colored_polygon(PackedVector2Array([base2 + Vector2(0, -5), base2 + Vector2(dir * hh, sin(now * 7.0 + phase2) * 3.0 - 3.0), base2 + Vector2(0, 5)]), Color(1.0, 0.45, 0.1, 0.7))
-	for k in range(3 + stacks):
-		var life: float = fposmod(now * (0.5 + 0.05 * float(k)) + float(k) * 0.31, 1.0)
-		var x: float = rect.position.x + rect.size.x * fposmod(float(k) * 0.29 + 0.07, 1.0) + sin(now * 2.0 + float(k)) * 8.0
-		g.draw_rect(Rect2(Vector2(x, rect.end.y - life * rect.size.y * (0.4 + heat * 0.5)), Vector2(2, 2)), Color(1.0, 0.62, 0.2, (1.0 - life) * 0.9), true)
-
-
 func draw_legacy(g, viewport: Vector2) -> void:
 	var buttons: Dictionary = g.buttons
 	var textures: Dictionary = g.textures
@@ -1479,44 +1448,6 @@ func draw_legacy(g, viewport: Vector2) -> void:
 		g._draw_centered("AGUARDE" if purchase_animating else "FECHAR LOJA", btn_sair_rect.get_center() + Vector2(0, 7), 15, Color(1.0, 1.0, 1.0, 0.75 if purchase_animating else 1.0))
 
 
-
-
-func _draw_burn(g, texture: Texture2D, rect: Rect2, progress: float) -> void:
-	# Frente de fogo irregular sobe; a arte carboniza perto da frente, chamas
-	# lambem a borda e cinzas sobem. Usa a arte real em faixas.
-	var source_size := texture.get_size()
-	var fitted := source_size * minf(rect.size.x / source_size.x, rect.size.y / source_size.y)
-	var origin := rect.get_center() - fitted * 0.5
-	var strips := 28
-	var now: float = float(Time.get_ticks_msec()) * 0.001
-	var width := fitted.x / float(strips)
-	var glow: float = sin(clampf(progress, 0.0, 1.0) * PI)
-	g.draw_rect(Rect2(origin - Vector2(6, 6), fitted + Vector2(12, 12)), Color(1.0, 0.36, 0.06, 0.16 * glow), true)
-	for i in range(strips):
-		var noise := sin(float(i) * 7.13) * 0.08 + sin(float(i) * 2.3 + 1.0) * 0.05
-		var remaining := clampf(1.0 - progress * 1.15 + noise * sin(progress * PI), 0, 1)
-		if remaining <= 0:
-			continue
-		var strip := Rect2(origin + Vector2(i * width, 0), Vector2(width + 0.5, fitted.y * remaining))
-		var src := Rect2(source_size.x * i / strips, 0, source_size.x / strips, source_size.y * remaining)
-		g.draw_texture_rect_region(texture, strip, src)
-		# Carvao subindo na frente de fogo.
-		var char_h: float = minf(strip.size.y, 18.0 + 22.0 * progress)
-		g.draw_rect(Rect2(Vector2(strip.position.x, strip.end.y - char_h), Vector2(strip.size.x, char_h)), Color(0.12, 0.03, 0.0, 0.55), true)
-		var front := Vector2(strip.position.x + width * 0.5, strip.end.y)
-		g.draw_rect(Rect2(Vector2(strip.position.x, strip.end.y - 3), Vector2(strip.size.x, 4)), Color(1.0, 0.7, 0.2), true)
-		var hgt: float = (10.0 + 14.0 * (0.5 + 0.5 * sin(now * 13.0 + float(i) * 1.7))) * (0.4 + glow)
-		var wob: float = sin(now * 9.0 + float(i)) * 3.0
-		g.draw_colored_polygon(PackedVector2Array([front + Vector2(-width * 0.7, 0), front + Vector2(wob, -hgt), front + Vector2(width * 0.7, 0)]), Color(1.0, 0.34, 0.05, 0.85))
-		g.draw_colored_polygon(PackedVector2Array([front + Vector2(-width * 0.35, 0), front + Vector2(wob * 0.6, -hgt * 0.55), front + Vector2(width * 0.35, 0)]), Color(1.0, 0.9, 0.4, 0.95))
-	for k in range(22):
-		var life: float = fposmod(progress * 1.6 + float(k) * 0.137, 1.0)
-		var x: float = origin.x + fitted.x * fposmod(float(k) * 0.271 + 0.05, 1.0) + sin(float(k) * 3.0 + progress * 9.0) * 14.0
-		var y: float = origin.y + fitted.y * (1.0 - progress * 0.9) - life * 70.0
-		var ash := Color(0.3, 0.28, 0.26, (1.0 - life) * 0.9) if k % 3 == 0 else Color(1.0, 0.5 + 0.3 * (1.0 - life), 0.15, (1.0 - life))
-		g.draw_rect(Rect2(Vector2(x, y), Vector2(3, 3)), ash, true)
-
-
 func draw_exit(g, viewport: Vector2) -> void:
 	var progress: float = clampf(1 - g.shop_return_visual_timer / g.SHOP_RETURN_VISUAL_TIME, 0, 1)
 	var areas := layout(viewport)
@@ -1525,9 +1456,7 @@ func draw_exit(g, viewport: Vector2) -> void:
 			var rect: Rect2 = areas.cards[i]
 			var p := smoothstep(i * 0.07, 0.82 + i * 0.07, progress)
 			rect.position.y += p * viewport.y
-			var texture: Texture2D = ItemShowcase.texture(g.shop_cards[i])
-			if texture == null:
-				texture = g._card_texture(g.shop_cards[i])
+			var texture: Texture2D = ItemShowcase.texture(g.shop_cards[i], String(g._card_rarity_key(g.shop_cards[i])))
 			if texture:
 				g._draw_texture_contain(texture, rect, Color(1, 1, 1, 1 - p))
 	text(g, "RETORNO EM %d" % maxi(1, ceili(g.shop_return_timer)), Rect2(viewport.x * 0.5 - 130, 32, 260, 40), 20, PAPER, true)

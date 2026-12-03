@@ -181,6 +181,8 @@ static func machine_color(dna: RTBossDnaController) -> Color:
 
 
 static func draw_machine_world(game: Node2D, camera: Vector2) -> void:
+	# Na oficina (logo depois da fusao) ja deixa os quadros prontos para a fase.
+	RTBossDnaFx.warm(game._merchant_dimension().dna)
 	var dim: RTMerchantDimension = game._merchant_dimension()
 	var t: float = float(game.time_alive)
 	var foot: Vector2 = RTBossDnaMachine.POS - camera
@@ -316,63 +318,9 @@ static func _draw_body(g: Node2D, tex: Texture2D, foot: Vector2, height: float, 
 
 
 # ================================================================ VFX no mundo
+## Quadros das habilidades (com fallback em codigo) ficam em RTBossDnaFx.
 static func draw_world_vfx(game: Node2D, camera: Vector2) -> void:
-	var dna: RTBossDnaController = game._merchant_dimension().dna
-	var t: float = float(game.time_alive)
-	if dna.slow_all_timer > 0.0:
-		var c := _ability_color("mare_cosmica")
-		var a: float = clampf(dna.slow_all_timer, 0.0, 1.0) * 0.12
-		var view: Vector2 = game.get_viewport_rect().size
-		for band in range(6):
-			var y: float = fposmod(t * 40.0 + float(band) * view.y / 6.0, view.y)
-			game.draw_rect(Rect2(0.0, y, view.x, 10.0), Color(c.r, c.g, c.b, a), true)
-	for zone in dna.zones:
-		var c: Color = zone["color"]
-		var at: Vector2 = Vector2(zone["pos"]) - camera
-		var life: float = clampf(float(zone["life"]) / 0.5, 0.0, 1.0)
-		game.draw_circle(at, float(zone["radius"]), Color(c.r, c.g, c.b, 0.12 * life))
-		game.draw_arc(at, float(zone["radius"]), t, t + TAU, 40, Color(c.r, c.g, c.b, 0.5 * life), 2.0)
-	for wave in dna.waves:
-		var c: Color = wave["color"]
-		var fade: float = 1.0 - float(wave["r"]) / maxf(1.0, float(wave["max"]))
-		game.draw_arc(Vector2(wave["pos"]) - camera, float(wave["r"]), 0.0, TAU, 72, Color(c.r, c.g, c.b, 0.75 * fade), 10.0)
-		game.draw_arc(Vector2(wave["pos"]) - camera, maxf(1.0, float(wave["r"]) - 18.0), 0.0, TAU, 72, Color(1.0, 1.0, 1.0, 0.3 * fade), 3.0)
-	for orbit in dna.orbits:
-		var c: Color = orbit["color"]
-		for point in dna.orbit_points(orbit):
-			game.draw_circle(point - camera, 13.0, Color(c.r, c.g, c.b, 0.85))
-			game.draw_circle(point - camera, 6.0, Color(1.0, 1.0, 1.0, 0.8))
-	for burst in dna.bursts:
-		var c: Color = burst["color"]
-		var k: float = 1.0 - float(burst["life"]) / maxf(0.01, float(burst["max"]))
-		var at: Vector2 = Vector2(burst["pos"]) - camera
-		var r: float = float(burst["radius"]) * (0.35 + 0.65 * k)
-		game.draw_arc(at, r, 0.0, TAU, 56, Color(c.r, c.g, c.b, 0.8 * (1.0 - k)), 5.0)
-		if String(burst["kind"]) in ["freeze", "nova", "drain", "pull"]:
-			game.draw_circle(at, r, Color(c.r, c.g, c.b, 0.14 * (1.0 - k)))
-		elif String(burst["kind"]) == "dna":
-			var flask: Texture2D = vial(int(burst.get("phase", 0)))
-			if flask != null:
-				var side: float = 84.0 * (0.6 + 0.4 * ease(minf(1.0, k * 3.0), 0.4))
-				var rise: Vector2 = at + Vector2(0.0, -70.0 - 90.0 * k)
-				draw_fit(game, flask, Rect2(rise - Vector2(side, side) * 0.5, Vector2(side, side)), Color(1.0, 1.0, 1.0, 1.0 - k * k))
-	if dna.shield > 0.0:
-		var me: Vector2 = Vector2(game.player_pos) - camera + Vector2(0.0, -40.0)
-		game.draw_arc(me, 52.0, 0.0, TAU, 40, Color(0.7, 0.95, 1.0, 0.7), 3.0)
-	if dna.guard_timer > 0.0:
-		var me2: Vector2 = Vector2(game.player_pos) - camera + Vector2(0.0, -40.0)
-		game.draw_arc(me2, 46.0, -PI * 0.9, -PI * 0.1, 18, Color(1.0, 0.88, 0.36, 0.85), 6.0)
-	if not dna.rewind_fx.is_empty():
-		var c2: Color = dna.rewind_fx["color"]
-		var k2: float = float(dna.rewind_fx["life"]) / maxf(0.01, float(dna.rewind_fx["max"]))
-		var from: Vector2 = Vector2(dna.rewind_fx["from"]) - camera
-		var to: Vector2 = Vector2(dna.rewind_fx["to"]) - camera
-		game.draw_line(from, to, Color(c2.r, c2.g, c2.b, 0.6 * k2), 4.0)
-		for ring in range(3):
-			game.draw_arc(to, 40.0 + float(ring) * 26.0 + (1.0 - k2) * 60.0, -t * 3.0, -t * 3.0 + PI * 1.4, 24, Color(c2.r, c2.g, c2.b, 0.8 * k2), 3.0)
-		# Ponteiros do relogio girando para tras.
-		game.draw_line(to, to + Vector2.from_angle(-t * 9.0) * 36.0, Color(1.0, 1.0, 1.0, k2), 3.0)
-		game.draw_line(to, to + Vector2.from_angle(-t * 2.0) * 24.0, Color(1.0, 1.0, 1.0, k2), 4.0)
+	RTBossDnaFx.draw_world(game, camera)
 
 
 static func _ability_color(id: String) -> Color:

@@ -219,7 +219,7 @@ func _run_host_interaction_step() -> void:
 			_write_result("host", "phase10=true authority=true enemy=true beat=true boss_visual=true")
 	else:
 		_check(game.current_phase == 8, "host did not enter phase 8")
-		_check(game._story().active_id == "" and not game._dialogue().busy(), "host opened multiplayer narrative")
+		_check(not game._dialogue().busy(), "host opened multiplayer narrative")
 		# Keep the authority alive until the replica proves it received the state.
 		if _result_exists("client") and not _result_exists("host"):
 			_write_result("host", "phase8=true authority=true enemy=true bullets=true boss_visual=true narrative=false")
@@ -274,7 +274,7 @@ func _run_client_interaction_step() -> void:
 			return
 		if game.boss8_controller.mode != "gnomon" or not game.boss8_controller.shadow_on:
 			return
-		_check(game._story().active_id == "" and not game._dialogue().busy(), "client opened multiplayer narrative")
+		_check(not game._dialogue().busy(), "client opened multiplayer narrative")
 		_write_result("client", "phase8=true replica=true enemy=true bullets=true boss_visual=true narrative=false")
 
 
@@ -304,7 +304,7 @@ func _run_phase10_client_step() -> void:
 		return
 	if game.boss10_controller.mode != "holofote" or game.boss10_controller.stage != 2:
 		return
-	_check(game._story().active_id == "" and not game._dialogue().busy(), "client opened multiplayer narrative in phase 10")
+	_check(not game._dialogue().busy(), "client opened multiplayer narrative in phase 10")
 	_write_result("client", "phase10=true replica=true enemy=true beat=true boss_visual=true narrative=false")
 
 
@@ -392,7 +392,7 @@ func _run_phase9_client_step() -> void:
 			return
 		if not bool(cr.lamps[2].get("on", false)) or game.boss9_controller.mode != "olhar":
 			return
-		_check(game._story().active_id == "" and not game._dialogue().busy(), "phase 9 opened multiplayer narrative")
+		_check(not game._dialogue().busy(), "phase 9 opened multiplayer narrative")
 		game.player_hp = game.player_hp_max / 2
 		_write_result("client_phase9_seen", "world=true boss=true narrative=false")
 		return

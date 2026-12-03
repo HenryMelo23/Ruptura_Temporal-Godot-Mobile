@@ -18,6 +18,8 @@ var saved: Dictionary = {}
 
 
 func _initialize() -> void:
+	# user:// vai para a sandbox de testes; a pasta real de saves nao e escrita.
+	preload("res://scripts/systems/save/user_data_sandbox.gd").activate_if_requested()
 	OS.low_processor_usage_mode = false
 	Engine.max_fps = 0
 	DisplayServer.window_set_vsync_mode(DisplayServer.VSYNC_DISABLED)
@@ -113,10 +115,20 @@ func _run() -> void:
 	game.mode = "menu"
 	_restore_saves()
 	game._cleanup_runtime_resources()
+	game.music_player.stop()
+	game.music_player.stream = null
+	game.rain_audio_player.stop()
+	game.rain_audio_player.stream = null
+	for player in game.sfx_players:
+		player.stop()
+		player.stream = null
+	game.audio_streams.clear()
+	game.textures.clear()
 	root.remove_child(game)
 	game.free()
 	game = null
-	await process_frame
+	for _frame in range(4):
+		await process_frame
 	print("INTERFERENCE_GIF_CAPTURE_DONE")
 	quit(0)
 
@@ -195,7 +207,8 @@ func _capture_p6() -> void:
 
 
 func _capture_p7() -> void:
-	await _strike_scene("p7", 7, 3, 7.0)
+	# Um voo inteiro: no minimo 7 passagens seguidas (nivel 0).
+	await _strike_scene("p7", 7, 0, 11.0)
 
 
 func _capture_p10() -> void:

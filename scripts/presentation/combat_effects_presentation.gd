@@ -3,6 +3,8 @@ extends RefCounted
 const Gravity = preload("res://scripts/presentation/gravitante_vfx_presentation.gd")
 const Lightning = preload("res://scripts/presentation/lightning_presentation.gd")
 const Miasma = preload("res://scripts/presentation/boss3_miasma_presentation.gd")
+const CloneBurstFx = preload("res://scripts/presentation/boss3_clone_burst_presentation.gd")
+const VigilFx = preload("res://scripts/presentation/umbra_candle_vigil_presentation.gd")
 const BargainCapsule = preload("res://scripts/presentation/bargain_capsule_presentation.gd")
 const BossReward = preload("res://scripts/presentation/boss_reward_presentation.gd")
 const PrismaticaEvolution = preload("res://scripts/presentation/prismatica_evolution_presentation.gd")
@@ -316,6 +318,7 @@ static func _draw_game(game: Node2D, viewport: Vector2) -> void :
 		game._draw_arauto_card_drops(camera)
 		game._draw_arauto_evolution_fragment(camera)
 	RTMerchantDimensionPresentation.draw_mission_world(game, camera)
+	RTBossDnaFx.draw_ground(game, camera)
 	game._draw_aura_world(camera)
 	game._draw_remote_aura_world(camera)
 	game._draw_devorador_world(camera)
@@ -338,13 +341,11 @@ static func _draw_game(game: Node2D, viewport: Vector2) -> void :
 	RTFrameProfiler.mark("d_projectiles")
 	if phase_world:
 		game._draw_boss3_miasma_clones(camera)
-	if game.current_phase != 6 and phase_world:
-		game._draw_boss_world(camera)
-		game._draw_crepuscular_boss_cracks(camera)
 	if phase_world:
 		RTUmbraTransmuteVfx.draw_front(game, camera)
 	if game.current_phase == 5 and phase_world:
 		RTUmbraNecrosePresentation.draw_front(game, camera)
+		VigilFx.draw_front(game, camera)
 	if game.mode == RTUmbraIntro.MODE:
 		RTUmbraIntroPresentation.draw_world(game, camera)
 	if not game._merchant_dimension().active and game.current_phase == RTSertaoController.PHASE:
@@ -371,10 +372,11 @@ static func _draw_game(game: Node2D, viewport: Vector2) -> void :
 			_draw_frost_stacks(game, camera)
 	RTLaceranteExecutionVfx.draw_world(game, camera)
 	BossReward.draw(game, camera)
-	if game.current_phase == 6 and phase_world:
+	game._draw_phantom_player(camera)
+	# Boss pesado: sempre por cima dos jogadores (local e remotos).
+	if phase_world:
 		game._draw_boss_world(camera)
 		game._draw_crepuscular_boss_cracks(camera)
-	game._draw_phantom_player(camera)
 	RTPropheticRewindPresentation.draw_world(game, camera)
 	Devorador.draw_foreground(game, camera)
 	Gravity.orbitals(game, camera, false)
@@ -390,6 +392,8 @@ static func _draw_game(game: Node2D, viewport: Vector2) -> void :
 		game._draw_ground_target_preview(viewport, camera)
 	if not game._boss3_miasma_qte_active() and phase_world:
 		game._draw_boss3_miasma_overlay(viewport, camera)
+	if phase_world and game.current_phase == 3:
+		CloneBurstFx.draw(game, camera)
 	if game._is_umbra_miasma_active() and phase_world:
 		game._draw_umbra_miasma_overlay(viewport, camera)
 	if phase_world:
@@ -410,6 +414,7 @@ static func _draw_game(game: Node2D, viewport: Vector2) -> void :
 		RTUmbraTransmuteVfx.draw_screen(game, viewport)
 	if game.current_phase == 5 and phase_world:
 		RTUmbraNecrosePresentation.draw_screen(game, viewport)
+		VigilFx.draw_screen(game, viewport)
 	RTPropheticRewindPresentation.draw_screen(game, viewport)
 	RTMerchantDimensionPresentation.draw_overlay(game, viewport)
 	if game.preview_capture_mode:
@@ -2419,9 +2424,10 @@ static func _draw_network_teleport_replica(game: Node2D, visual: Dictionary, cam
 
 static func _draw_secondary_eletrica(game: Node2D, secondary: Dictionary, camera: Vector2) -> void :
 	var active_time = float(secondary.get("active_time", 0.0))
-	var ring_radius = game._secondary_eletrica_radius(active_time)
+	var ring_radius = preload("res://scripts/systems/abilities/eletrica_storm_field.gd").ring_radius(game, active_time, secondary)
 	var center_world = Vector2(secondary.get("center", game.player_pos))
 	var center = center_world - camera
+	preload("res://scripts/presentation/eletrica_storm_presentation.gd").draw(game, secondary, camera)
 
 
 	var shock_age: float = game.time_alive - float(secondary.get("last_shock_time", -999.0))

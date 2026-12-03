@@ -31,8 +31,9 @@ func _check_initial_phase_bias() -> void:
 	game.initial_phase_current_run = 6
 	game.initial_phase_current_recorded = false
 	game._record_initial_phase_attempt_before_new_run()
-	_check(int(game.initial_phase_bias_target) == 6, "quick exit should bias the same initial phase")
-	_check(is_equal_approx(float(game.initial_phase_bias_strength), float(game.INITIAL_PHASE_QUICK_EXIT_BIAS)), "quick exit bias strength mismatch")
+	# 02/12: sair cedo nao repete mais o mesmo mapa; a proxima fica na sorte.
+	_check(int(game.initial_phase_bias_target) == 0, "quick exit still biases the next initial phase")
+	_check(is_zero_approx(float(game.initial_phase_bias_strength)), "quick exit left a bias strength")
 	game._set_initial_phase_bias(0, 0.0, false)
 	game.initial_phase_current_recorded = true
 

@@ -100,6 +100,8 @@ static func _draw_enemies_body(game: Node2D, camera: Vector2) -> void :
 	var phase2_split: bool = phase == 2 and not common_left_frames.is_empty() and not common_right_frames.is_empty()
 	var common_fast: bool = phase != 3 and phase != 4 and phase != 6 and not common_frames.is_empty()
 	var phase7_kinds := {game.ENEMY_CINERIDO: true, game.ENEMY_PANGOLIRO: true, game.ENEMY_CORVOL: true}
+	# Arte nova da fase 6 ja vem pintada: sem o tom de ENEMY_TINTS.
+	var untinted: Dictionary = Phase6CreatureAnimation.untinted_kinds(game) if phase == 6 else {}
 	var target_uid: int = -1
 	if game.attack_lock_selecting:
 		if game.attack_lock_candidate_kind == "enemy":
@@ -147,7 +149,7 @@ static func _draw_enemies_body(game: Node2D, camera: Vector2) -> void :
 		var size: Vector2 = sizes[kind]
 		var uid: int = int(enemy.get("uid", -1))
 		var alpha: float = float(enemy.get("alpha", 1.0))
-		var modulate_color: Color = ENEMY_TINTS.get(kind, Color.WHITE) if not (kind == game.ENEMY_COUT_ATTACK_SPEED and game._texture_frame("rebobinador", 0) != null) else Color.WHITE
+		var modulate_color: Color = ENEMY_TINTS.get(kind, Color.WHITE) if not (untinted.has(kind) or (kind == game.ENEMY_COUT_ATTACK_SPEED and game._texture_frame("rebobinador", 0) != null)) else Color.WHITE
 		modulate_color.a *= alpha
 		var rolling := false
 		if kind == kind_kamikaze:
@@ -218,8 +220,9 @@ static func _draw_enemies_body(game: Node2D, camera: Vector2) -> void :
 		if String(special.get("type", "")) == kind_amber_node:
 			game.AmberSuturerPresentation.draw_node(game, special, camera)
 		else:
-			Phase6CreatureAnimation.draw_eel_dive(game, special, camera)
+			# Rastro embaixo, mergulho por cima (senao o rastro esconde o mergulho).
 			game._draw_miasma_eel_relocation_path(special, camera)
+			Phase6CreatureAnimation.draw_eel_dive(game, special, camera)
 	for record_value in records:
 		var r: Array = record_value
 		var enemy: Dictionary = r[R_ENEMY]

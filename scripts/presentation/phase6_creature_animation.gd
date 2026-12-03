@@ -71,8 +71,10 @@ static func attack_index(count: int, windup_left: float, windup_time: float, rel
 
 
 static func _loop_index(game: Node, enemy: Dictionary, fps: float, count: int) -> int:
-	# Fase por inimigo para as batidas nao ficarem em unissono.
-	var t: float = float(game.time_alive) + float(enemy.get("phase", 0.0)) * 0.37
+	# Deslocamento fixo por inimigo (uid) para as batidas nao ficarem em
+	# unissono. Nao usar enemy["phase"]: ele cresce a cada quadro e aceleraria
+	# o loop (2x a 7x o fps pedido).
+	var t: float = float(game.time_alive) + float(posmod(int(enemy.get("uid", 0)) * 37, 100)) * 0.01
 	return int(floor(t * fps)) % count
 
 
@@ -90,6 +92,18 @@ static func pustule_texture(game: Node, enemy: Dictionary) -> Texture2D:
 
 static func pustule_has_new_art(game: Node) -> bool:
 	return has_frames(game, PUSTULE_WALK)
+
+
+## Tipos cuja arte nova ja vem pintada pelo Codex: o desenho dos inimigos nao
+## aplica o tom antigo (laranja na pustula, menta na enguia). Sem a arte nova,
+## o sprite antigo continua com o tom de sempre.
+static func untinted_kinds(game: Node) -> Dictionary:
+	var kinds: Dictionary = {}
+	if has_frames(game, PUSTULE_WALK):
+		kinds[game.ENEMY_FOSSIL_PUSTULE] = true
+	if has_frames(game, EEL_IDLE):
+		kinds[game.ENEMY_MIASMA_EEL] = true
+	return kinds
 
 
 static func eel_texture(game: Node, enemy: Dictionary) -> Texture2D:

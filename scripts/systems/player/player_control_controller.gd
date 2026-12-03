@@ -232,7 +232,7 @@ func claim_action_touch(index: int) -> void:
 
 
 func touch_index_has_action(index: int) -> bool:
-	return index == core.attack_drag_touch_index or index == core.skill_touch_index or index == core.secondary_touch_index or index == core.dash_touch_index or index == core.dance_wheel_touch_index
+	return index == core.attack_drag_touch_index or index == core.skill_touch_index or index == core.secondary_touch_index or index == core.dash_touch_index
 
 
 func try_start_move_touch(index: int, pos: Vector2, viewport: Vector2) -> bool:
@@ -284,8 +284,7 @@ func handle_touch_press(index: int, pos: Vector2, viewport: Vector2) -> void:
 	if core.buttons["dash"].has_point(pos):
 		claim_action_touch(index); core.dash_touch_index = index; core.teleport_dragging = true; core.teleport_drag_origin = pos; core.teleport_drag_screen = pos; return
 	if core.buttons["pause"].has_point(pos): core._start_pause_countdown(); return
-	if not try_start_move_touch(index, pos, viewport):
-		core.dance_wheel_touch_index = index; core.dance_wheel_start_pos = pos; core.dance_wheel_hold_timer = 0.0; core.dance_wheel_active = false
+	try_start_move_touch(index, pos, viewport)
 
 
 func handle_touch_drag(index: int, pos: Vector2, viewport: Vector2) -> void:
@@ -301,17 +300,11 @@ func handle_touch_drag(index: int, pos: Vector2, viewport: Vector2) -> void:
 	elif index == core.secondary_touch_index: core.secondary_touch_pos = pos
 	elif index == core.dash_touch_index: core.teleport_drag_screen = pos
 	elif index == core.move_touch_index: core.touch_move = ((pos - core.joystick_origin) / (76.0 * core._joy_scale())).limit_length(1.0)
-	elif index == core.dance_wheel_touch_index and (pos.distance_to(core.dance_wheel_start_pos) > 18.0 or core.dance_wheel_hold_timer > 0.2): core.dance_wheel_active = true
 
 
 func handle_touch_release(index: int, pos: Vector2, viewport: Vector2) -> void:
 	var combat_active: bool = core._combat_controls_active()
 	if index == core.move_touch_index: stop_move_touch()
-	if index == core.dance_wheel_touch_index:
-		if core.dance_wheel_active:
-			core.dance_wheel_active = false; core.player_dancing = true; core.player_dance_timer = 0.0
-			core._add_text("DANCA PRISMATICA!", core.player_pos + Vector2(0, -60), Color(0.95, 0.45, 1.0), 1.25, 22)
-		core.dance_wheel_touch_index = -1
 	if index == core.attack_touch_index: core.attack_touch_index = -1
 	if index == core.attack_drag_touch_index:
 		if core.attack_lock_selecting and combat_active: core._update_attack_lock_candidate(pos, viewport); core._commit_attack_lock()
@@ -464,7 +457,6 @@ func execute_desktop_action(action: String) -> void:
 		"lacerante_empower":
 			if core.active_character_key == core.CHARACTER_HENRY and core.mutation_key == "colosso": core.henry_colossus_ability_controller.activate_reinforcement()
 			else: core._try_arm_lacerante_empower()
-		"dance": core._toggle_player_dance()
 		"interact": core._try_interact_revival_altar()
 		"pause": core._start_pause_countdown()
 		"boss": core._start_boss_call()

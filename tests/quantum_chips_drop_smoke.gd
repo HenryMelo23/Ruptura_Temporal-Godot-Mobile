@@ -30,6 +30,11 @@ func _start(selected: Array, drop_mode: bool = false, random_mode: bool = false)
 	game._set_run_mode_local(game.RUN_MODE_DROP if drop_mode else game.RUN_MODE_SHOP)
 	game.forced_initial_phase = 1
 	game._start_game()
+	# O Corruptor Mercantil e a unica chave do modo Drop no inicio da run.
+	_check(game._is_drop_game_mode() == selected.has(RTQuantumChipController.CORRUPTOR), "run mode did not follow the Corruptor chip")
+	if drop_mode:
+		# Os testes da mecanica do Drop sem o chip forcam o modo depois do inicio.
+		game._set_run_mode_local(game.RUN_MODE_DROP)
 	if game._tutorial_active():
 		game._finish_tutorial(false)
 	game.set_process(false)

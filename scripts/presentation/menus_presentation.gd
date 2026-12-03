@@ -169,23 +169,6 @@ static func _draw_tutorial_context_button_hint(game: Node2D, t: float) -> void:
 	game._draw_centered(label, arrow_from + Vector2(0.0, -14.0), 16, Color(1.0, 0.88, 0.3, 0.96))
 
 
-static func _draw_dance_wheel(game: Node2D, viewport: Vector2) -> void:
-	if not game.dance_wheel_active:
-		return
-	var center: Vector2 = game.dance_wheel_start_pos
-	var radius: float = 85.0
-	game.draw_circle(center, radius, Color(0.08, 0.04, 0.12, 0.72))
-	game.draw_arc(center, radius, 0.0, TAU, 48, Color(0.9, 0.35, 1.0, 0.85), 3.0)
-	game.draw_arc(center, radius * 0.4, 0.0, TAU, 32, Color(0.7, 0.4, 0.9, 0.5), 1.5)
-	var emotes: Array = ["DANCA 💃", "FOGO 🔥", "VITORIA 🏆", "ESPECIAL ✨"]
-	for i in range(emotes.size()):
-		var angle: float = float(i) * (TAU / float(emotes.size())) - (PI * 0.5)
-		var item_pos: Vector2 = center + Vector2.from_angle(angle) * (radius * 0.65)
-		game.draw_circle(item_pos, 16.0, Color(0.3, 0.1, 0.4, 0.8))
-		game.draw_arc(item_pos, 16.0, 0.0, TAU, 24, Color(0.95, 0.5, 1.0, 0.9), 1.5)
-		game._draw_centered(emotes[i], item_pos, 11, Color.WHITE)
-
-
 static func _draw_custom_mouse_cursor(game: Node2D, _viewport: Vector2) -> void :
 	var pos = game.get_viewport().get_mouse_position()
 	var red_accent = Color(1.0, 0.12, 0.18, 1.0)
@@ -3127,8 +3110,12 @@ static func _draw_lobby_online_host(game: Node2D, viewport: Vector2) -> void :
 	game.buttons["lobby_mode"] = Rect2(panel.end.x - 268.0, panel.position.y + 62.0, 234.0, 38.0)
 	game.buttons["lobby_chips"] = Rect2(panel.position.x + 34.0, panel.position.y + 62.0, 226.0, 38.0)
 	game._draw_big_button(game.buttons["lobby_chips"], "CHIPS DA EQUIPE (%d)" % game._quantum_chips().selected_count(), Color(0.19, 0.09, 0.3, 0.78), Color(0.78, 0.6, 1.0))
-	var mode_accent := Color(1.0, 0.68, 0.18) if game.selected_run_mode == game.RUN_MODE_DROP else Color(0.18, 0.86, 0.78)
-	game._draw_big_button(game.buttons["lobby_mode"], "MODO: " + game.selected_run_mode.to_upper(), Color(mode_accent.r, mode_accent.g, mode_accent.b, 0.12), mode_accent)
+	# So informa: o modo Drop vem do chip Corruptor Mercantil da equipe.
+	var lobby_drop: bool = game._quantum_chips().selected_run_mode() == game.RUN_MODE_DROP
+	var mode_accent := Color(1.0, 0.68, 0.18) if lobby_drop else Color(0.18, 0.86, 0.78)
+	game.draw_rect(game.buttons["lobby_mode"], Color(mode_accent.r, mode_accent.g, mode_accent.b, 0.08), true)
+	game.draw_rect(game.buttons["lobby_mode"], Color(mode_accent.r, mode_accent.g, mode_accent.b, 0.5), false, 1.2)
+	game._draw_centered("MODO DROP (CORRUPTOR)" if lobby_drop else "MODO LOJA", game.buttons["lobby_mode"].get_center() + Vector2(0.0, 5.0), 13, mode_accent)
 
 	var roster_rect = Rect2(panel.position.x + 34.0, panel.position.y + 112.0, panel.size.x - 68.0, panel.size.y - 226.0)
 	game._draw_online_lobby_roster(roster_rect, accent)
@@ -3143,13 +3130,11 @@ static func _draw_lobby_online_host(game: Node2D, viewport: Vector2) -> void :
 	game.buttons["lobby_cancel"] = Rect2(panel.end.x - panel.size.x * 0.32 - 34.0, panel.end.y - 66.0, panel.size.x * 0.32, 46.0)
 
 	var can_start = game.online_lobby_connected_count >= game.ONLINE_MIN_PLAYERS and client_ready
-	var start_color = Color(1.0, 1.0, 1.0) if (game.is_gamepad_active and game.lobby_host_selected == 0 and not game.run_mode_popup_open) else (Color(0.0, 1.0, 0.82) if can_start else Color(0.5, 0.5, 0.5))
+	var start_color = Color(1.0, 1.0, 1.0) if (game.is_gamepad_active and game.lobby_host_selected == 0) else (Color(0.0, 1.0, 0.82) if can_start else Color(0.5, 0.5, 0.5))
 	game._draw_big_button(game.buttons["lobby_start"], "ESCOLHER HABILIDADES", Color(0.1, 0.1, 0.1, 0.9), start_color)
-	game._draw_big_button(game.buttons["lobby_cancel"], "CANCELAR", Color(0.1, 0.05, 0.05, 0.9), Color(1.0, 1.0, 1.0) if (game.is_gamepad_active and game.lobby_host_selected == 2 and not game.run_mode_popup_open) else Color(1.0, 0.2, 0.2))
-	if game.is_gamepad_active and game.lobby_host_selected == 1 and not game.run_mode_popup_open:
-		game.draw_rect(game.buttons["lobby_mode"].grow(3.0), Color.WHITE, false, 2.0)
-	if game.run_mode_popup_open:
-		_draw_run_mode_popup(game, viewport)
+	game._draw_big_button(game.buttons["lobby_cancel"], "CANCELAR", Color(0.1, 0.05, 0.05, 0.9), Color(1.0, 1.0, 1.0) if (game.is_gamepad_active and game.lobby_host_selected == 2) else Color(1.0, 0.2, 0.2))
+	if game.is_gamepad_active and game.lobby_host_selected == 1:
+		game.draw_rect(game.buttons["lobby_chips"].grow(3.0), Color.WHITE, false, 2.0)
 	RTQuantumChipUI.draw(game, viewport)
 
 
@@ -3194,25 +3179,3 @@ static func _draw_lobby_online_client(game: Node2D, viewport: Vector2) -> void :
 	game._draw_big_button(game.buttons["lobby_ready"], ready_text, ready_bg, ready_border if not game.online_local_spectator else Color(0.45, 0.62, 0.7))
 	game._draw_big_button(game.buttons["lobby_spectator"], spectator_text, Color(0.04, 0.12, 0.18, 0.9), Color.WHITE if (game.is_gamepad_active and game.lobby_client_selected == 1) else Color(0.35, 0.85, 1.0))
 	game._draw_big_button(game.buttons["lobby_cancel"], "SAIR", Color(0.1, 0.05, 0.05, 0.9), Color.WHITE if (game.is_gamepad_active and game.lobby_client_selected == 2) else Color(1.0, 0.2, 0.2))
-
-
-static func _draw_run_mode_popup(game: Node2D, viewport: Vector2) -> void:
-	game.draw_rect(Rect2(Vector2.ZERO, viewport), Color(0.0, 0.0, 0.0, 0.62), true)
-	var popup := Rect2(viewport * 0.5 - Vector2(230.0, 112.0), Vector2(460.0, 224.0))
-	game.draw_rect(popup, Color(0.012, 0.025, 0.035, 0.98), true)
-	game.draw_rect(popup, Color(0.62, 0.82, 0.9, 0.76), false, 2.0)
-	game._draw_centered("MODO DA JORNADA", popup.position + Vector2(230.0, 38.0), 21, Color.WHITE)
-	game._draw_centered("Somente o host pode alterar", popup.position + Vector2(230.0, 64.0), 12, Color(0.68, 0.8, 0.86))
-	game.buttons["lobby_mode_shop"] = Rect2(popup.position + Vector2(28.0, 88.0), Vector2(194.0, 92.0))
-	game.buttons["lobby_mode_drop"] = Rect2(popup.position + Vector2(238.0, 88.0), Vector2(194.0, 92.0))
-	_draw_run_mode_choice(game, game.buttons["lobby_mode_shop"], "LOJA", "Itens comprados\nnas pausas", game.run_mode_popup_selection == 0, Color(0.18, 0.86, 0.78))
-	_draw_run_mode_choice(game, game.buttons["lobby_mode_drop"], "DROP", "Inimigos podem\ndropar itens", game.run_mode_popup_selection == 1, Color(1.0, 0.68, 0.18))
-
-
-static func _draw_run_mode_choice(game: Node2D, rect: Rect2, title: String, subtitle: String, selected: bool, accent: Color) -> void:
-	game.draw_rect(rect, Color(accent.r, accent.g, accent.b, 0.2 if selected else 0.06), true)
-	game.draw_rect(rect, Color(accent.r, accent.g, accent.b, 1.0 if selected else 0.4), false, 3.0 if selected else 1.0)
-	game._draw_centered(title, rect.position + Vector2(rect.size.x * 0.5, 28.0), 19, Color.WHITE)
-	var lines := subtitle.split("\n")
-	for index in range(lines.size()):
-		game._draw_centered(String(lines[index]), rect.position + Vector2(rect.size.x * 0.5, 57.0 + index * 17.0), 11, Color(accent.r, accent.g, accent.b, 0.92))

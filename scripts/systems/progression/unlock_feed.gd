@@ -25,10 +25,9 @@ var save_path := SAVE_PATH
 var _loaded := false
 
 
-## Icone do aviso: a arte do item (vitrine) quando existe, senao a carta.
+## Icone do aviso: a arte do item (vitrine) ou o marcador neutro da raridade.
 static func item_icon(core: Node, card: Dictionary) -> Texture2D:
-	var art: Texture2D = ItemShowcase.texture(card)
-	return art if art != null else core._card_texture(card)
+	return ItemShowcase.texture(card, String(core._card_rarity_key(card)))
 
 
 ## Aviso em jogo (27/11): so o som e o icone pequeno; o desbloqueio tambem

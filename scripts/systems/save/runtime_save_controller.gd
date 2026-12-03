@@ -775,7 +775,8 @@ func _resume_interrupted_run() -> bool:
 		return false
 	var fields: Dictionary = snapshot.get("fields", {})
 	ManifestationRosterSaveMigration.normalize_snapshot_fields(fields, core.CHARACTER_GEOVANA, core.CHARACTER_HENRY, core.HENRY_SELECTION_INDEX)
-	core._set_run_mode_local(String(fields.get("selected_run_mode", core.RUN_MODE_SHOP)))
+	# O modo nao vem mais do save: Drop so com o chip Corruptor Mercantil.
+	core._quantum_chips().sync_core_run_mode()
 	core.active_character_key = String(fields.get("active_character_key", core.CHARACTER_GEOVANA))
 	core.selected_manifestation = core.HENRY_SELECTION_INDEX if core.active_character_key == core.CHARACTER_HENRY else clampi(int(fields.get("selected_manifestation", core.selected_manifestation)), 0, core.MANIFESTATIONS.size() - 1)
 	core.selected_aura = core.HENRY_SELECTION_INDEX if core.active_character_key == core.CHARACTER_HENRY else clampi(int(fields.get("selected_aura", core.selected_aura)), 0, core.AURAS.size() - 1)
@@ -793,6 +794,8 @@ func _resume_interrupted_run() -> bool:
 func _post_resume_interrupted_run() -> void :
 	core._player_run_level_controller().normalize()
 	core._sanitize_legacy_cinzas_rarity_state()
+	# Save antigo com "selected_run_mode=drop" volta para Loja sem o Corruptor ativo.
+	core._quantum_chips().sync_core_run_mode(true)
 	core.mode = _interrupted_run_saved_mode() if _interrupted_run_saved_mode() != "" else "game"
 	if core.mode in ["settings", "settings_gamepad", "settings_keys", "settings_gameplay", "settings_audio", "settings_graphics", "settings_data", "pause_deck"]:
 		core.mode = "paused"

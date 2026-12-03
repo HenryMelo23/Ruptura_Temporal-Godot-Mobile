@@ -61,8 +61,6 @@ func _run() -> void:
 		assert(game.cards_bought.has(card_id))
 		assert(game._get_texture("card_" + String(card["name"])) != null)
 		assert(game.textures.has("card_" + String(card["name"])))
-		assert(game._get_texture("card_" + String(card["name"]) + "_2") != null)
-		assert(game.textures.has("card_" + String(card["name"]) + "_2"))
 
 	var speed := _find_card("Speed Boost")
 	game.card_cost = 500

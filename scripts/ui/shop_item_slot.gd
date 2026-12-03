@@ -9,12 +9,10 @@ const MUTED := Color(0.57, 0.69, 0.72)
 
 static func draw(view, g, card: Dictionary, rect: Rect2, i: int, selected: bool, alpha: float, reveal: float, purchase: bool, t: float, now: float, small: bool) -> void:
 	var accent: Color = g._card_rarity_color(card)
-	var item: Texture2D = ItemShowcase.texture(card)
+	var item: Texture2D = ItemShowcase.texture(card, String(g._card_rarity_key(card)))
 	var burning: bool = view.action == "burn" and view.slot == i
 	var lock_anim: bool = (view.action == "lock" or view.action == "unlock") and view.slot == i
-	if item == null:
-		_draw_card_slot_legacy(view, g, card, rect, selected, alpha, reveal, burning, purchase, t, now)
-	elif purchase:
+	if purchase:
 		g._draw_texture_contain(item, rect, Color.WHITE)
 	else:
 		ItemShowcase.draw_slot_back(g, rect, accent, selected, maxf(alpha, 0.35), view.workshop, now)
@@ -83,21 +81,3 @@ static func _draw_item_caption(view, g, card: Dictionary, caption: Rect2, accent
 		total += clampf(g.font.get_string_size(String(chip), HORIZONTAL_ALIGNMENT_LEFT, -1, size).x + 22.0, 58.0, caption.size.x - 12) + 8.0
 	var x: float = caption.get_center().x - maxf(0.0, total - 8.0) * 0.5
 	view.draw_card_stat_chips(g, chips, Vector2(maxf(caption.position.x + 4.0, x), y + 2.0), caption.size.x - 8, accent, size)
-
-
-## Vaga sem arte de item: moldura e arte antigas da carta.
-static func _draw_card_slot_legacy(view, g, card: Dictionary, rect: Rect2, selected: bool, alpha: float, reveal: float, burning: bool, purchase: bool, t: float, now: float) -> void:
-	var accent: Color = g._card_rarity_color(card)
-	view.frame(g, rect, Color(accent if selected else MUTED.darkened(0.3), alpha), selected)
-	var icon: Texture2D = g._card_texture(card)
-	var art := rect.grow(-9)
-	if icon == null:
-		return
-	if burning:
-		view._draw_burn(g, icon, art, t)
-	elif reveal < 0.999:
-		view.draw_art_reveal(g, icon, art, reveal, accent)
-	elif not g._draw_cinzas_shader_card(card, art, icon, 1.0, true):
-		g._draw_texture_contain(icon, art, Color.WHITE)
-	elif not purchase:
-		view.draw_card_flames(g, rect, card, now)

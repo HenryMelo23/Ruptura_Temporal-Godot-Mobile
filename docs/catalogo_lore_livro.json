@@ -13,8 +13,7 @@
      "ruptura",
      "d37",
      "manifestacoes"
-    ],
-    "img": "res://assets/story/intro_05.jpg"
+    ]
    },
    "henrique": {
     "s": "Cientista da informação. O homem que pensava demais.",
@@ -27,8 +26,7 @@
      "d37",
      "racional",
      "profetica"
-    ],
-    "img": "res://assets/story/intro_01.jpg"
+    ]
    },
    "d37": {
     "s": "Composto refrigerante sem nome oficial.",
@@ -44,6 +42,7 @@
     ]
    },
    "ruptura": {
+    "img": "res://assets/sprites/player/geovana_v2/idle_01.png",
     "s": "Projeto, fenômeno e ferida.",
     "r": "Risco: irreversível. Estava escrito na lousa.",
     "h": "Na lousa dela: \"PROJETO: RUPTURA. Objetivo: criar uma anomalia temporal controlada. Base teórica: incerta. Risco: irreversível.\" O arco de contenção de bobinas de Hafnônio abriu a fenda a 112% de carga. Quando o General mandou cortar a energia, o portal não fechou: ficou faminto, engoliu o laboratório inteiro e cuspiu Geovana numa praia de céu roxo. Desde então, cada lugar por onde ela salta começa a apodrecer por dentro.",
@@ -54,10 +53,10 @@
      "arauto",
      "matriarca_chaga",
      "fase_1"
-    ],
-    "img": "res://assets/story/intro_07.jpg"
+    ]
    },
    "arauto": {
+    "img": "res://assets/sprites/Escolha.png",
     "s": "A fenda que manda recado.",
     "r": "Aparece quando a Ruptura percebe que ela está ficando forte.",
     "h": "Os sapos do Nexo mediram a Ressonância de Geovana e desenharam raízes secas no holograma: cada salto dela deixa um rasgo vivo. O Arauto é o que sai desses rasgos quando eles aprendem a andar. Carrega fragmentos de evolução como quem carrega uma conta a pagar. Derrotá-lo não fecha a ferida; só entrega a próxima escolha.",
@@ -117,10 +116,10 @@
      "petro",
      "caranguejo_cosmico",
      "aglomerador"
-    ],
-    "img": "res://assets/story/boss1_fragment.jpg"
+    ]
    },
    "stiff": {
+    "img": "res://assets/sprites/phase3_enemies/devoto_febril_01.png",
     "s": "Rato humanoide. Pai de uma filha \"diferente\".",
     "r": "Dividido entre duas vozes. Devorado pelo próprio deus.",
     "h": "Murmurava sozinho junto a uma fogueira: \"Pai Rato sabe o que faz… mas o Pai Rato tirou ela de mim.\" A filha foi levada por nascer diferente. Guiou Geovana até a catedral, empurrou-a no esgoto de crânios e depois entrou na missa implorando por ela. O Pai-Rato o comeu na frente de todos.",
@@ -130,10 +129,10 @@
      "pai_rato",
      "devoto",
      "portador_relicario"
-    ],
-    "img": "res://assets/story/boss3_fragment.jpg"
+    ]
    },
    "capitao": {
+    "img": "res://assets/sprites/boss4_rework/boss4_idle_00.png",
     "s": "Sapo-gorila de quatro metros. Vigia de um mundo.",
     "r": "\"Entre uma vida e o mundo, eu escolheria o mundo.\"",
     "h": "Chegou a um planeta esmagado pela própria gravidade e decidiu não abandonar o que restava, contra o conselho dos seus. Isso foi há trinta mil anos. Carrega uma centelha parecida com a de Geovana, mas velha, uma brasa que já não cintila. Quer a energia dela para o motor da cidade. Diz que ela é a anomalia. Pediu desculpas quando gritou.",
@@ -143,10 +142,10 @@
      "nexo_ruptura",
      "cartografo_vazio",
      "equilibrista"
-    ],
-    "img": "res://assets/story/boss4_fragment.jpg"
+    ]
    },
    "general_aires": {
+    "img": "res://assets/sprites/aurea_sanguinaria.png",
     "s": "Chefe militar do projeto.",
     "r": "Mandou cortar a energia. O portal não fechou.",
     "h": "Chamou Henrique de \"recurso substituível\" e ofereceu desligar os aparelhos dele para \"acelerar o luto\". Planejou usar cinco detentos de Bangu V como cobaias e, quando o projeto terminasse, fazer Geovana desaparecer. Na noite da travessia, gritou \"CORTEM A ENERGIA\" e transformou a fenda num buraco faminto. Depois correu.",
@@ -156,10 +155,10 @@
      "sanguinaria",
      "valicente",
      "ruptura"
-    ],
-    "img": "res://assets/story/intro_04.jpg"
+    ]
    },
    "valicente": {
+    "img": "res://assets/sprites/aurea-oportunista.png",
     "s": "Executivo de terno azul e gravata dourada.",
     "r": "\"Sua genialidade só é valiosa se for controlável.\"",
     "h": "Comandava mais com silêncio do que com gritos. Ameaçou tirar de Geovana a liberdade, não o cargo, enquanto Henrique morria do outro lado do vidro. Aceitou o plano dos detentos com um aceno e uma única pergunta: \"Vai ter alarde?\". Não confiava \"um milímetro\" nela. Tinha razão de não confiar.",
@@ -172,6 +171,7 @@
     ]
    },
    "lara": {
+    "img": "res://assets/sprites/player/geovana_v2/idle_01.png",
     "s": "Colega de laboratório. A última amiga.",
     "r": "Subiu sete andares até a porta 702.",
     "h": "Foi a única que bateu na porta do apartamento escondido. Encontrou \"um caos metódico\" e uma folha com o título Ruptura Temporal. Ouviu a pergunta que Geovana carrega até hoje e não soube responder. Foi também quem contou o que o General e o executivo planejavam fazer com gente \"do tipo que ninguém sentiria falta\".",
@@ -186,6 +186,7 @@
   },
   "fases": {
    "fase_1": {
+    "img": "res://assets/sprites/boss1/idle/idle_01.png",
     "s": "0043-C: Castelo",
     "r": "Praia de areia molhada, céu roxo, um castelo onde o tempo paira.",
     "h": "Primeira coordenada do bracelete. O céu cinza tremia com pulsos roxos \"como relâmpagos lentos\" e uma hera púrpura cobria as torres quebradas. A areia daqui obedece a alguém: levanta em pequenos corpos sem forma, os corrompidos, que tentam absorver quem toca neles. No pátio sem teto, sobre um altar lascado, dorme algo com um relógio no peito.",
@@ -196,10 +197,10 @@
      "comum",
      "petro_ficha"
     ],
-    "d": 1,
-    "img": "res://assets/story/arrive1_wide.jpg"
+    "d": 1
    },
    "fase_2": {
+    "img": "res://assets/sprites/boss2_remaster/idle/idle_01.png",
     "s": "O mundo branco",
     "r": "Um frio que tenta apagar a memória do calor.",
     "h": "Sem céu, sem chão, sem direção. A peça no bolso do jaleco era a única fonte de calor de verdade. Os habitantes são pequenos, de penas azuladas e olhos de lua, e o primeiro deles congelou o dedo de Geovana até o meio da mão antes de gritar. O grito era um alarme. Dezenas responderam da nevasca.",
@@ -210,10 +211,10 @@
      "pinguim_atirador",
      "sineiro_boreal"
     ],
-    "d": 2,
-    "img": "res://assets/story/arrive2_wide.jpg"
+    "d": 2
    },
    "fase_3": {
+    "img": "res://assets/sprites/boss3/remake/idle/idle_01.png",
     "s": "A cidade do toque de recolher",
     "r": "Ruas góticas, nuvem verde e cartazes sobre aceitar.",
     "h": "Casas estreitas com janelas que parecem olhos vazios, postes de vela e uma nuvem esverdeada que prende a noite. Nos cartazes: \"O caminho da salvação está em aceitar\" e \"O sacrifício da carne é necessário para se tornar um novo ser\". Quarenta anos atrás uma estrela caiu do céu e um rato aprendeu a falar com os Céus. Depois disso, não sobraram humanos.",
@@ -224,10 +225,10 @@
      "stiff",
      "devoto"
     ],
-    "d": 3,
-    "img": "res://assets/story/arrive3_wide.jpg"
+    "d": 3
    },
    "fase_4": {
+    "img": "res://assets/sprites/boss4_rework/boss4_idle_00.png",
     "s": "Coração do Nexo",
     "r": "Gravidade de julgamento, céu amarelo e trinta mil anos de rotina.",
     "h": "A gravidade ali \"não era apenas uma lei da física; era um julgamento\". Uma civilização de anfíbios em trajes pressurizados cuida das ruínas de quem deixou o mundo morrer \"enquanto olhava para as estrelas\". A cidade funciona perfeitamente e ninguém sorri. Quanto mais perto do centro, mais pesada fica a culpa de quem passa.",
@@ -238,10 +239,10 @@
      "capitao",
      "cartografo_vazio"
     ],
-    "d": 4,
-    "img": "res://assets/story/arrive4_wide.jpg"
+    "d": 4
    },
    "fase_5": {
+    "img": "res://assets/sprites/umbra_v3/idle_01.png",
     "s": "Por dentro da cápsula",
     "r": "O lugar onde Geovana se partiu em duas.",
     "h": "Não é uma dimensão: é o que aconteceu dentro dela no quarto da cápsula, depois do jantar. De um lado, a Geovana que destruiria cada átomo para ouvir Henrique de novo. Do outro, a cientista que viu o mapa de rombos. No pesadelo, fios dourados a moviam como marionete e uma serpente de olhos dourados apertava o pescoço dela. UMBRA aprendeu com as duas.",
@@ -252,10 +253,10 @@
      "insana",
      "geovana"
     ],
-    "d": 5,
-    "img": "res://assets/story/arrive5_wide.jpg"
+    "d": 5
    },
    "fase_6": {
+    "img": "res://assets/sprites/boss6_rework/boss6_idle_00.png",
     "s": "Um rombo que ela deixou",
     "r": "O que sobra de um mundo depois que ela salta.",
     "h": "No holograma do Capitão, os pontos por onde ela passou viravam raízes secas, perdendo cor e consistência. A Chaga é uma dessas raízes vista de perto: um mundo que apodreceu depois do salto e tentou preservar a dor em âmbar, como inseto antigo. Tudo aqui está preso. Tudo aqui quer voltar a ser carne.",
@@ -266,10 +267,10 @@
      "ruptura",
      "pustula_fossil"
     ],
-    "d": 6,
-    "img": "res://assets/story/arrive6_wide.jpg"
+    "d": 6
    },
    "fase_7": {
+    "img": "res://assets/sprites/boss7_fenix/fenix_fly_01.png",
     "s": "Onde tudo está prestes a queimar",
     "r": "Uma floresta em cinzas que talvez seja culpa dela.",
     "h": "Geovana escreveu, na cápsula, que a luz brilha mais forte onde tudo está prestes a queimar. Aqui a frase virou paisagem: troncos em brasa, céu laranja e uma ave que trata a morte como etapa. Ninguém conta para ela quem acendeu o fogo. Ela não pergunta.",
@@ -280,8 +281,7 @@
      "cinerido",
      "fuligarra_corvol"
     ],
-    "d": 7,
-    "img": "res://assets/story/arrive7_wide.jpg"
+    "d": 7
    }
   },
   "inimigos": {
@@ -675,6 +675,7 @@
      "cinzas_escolha"
     ],
     "texture_path": "res://assets/sprites/cinerido-mov-1.png",
+    "img": "res://assets/sprites/companions/Petro_nivel1_dir1.png",
     "m": "Avança em grupos rápidos e frágeis. Limpe o bando antes que ele cerque."
    },
    "fuligarra_corvol": {

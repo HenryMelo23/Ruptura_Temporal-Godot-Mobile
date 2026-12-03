@@ -1,0 +1,86 @@
+{
+  "tide_crest": {
+    "frames": 8,
+    "fps": 10,
+    "loop": true,
+    "size": [256, 96],
+    "anchor": [128, 48]
+  },
+  "tide_wade": {
+    "frames": 6,
+    "fps": 12,
+    "loop": true,
+    "size": [192, 96],
+    "anchor": [96, 56]
+  },
+  "tide_claw": {
+    "frames": 8,
+    "fps": 0,
+    "loop": false,
+    "size": [192, 192],
+    "anchor": [96, 176]
+  },
+  "wind_gust": {
+    "frames": 8,
+    "fps": 12,
+    "loop": true,
+    "size": [256, 96],
+    "anchor": [128, 48]
+  },
+  "wind_arrow": {
+    "frames": 6,
+    "fps": 10,
+    "loop": true,
+    "size": [128, 96],
+    "anchor": [64, 48]
+  },
+  "wind_breath": {
+    "frames": 8,
+    "fps": 0,
+    "loop": false,
+    "size": [512, 256],
+    "anchor": [24, 128]
+  },
+  "ritual_circle": {
+    "frames": 8,
+    "fps": 0,
+    "loop": false,
+    "size": [256, 160],
+    "anchor": [128, 80]
+  },
+  "ritual_burst": {
+    "frames": 8,
+    "fps": 0,
+    "loop": false,
+    "size": [256, 256],
+    "anchor": [128, 176]
+  },
+  "phoenix_shadow": {
+    "frames": 8,
+    "fps": 12,
+    "loop": true,
+    "size": [384, 384],
+    "anchor": [192, 192]
+  },
+  "fire_patch": {
+    "frames": 8,
+    "fps": 12,
+    "loop": true,
+    "size": [192, 192],
+    "anchor": [96, 176]
+  },
+  "fire_ignite": {
+    "frames": 6,
+    "fps": 0,
+    "loop": false,
+    "size": [192, 192],
+    "anchor": [96, 176]
+  },
+  "fire_fade": {
+    "frames": 6,
+    "fps": 0,
+    "loop": false,
+    "size": [192, 192],
+    "anchor": [96, 176]
+  }
+}

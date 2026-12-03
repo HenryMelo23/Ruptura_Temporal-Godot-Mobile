@@ -38,9 +38,7 @@ func _run() -> void:
 	game.qa_data_unlocked = true
 	await process_frame
 	game._start_game()
-	game._story().queue.clear()
 	game._advance_to_phase(10)
-	game._story().queue.clear()
 	game.mode = "game"
 	if "--low" in OS.get_cmdline_user_args():
 		game.gfx_low_resource = true

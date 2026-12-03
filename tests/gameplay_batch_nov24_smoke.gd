@@ -241,27 +241,24 @@ func _check_dialogue_text_scale() -> void:
 
 # ------------------------------------------------------------------ item 5
 func _check_rarity_chip_drop_only() -> void:
+	# 02/12: o Corruptor deixou de ser "so do Drop"; agora ele E quem liga o Drop.
 	var chips: RTQuantumChipController = game._quantum_chips()
 	var saved_selected: Dictionary = chips.selected.duplicate()
 	var saved_random: bool = chips.random_mode
 	chips.selected = {RTQuantumChipController.CORRUPTOR: true}
 	chips.random_mode = false
 	game._set_run_mode_local(game.RUN_MODE_SHOP)
-	_check(not chips.allowed_in_current_mode(RTQuantumChipController.CORRUPTOR), "Corruptor liberado no modo Loja")
 	chips.on_run_started()
-	_check(not chips.corruptor_active(), "Corruptor ligou no modo Loja")
-	_check(chips.selected_count() == 0, "Corruptor contado como ligado no modo Loja")
-	_check(not chips.prepare_team_config()["active"].has(RTQuantumChipController.CORRUPTOR), "host mandou Corruptor no modo Loja")
+	_check(chips.corruptor_active(), "Corruptor nao ligou")
+	_check(game._is_drop_game_mode(), "Corruptor ativo nao ligou o modo Drop")
+	_check(chips.selected_count() == 1, "Corruptor nao contado como ligado")
+	_check(chips.prepare_team_config()["active"].has(RTQuantumChipController.CORRUPTOR), "host nao mandou o Corruptor")
 	chips.selected.clear()
 	chips.random_mode = true
 	for _i in range(40):
 		chips.on_run_started()
-		_check(chips.random_rolled != RTQuantumChipController.CORRUPTOR, "Aleatorio sorteou o Corruptor no modo Loja")
-	game._set_run_mode_local(game.RUN_MODE_DROP)
-	chips.random_mode = false
-	chips.selected = {RTQuantumChipController.CORRUPTOR: true}
-	chips.on_run_started()
-	_check(chips.corruptor_active(), "Corruptor nao ligou no modo Drop")
+		_check(chips.random_rolled != RTQuantumChipController.CORRUPTOR, "Aleatorio sorteou o Corruptor (troca o modo)")
+		_check(not game._is_drop_game_mode(), "modo Drop sem o Corruptor")
 	chips.selected = saved_selected
 	chips.random_mode = saved_random
 	game._set_run_mode_local(game.RUN_MODE_SHOP)

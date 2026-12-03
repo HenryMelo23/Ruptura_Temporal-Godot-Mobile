@@ -4,11 +4,14 @@ class_name EarlyBossController
 var game: Node = null
 ## Ultimate da onda: relampagos que perseguem, 6 jatos e onda acelerando.
 var tide_ult := RTBoss1TideUlt.new()
+## Pinca Enterrada (2026-12-03): substitui a Areia Movedica.
+var buried_pincer = preload("res://scripts/systems/bosses/boss1_buried_pincer.gd").new()
 
 
 func bind_game(root: Node) -> void:
 	game = root
 	tide_ult.configure(root)
+	buried_pincer.configure(root)
 
 
 func capture_boss1_rewind_projectiles() -> Array:
@@ -213,7 +216,8 @@ func start_boss1_rewind_sequence(event_id: String = "", variant: int = -1) -> vo
 		"variant": chrono_variant,
 		"rewind_local_player": not game.is_dead and not game.online_local_spectator,
 		"boss_heal": (game.boss_hp_max - game.boss_hp) * game.BOSS1_REWIND_BOSS_HEAL,
-		"player_final_hp": min(game.player_hp_max, game.player_hp + (game.player_hp_max - game.player_hp) * game.BOSS1_REWIND_PLAYER_HEAL)
+		"player_final_hp": tide_ult.rewind_player_final_hp(float(game.player_hp), float(game.player_hp_max)),
+		"toll": RTBoss1TideUlt.rewind_toll(tide_ult.rewind_catches)
 	}
 	game._cancel_combat_aim_state(true)
 	game.screen_shake_timer = 0.16
@@ -317,6 +321,7 @@ func finish_boss1_rewind() -> void:
 	if game.boss1_rewind_sequence.is_empty():
 		return
 	var heal = float(game.boss1_rewind_sequence.get("boss_heal", 0.0))
+	var toll: float = float(game.boss1_rewind_sequence.get("toll", 0.0))
 	if not game.boss1_rewind_history.is_empty():
 		apply_boss1_rewind_sample(game.boss1_rewind_history[0])
 	if game._is_world_authority():
@@ -346,7 +351,7 @@ func finish_boss1_rewind() -> void:
 	game.boss1_rewind_vibration_timer = 0.0
 	game.boss1_rewind_clock_tick = -1
 	game.boss_attack_timer = max(1.4, game.boss_attack_timer)
-	game._add_text("-%.0fs  /  BOSS +40%%  /  GEO +25%%" % game.BOSS1_REWIND_SECONDS, game.boss_pos + Vector2(0, -120), Color(0.42, 0.94, 1.0), 1.8, 24)
+	game._add_text("-%.0fs  /  BOSS +%.0f%%  /  GEO -%.0f%%" % [game.BOSS1_REWIND_SECONDS, game.BOSS1_REWIND_BOSS_HEAL * 100.0, toll * 100.0], game.boss_pos + Vector2(0, -120), Color(0.42, 0.94, 1.0), 1.8, 24)
 	game._spawn_radial_particles(game.boss_pos, Color(0.3, 0.78, 1.0), 36)
 
 
@@ -510,7 +515,8 @@ func update_boss1_pincer_tenaz(attack: Dictionary, delta: float) -> void:
 
 
 func reset_boss1_environmental_mechanics() -> void:
-	tide_ult.reset()
+	tide_ult.reset_fight()
+	buried_pincer.reset()
 	game.boss1_whirlpool_sequence = 0
 	game.boss1_whirlpool_cooldown = game.BOSS1_WHIRLPOOL_INITIAL_DELAY
 	game.boss1_lightning_storm_active = false
@@ -686,6 +692,7 @@ func apply_boss1_whirlpool_force(delta: float, attack_override: Dictionary = {})
 	game.player_pos = game._clamp_player_world(game.player_pos + game._hostile_knockback(force))
 func update_boss1_timeout_storm(delta: float) -> void:
 	tide_ult.update(delta)
+	buried_pincer.update(delta)
 	if game.current_phase != 1 or not game.boss_active or game.boss_dead or game.boss_hp <= 0.0:
 		return
 	if not game.boss1_lightning_storm_active:

@@ -24,9 +24,11 @@ func _run() -> void:
 	var fresh_phase1_hp := float(game._boss_hp_for_phase(1))
 	var fresh_phase5_hp := float(game._boss_hp_for_phase(5))
 	var fresh_phase6_hp := float(game._boss_hp_for_phase(6))
-	_check(is_equal_approx(fresh_phase1_hp, float(game.BOSS_BASE_HP) * game._boss_phase_durability_multiplier(1)), "fresh phase 1 durability mismatch")
-	_check(is_equal_approx(fresh_phase6_hp, float(game.BOSS_BASE_HP) * float(game.BOSS6_HP_SCALE) * game._boss_phase_durability_multiplier(6)), "fresh phase 6 durability mismatch")
-	_check(fresh_phase6_hp > fresh_phase1_hp * 5.0, "phase 6 boss is not substantially tougher than phase 1")
+	# 2026-12-03: curva de alivio do inicio da run (RTBossDurabilityCurve).
+	var early: float = preload("res://scripts/systems/bosses/boss_durability_curve.gd").hp_factor(0.0, 1)
+	_check(is_equal_approx(fresh_phase1_hp, float(game.BOSS_BASE_HP) * game._boss_phase_durability_multiplier(1) * early), "fresh phase 1 durability mismatch")
+	_check(is_equal_approx(fresh_phase6_hp, float(game.BOSS_BASE_HP) * float(game.BOSS6_HP_SCALE) * game._boss_phase_durability_multiplier(6) * early), "fresh phase 6 durability mismatch")
+	_check(fresh_phase6_hp > fresh_phase1_hp * 2.0, "phase 6 boss is not substantially tougher than phase 1")
 	_check(is_equal_approx(float(game._boss_time_hp_multiplier()), 1.0), "fresh boss time scaling should start neutral")
 	_check(is_equal_approx(float(game._boss_farm_pressure_multiplier()), 1.0), "fresh boss pressure should start neutral")
 

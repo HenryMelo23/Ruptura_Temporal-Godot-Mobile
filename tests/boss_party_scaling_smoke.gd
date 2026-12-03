@@ -38,7 +38,8 @@ func _run() -> void:
 	game.current_phase = 1
 	game._reset_boss_party_scaling_context(1)
 	var solo_hp: float = game._boss_hp_for_phase(1)
-	var phase1_durability: float = game._boss_phase_durability_multiplier(1)
+	# 2026-12-03: inclui o alivio de inicio de run (RTBossDurabilityCurve) na base.
+	var phase1_durability: float = game._boss_phase_durability_multiplier(1) * preload("res://scripts/systems/bosses/boss_durability_curve.gd").hp_factor(0.0, 1)
 	_check(_approx(solo_hp, game.BOSS_BASE_HP * phase1_durability), "solo boss durability baseline mismatch")
 	_check(_approx(game._multiplayer_boss_damage_scale(), 1.0), "solo pressure baseline changed")
 	var solo_report: Dictionary = game._boss_party_scaling_report()
@@ -75,7 +76,7 @@ func _run() -> void:
 	game.current_phase = 2
 	game._reset_boss_party_scaling_context(2)
 	var phase2_hp: float = game._boss_hp_for_phase(2)
-	_check(_approx(phase2_hp, 8910.0 * game._boss_phase_durability_multiplier(2) * 3.0), "new boss/fase did not recalculate durability and 3p hp coeff")
+	_check(_approx(phase2_hp, 8910.0 * game._boss_phase_durability_multiplier(2) * preload("res://scripts/systems/bosses/boss_durability_curve.gd").hp_factor(0.0, 2) * 3.0), "new boss/fase did not recalculate durability and 3p hp coeff")
 	_check(_approx(game._multiplayer_boss_damage_scale(), 0.88), "new boss/fase did not recalculate 3p pressure coeff")
 	_check(_approx(game._boss_party_tempo_multiplier(), 1.22), "new boss/fase did not recalculate 3p tempo coeff")
 	_check(game._boss_party_hazard_bonus(2) == 2, "new boss/fase did not recalculate 3p hazard bonus")

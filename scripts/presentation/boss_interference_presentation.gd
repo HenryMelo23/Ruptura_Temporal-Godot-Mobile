@@ -8,6 +8,8 @@ extends RefCounted
 
 const Fields := preload("res://scripts/systems/bosses/boss_interference_fields.gd")
 const Strikes := preload("res://scripts/systems/bosses/boss_interference_strikes.gd")
+## Quadros do Codex (fallback = desenho em codigo abaixo).
+const Art := preload("res://scripts/presentation/boss_interference_art.gd")
 const FENIX_FLY := "res://assets/sprites/boss7_fenix/fenix_fly_0%d.png"
 const WATER := Color(0.16, 0.5, 0.86)
 const FOAM := Color(0.86, 0.97, 1.0)
@@ -31,6 +33,7 @@ static func draw_world(game: Node2D, camera: Vector2) -> void:
 	var c = _ctl(game)
 	if c == null or not c.running():
 		return
+	Art.warm(int(c.phase()))
 	var t: float = float(game.time_alive)
 	match int(c.phase()):
 		1:
@@ -84,8 +87,10 @@ static func _draw_tide(game: Node2D, c, camera: Vector2, t: float) -> void:
 			var rr: float = r + 70.0 + fposmod(float(k) * 90.0 - t * 26.0, 360.0)
 			if rr < far:
 				game.draw_arc(center, rr, 0.0, TAU, 96, Color(FOAM, 0.16), 3.0)
+		Art.draw_tide_claws(game, c, camera, func(pos: Vector2) -> bool: return Fields.in_tide(c, pos), t)
 		var foam: float = 0.72 + 0.22 * sin(t * 3.2)
 		game.draw_arc(center, r, 0.0, TAU, 128, Color(FOAM, foam), 5.0)
+		Art.draw_tide_crest(game, center, r, vp, t)
 	# Proxima linha da mare (ultimos 15 s do minuto): aviso tracejado.
 	var elapsed: float = float(game._phase_elapsed_time())
 	var sec: float = fposmod(elapsed - float(c.START_TIME), float(c.STEP_TIME))
@@ -100,6 +105,8 @@ static func _draw_tide(game: Node2D, c, camera: Vector2, t: float) -> void:
 				game.draw_arc(center, next_r, a0, a0 + TAU / float(segs), 6, Color(FOAM, blink), 4.0)
 	if bool(c.in_water):
 		var feet: Vector2 = Vector2(game.player_pos) - camera + Vector2(0, 22)
+		if Art.draw_tide_wade(game, feet, t):
+			return
 		game.draw_set_transform(feet, 0.0, Vector2(1.0, 0.4))
 		for k in range(2):
 			var rk: float = 22.0 + fposmod(t * 30.0 + float(k) * 16.0, 32.0)
@@ -161,6 +168,12 @@ static func _draw_ritual(game: Node2D, h: Dictionary, p: Vector2, age: float, co
 	var r: float = float(h["radius"])
 	if not bool(h["fired"]):
 		var k: float = clampf(age / Strikes.RITUAL_WARN, 0.0, 1.0)
+		if Art.draw_ritual_circle(game, p, r, k):
+			# Contagem continua em codigo: o arco e a leitura do tempo restante.
+			game.draw_set_transform(p, 0.0, Vector2(1.0, 0.62))
+			game.draw_arc(Vector2.ZERO, r + 8.0, -PI * 0.5, -PI * 0.5 + TAU * k, 40, Color(1.0, 1.0, 0.8, 0.9), 4.0)
+			game.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+			return
 		game.draw_set_transform(p, 0.0, Vector2(1.0, 0.62))
 		game.draw_circle(Vector2.ZERO, r, Color(col, 0.1 + 0.22 * k))
 		game.draw_arc(Vector2.ZERO, r, 0.0, TAU, 40, Color(col, 0.55 + 0.4 * k), 3.0)
@@ -173,6 +186,8 @@ static func _draw_ritual(game: Node2D, h: Dictionary, p: Vector2, age: float, co
 		game.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 		return
 	var b: float = clampf((age - Strikes.RITUAL_WARN) / Strikes.RITUAL_FADE, 0.0, 1.0)
+	if Art.draw_ritual_burst(game, p, r, b):
+		return
 	game.draw_set_transform(p, 0.0, Vector2(1.0, 0.62))
 	game.draw_circle(Vector2.ZERO, r * (0.7 + 0.5 * b), Color(0.35, 0.7, 0.2, 0.42 * (1.0 - b)))
 	game.draw_arc(Vector2.ZERO, r * (0.9 + 0.6 * b), 0.0, TAU, 40, Color(col, 0.9 * (1.0 - b)), 5.0)
@@ -265,7 +280,9 @@ static func _draw_fire(game: Node2D, h: Dictionary, camera: Vector2, age: float,
 		game.draw_line(a - o * half, b - o * half, Color(1.0, 0.62, 0.2, 0.75), 2.0)
 		var bird: Vector2 = center + dir * lerpf(-half_len, half_len, k)
 		var tex: Texture2D = _texture(FENIX_FLY % (1 + int(t * 10.0) % 4))
-		if tex != null:
+		if Art.draw_phoenix_shadow(game, bird, dir, t):
+			pass
+		elif tex != null:
 			var size := Vector2(340.0, 340.0 * float(tex.get_height()) / maxf(1.0, float(tex.get_width())))
 			game.draw_set_transform(bird, dir.angle() + PI * 0.5, Vector2.ONE)
 			game.draw_texture_rect(tex, Rect2(-size * 0.5, size), false, Color(0.06, 0.02, 0.0, 0.6))
@@ -278,6 +295,8 @@ static func _draw_fire(game: Node2D, h: Dictionary, camera: Vector2, age: float,
 	var fade: float = clampf(float(h["life"]) / 0.6, 0.0, 1.0)
 	var flick: float = 0.85 + 0.15 * sin(t * 17.0 + center.x * 0.01)
 	game.draw_colored_polygon(quad, Color(0.85, 0.2, 0.04, 0.34 * fade * flick))
+	if Art.draw_fire_strip(game, a, dir, float(h["len"]), float(h["width"]), age - Strikes.FIRE_WARN, float(h["life"]), game.get_viewport_rect().size, t):
+		return
 	var inner := PackedVector2Array([a - o * half * 0.45, a + o * half * 0.45, b + o * half * 0.45, b - o * half * 0.45])
 	game.draw_colored_polygon(inner, Color(1.0, 0.62, 0.12, 0.3 * fade * flick))
 	game.draw_line(a + o * half, b + o * half, Color(1.0, 0.4, 0.1, 0.8 * fade), 2.5)
@@ -326,13 +345,21 @@ static func _draw_wind(game: Node2D, c, viewport: Vector2, camera: Vector2, t: f
 		var seed_pos := Vector2(fposmod(float(i) * 397.0, span.x), fposmod(float(i) * 233.0 + float(i * i) * 17.0, span.y))
 		var p: Vector2 = Vector2(fposmod(seed_pos.x + dir.x * travel * (0.8 + 0.05 * float(i % 5)), span.x), fposmod(seed_pos.y + dir.y * travel * (0.8 + 0.05 * float(i % 5)), span.y)) - Vector2(100, 100)
 		var length: float = 60.0 + 0.3 * force + float(i % 3) * 18.0
+		if Art.draw_wind_gust(game, p, dir, length * 2.2, t + float(i) * 0.23, 0.55 + 0.15 * float(i % 3)):
+			continue
 		game.draw_line(p - dir * length + Vector2(0, 2), p + Vector2(0, 2), Color(0.1, 0.2, 0.32, 0.22), 3.0)
 		game.draw_line(p - dir * length, p, Color(0.94, 0.98, 1.0, 0.4 + 0.15 * float(i % 3)), 3.0)
 	var center: Vector2 = Vector2(game.player_pos) - camera
-	_draw_wind_arrow(game, center, dir, 0.85)
+	if not Art.draw_wind_arrow(game, center + dir * 100.0, dir, t, Color(1, 1, 1, 0.9)):
+		_draw_wind_arrow(game, center, dir, 0.85)
 	if float(c.wind_turn) > 0.0:
+		var next: Vector2 = Vector2(c.wind_next)
 		var blink: float = 0.5 + 0.5 * sin(t * 16.0)
-		_draw_wind_arrow(game, center, Vector2(c.wind_next), 0.4 + 0.6 * blink, Color(1.0, 0.95, 0.4))
+		var k: float = 1.0 - float(c.wind_turn) / Fields.WIND_TURN_WARN
+		var edge_dist: float = minf(absf(viewport.x * 0.5 / maxf(0.01, absf(next.x))), absf(viewport.y * 0.5 / maxf(0.01, absf(next.y))))
+		Art.draw_wind_breath(game, viewport * 0.5 - next * edge_dist, next, k)
+		if not Art.draw_wind_arrow(game, center + next * 100.0, next, t, Color(1.0, 0.95, 0.4, 0.4 + 0.6 * blink)):
+			_draw_wind_arrow(game, center, next, 0.4 + 0.6 * blink, Color(1.0, 0.95, 0.4))
 
 
 static func _draw_wind_arrow(game: Node2D, center: Vector2, dir: Vector2, alpha: float, col: Color = Color(0.9, 0.97, 1.0)) -> void:

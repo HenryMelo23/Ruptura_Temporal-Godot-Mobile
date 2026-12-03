@@ -745,13 +745,11 @@ static func _draw_touch_controls(game: Node2D, viewport: Vector2) -> void :
 			game._draw_desktop_session_buttons(viewport)
 		if game._ability_cancel_active():
 			game._draw_ability_cancel_button(viewport)
-		game._draw_player_dance_emote(game._camera(viewport))
 		return
 	if game.is_gamepad_active:
 		game._draw_desktop_combat_hud(viewport)
 	if game.is_dead or game.player_hp <= 0.0 or game.online_local_spectator:
 		game.buttons.erase("revival_mobile")
-		game._draw_player_dance_emote(game._camera(viewport))
 		return
 	var joy = game._active_joy_center(viewport)
 	var joy_r = 76.0 * game._joy_scale()
@@ -891,8 +889,6 @@ static func _draw_touch_controls(game: Node2D, viewport: Vector2) -> void :
 		game._draw_hud_rect_button(boss_rect, "BOSS", Color(1.0, 0.52, 0.16, boss_alpha))
 	if game._ability_cancel_active():
 		game._draw_ability_cancel_button(viewport)
-	game._draw_dance_wheel(viewport)
-	game._draw_player_dance_emote(game._camera(viewport))
 
 
 static func _draw_performance_desktop_combat_hud(game: Node2D, viewport: Vector2) -> void:

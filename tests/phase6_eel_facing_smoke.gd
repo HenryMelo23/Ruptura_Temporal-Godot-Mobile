@@ -64,6 +64,7 @@ func _run() -> void:
 	_check_delivered_frames()
 	for guard in guards:
 		guard.restore()
+	await _cleanup_game()
 	if failures.is_empty():
 		print("PHASE6_EEL_FACING_SMOKE_OK")
 		quit(0)
@@ -72,6 +73,25 @@ func _run() -> void:
 		for f in failures:
 			print("  - " + f)
 		quit(1)
+
+
+func _cleanup_game() -> void:
+	game.mode = "menu"
+	game._cleanup_runtime_resources()
+	game.music_player.stop()
+	game.music_player.stream = null
+	game.rain_audio_player.stop()
+	game.rain_audio_player.stream = null
+	for player in game.sfx_players:
+		player.stop()
+		player.stream = null
+	game.audio_streams.clear()
+	game.textures.clear()
+	root.remove_child(game)
+	game.free()
+	game = null
+	for _frame in range(4):
+		await process_frame
 
 
 func _check_eel_faces_target() -> void:
@@ -156,6 +176,7 @@ func _check_animation_logic() -> void:
 		game.textures[key] = [null, null]
 	var pustule := _spawn(game.ENEMY_FOSSIL_PUSTULE, Vector2(500, 0))
 	var eel := _spawn(game.ENEMY_MIASMA_EEL, Vector2(-500, 0))
+	_check(Anim.untinted_kinds(game).is_empty(), "Sprite antigo deveria manter o tom antigo")
 	# Sem quadros novos: cai no sprite antigo e a pustula antiga nao espelha.
 	_check(Anim.pustule_texture(game, pustule) == null, "Pustula sem quadros novos deveria usar o sprite antigo")
 	_check(Anim.eel_texture(game, eel) == null, "Enguia sem quadros novos deveria usar o sprite antigo")
@@ -173,6 +194,10 @@ func _check_animation_logic() -> void:
 		game.time_alive += 0.1
 		seen[Anim.pustule_texture(game, pustule)] = true
 	_check(seen.size() == 8, "Walk deveria passar pelos 8 quadros em 1,6 s (%d)" % seen.size())
+	# O ritmo nao pode depender do contador "phase" do inimigo (cresce sozinho).
+	var before: Texture2D = Anim.pustule_texture(game, pustule)
+	pustule["phase"] = float(pustule.get("phase", 0.0)) + 0.9
+	_check(Anim.pustule_texture(game, pustule) == before, "Loop do andar mudou com enemy.phase (aceleraria a batida)")
 	pustule["pustule_spit_cd"] = 0.15
 	_check(game._enemy_texture(pustule) in [attack[0], attack[1]], "Preparo do cordao deveria usar attack_0/1")
 	pustule["pustule_spit_cd"] = 2.0
@@ -191,6 +216,8 @@ func _check_animation_logic() -> void:
 	var idle := _fake_frames(Anim.EEL_IDLE, 6)
 	var spit := _fake_frames(Anim.EEL_SPIT, 6)
 	var dive := _fake_frames(Anim.EEL_DIVE, 4)
+	var plain: Dictionary = Anim.untinted_kinds(game)
+	_check(plain.has(game.ENEMY_FOSSIL_PUSTULE) and plain.has(game.ENEMY_MIASMA_EEL), "Arte nova deveria sair sem o tom antigo")
 	eel["shoot_cd"] = 1.5
 	eel["eel_attack_flash"] = 0.0
 	_check(idle.has(game._enemy_texture(eel)), "Enguia parada deveria ondular (idle)")

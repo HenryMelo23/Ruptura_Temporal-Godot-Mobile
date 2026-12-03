@@ -1,6 +1,8 @@
 class_name RTMomentumItemsController
 extends RefCounted
 
+const SpeedItemCurve = preload("res://scripts/systems/cards/speed_item_curve.gd")
+
 ## Dono de quatro itens comuns (lote de 26/11):
 ## - Retorno Voluntario: +1 uso guardado da HAB1 por copia; a recarga nao muda
 ##   (os usos extras recarregam um de cada vez, no tempo normal da HAB1).
@@ -28,9 +30,9 @@ const GANANCIA_DURATION := 7.0
 const ESPECTRO_INTERVAL := 10.0
 const ESPECTRO_INTERVAL_STEP := 0.9
 const ESPECTRO_MIN_INTERVAL := 3.0
-const ESPECTRO_SPEED := 0.12
+const ESPECTRO_SPEED := SpeedItemCurve.ESPECTRO_PER_STACK  ## 03/12: era 0.12
 const ESPECTRO_MAX_BASE := 3
-const ESPECTRO_MAX_PER_COPY := 3
+const ESPECTRO_MAX_PER_COPY := SpeedItemCurve.ESPECTRO_STACKS_PER_COPY  ## 03/12: era 3
 const ESPECTRO_DURATION := 12.0
 const ESPECTRO_ORB_LIFE := 14.0
 const ESPECTRO_ORB_LIMIT := 3

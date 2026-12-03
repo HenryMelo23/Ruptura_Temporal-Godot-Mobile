@@ -81,7 +81,7 @@ func _check_keyboard_defaults() -> void:
 	game.ui_platform_override = game.UI_PLATFORM_DESKTOP
 	game.desktop_attack_aim_mode = game.DESKTOP_ATTACK_AIM_AUTO
 	game._reset_keyboard_bindings()
-	var expected: Dictionary = {"attack": KEY_SPACE, "skill": KEY_Q, "secondary": KEY_E, "dash": KEY_SHIFT, "lacerante_empower": KEY_J, "dance": KEY_O, "pause": KEY_ESCAPE, "boss": KEY_R, "interact": KEY_F}
+	var expected: Dictionary = {"attack": KEY_SPACE, "skill": KEY_Q, "secondary": KEY_E, "dash": KEY_SHIFT, "lacerante_empower": KEY_J, "pause": KEY_ESCAPE, "boss": KEY_R, "interact": KEY_F}
 	for action: String in expected:
 		_check(String(game.keyboard_bindings.get(action, "")) == game._key_input_binding(int(expected[action])), "padrao de %s: %s" % [action, game.keyboard_bindings.get(action, "")])
 	_check(not game._event_matches_keyboard_action(_mouse(MOUSE_BUTTON_LEFT), "attack"), "disparo automatico nao deveria atacar no M1")
@@ -242,7 +242,6 @@ func _check_lagartona() -> void:
 	_check(RTBaileLagartona.TREM_SPEED > 520.0 and RTBaileLagartona.TREM_OVERSHOOT > 260.0, "trenzinho nao ficou maior/mais rapido")
 	var c: RTBaileController = game.baile_controller
 	game._advance_to_phase(10)
-	game._story().queue.clear()
 	game.mode = "game"
 	var home: Vector2 = c.fight_anchor() + Vector2(0, 400)
 	game.player_pos = home

@@ -1,20 +1,24 @@
 class_name RTBoss9Controller
 extends RefCounted
 
+const BossBodyPhysics = preload("res://scripts/systems/bosses/boss_body_physics.gd")
+
 ## Chefe da Cripta de Seda — MATRIARCA DOS OITO OLHOS.
 ## Ela caca pela visao, ao contrario da Geovana: OITO OLHOS varrem a arena e as
 ## PILASTRAS sao o esconderijo. A luz das lamparinas a queima (+25% de dano).
 ##
 ## Estagio 1 (100-60%):
-##  - OLHAR: 2 feixes vermelhos giram a partir dela. Ficar 0,35 s dentro de um feixe
-##    sem pilastra no meio = VISTA -> BOTE (salta onde voce estava, com aviso).
+##  - FAROL DOS OITO OLHOS: feixes em cruz girando em passos (pre-linha antes).
+##    Ficar 0,35 s num feixe sem pilastra no meio = VISTA -> BOTE (com aviso).
+##  - TEAR DA CRIPTA: fios entre pilastras; encostou, a teia vibra e ela corre
+##    pelo fio ate o ponto tocado.
 ##  - REDE: leque de 5 teias (prendem e ferem).
 ##  - CHUVA DE OVOS: 4 bolsas caem do teto (sombra antes); viram 2 filhotes cada.
-## 60% — APAGAO (1x): todas as lamparinas apagam por 8 s, a visao encurta, ela
-##  sobe para o TETO e faz QUEDA DO TETO 3x (sombra persegue 1,2 s, trava 0,5 s,
-##  cai; depois fica tonta 1,4 s e leva o dobro).
-## 25% — MIL OLHOS (1x, depois volta ao saco): 6 Olhos-Vigia flutuam em volta.
-##  Se algum enxergar a Geovana por 1,2 s, BOTE. Quebrou os 6: ela fica CEGA 3 s (x2).
+## Estagio 2: + QUEDA DO TETO (sombra persegue, trava, cai; tonta e leva o dobro).
+## 60% — ESCUTA NO APAGAO (1x): lamparinas apagam, ela sobe e caca pelo som.
+## 25% — MIL OLHOS EM ORBITA (1x, depois volta ao saco): anel de 6 Olhos-Vigia
+##  com cones para dentro. 2 olhos juntos ou 1 por 1,2 s = BOTE. Quebrou os 6: CEGA.
+## Farol, Tear, Escuta e Orbita moram em RTBoss9SilkSkills.
 ##
 ## ESPREITA (qualquer estagio): quando ela sai do campo de visao do alvo, pode
 ##  sumir no escuro e RODEAR por fora do cone ate ficar atras dele. Se o alvo a
@@ -31,7 +35,6 @@ const HIT_RADIUS := 96.0
 const DRAW_SIZE := Vector2(360, 300)
 const BEAM_RANGE := 900.0
 const BEAM_HALF := deg_to_rad(9.0)
-const BEAM_SPIN := 0.7
 const SPOT_TIME := 0.35
 const POUNCE_WARN := 0.75
 const POUNCE_FLIGHT := 0.5
@@ -42,7 +45,6 @@ const DROP_RADIUS := 95.0
 const DROP_DAMAGE := 0.10
 const DAZE_TIME := 1.4
 const BLIND_TIME := 3.0
-const BLACKOUT_TIME := 8.0
 const CONTACT_DAMAGE := 0.05
 const AMBUSH_CD := 9.0
 const AMBUSH_FIRST_CD := 6.0
@@ -60,7 +62,6 @@ var anim_t := 0.0
 var attack_cd := 1.6
 var stage := 1
 var bag: Array = []
-var beam_angle := 0.0
 var spot := 0.0
 var pounce_from := Vector2.ZERO
 var pounce_to := Vector2.ZERO
@@ -80,6 +81,7 @@ var moving := false
 var ambush_cd := AMBUSH_FIRST_CD
 var ambush_peer := 0
 var ambush_seen := 0.0
+var sk: RTBoss9SilkSkills = RTBoss9SilkSkills.new()
 
 
 func configure(p_game: Node) -> void:
@@ -98,7 +100,6 @@ func reset() -> void:
 	attack_cd = 1.6
 	stage = 1
 	bag.clear()
-	beam_angle = 0.0
 	spot = 0.0
 	eggs.clear()
 	blackout = 0.0
@@ -112,6 +113,7 @@ func reset() -> void:
 	ambush_cd = AMBUSH_FIRST_CD
 	ambush_peer = 0
 	ambush_seen = 0.0
+	sk.reset()
 
 
 func pct() -> float:
@@ -146,6 +148,7 @@ func update(delta: float) -> void:
 	daze = maxf(0.0, daze - delta)
 	blind = maxf(0.0, blind - delta)
 	_update_eggs(delta)
+	sk.update_orbit(self, delta)
 	if blackout > 0.0:
 		blackout -= delta
 		for l in cr().lamps:
@@ -156,6 +159,7 @@ func update(delta: float) -> void:
 		_update_contact()
 		return
 	_update_stage()
+	sk.watch_threads(self, delta)
 	match mode:
 		"entry":
 			anim = "walk"
@@ -179,18 +183,21 @@ func update(delta: float) -> void:
 			_update_espreita(delta)
 		"ambush_warn":
 			_update_ambush_warn()
+		"tear":
+			sk.update_tear(self)
+		"ride_warn", "ride":
+			sk.update_ride(self, delta)
+		"escuta":
+			sk.update_escuta(self, delta)
 	_update_contact()
 
 
 func _update_stage() -> void:
-	if not blackout_done and pct() <= 0.6 and mode in ["walk", "olhar", "rede", "ovos"]:
+	if not blackout_done and pct() <= 0.6 and mode in ["walk", "olhar", "rede", "ovos", "tear"]:
 		blackout_done = true
 		stage = 2
-		blackout = BLACKOUT_TIME
-		drops_left = 3
-		game._add_text("APAGÃO", game.player_pos + Vector2(0, -120), Color(1.0, 0.3, 0.35), 2.0, 32)
 		cr().trigger_scare("matriarca", game.boss_pos)
-		_set_mode("ceiling", "climb")
+		sk.start_escuta(self)
 		return
 	if not thousand_done and pct() <= 0.25 and mode == "walk":
 		thousand_done = true
@@ -199,6 +206,9 @@ func _update_stage() -> void:
 
 
 func _update_walk(delta: float) -> void:
+	if sk.orbit_on:
+		_set_mode("mil_olhos", "gaze")
+		return
 	var to: Vector2 = game.player_pos - Vector2(game.boss_pos)
 	var dist: float = to.length()
 	var dir: Vector2 = to.normalized() if dist > 1.0 else Vector2.RIGHT
@@ -213,18 +223,18 @@ func _update_walk(delta: float) -> void:
 	attack_cd -= delta
 	if attack_cd <= 0.0:
 		if bag.is_empty():
-			bag = ["olhar", "olhar", "rede", "ovos"]
+			bag = ["olhar", "olhar", "tear", "rede", "ovos"]
 			if stage >= 2:
-				bag.append("teto")
+				bag.append_array(["teto", "tear"])
 			if stage >= 3:
 				bag.append("mil_olhos")
 			bag.shuffle()
 		var pick: String = String(bag.pop_back())
 		match pick:
 			"olhar":
-				beam_angle = dir.angle() - PI * 0.5
-				spot = 0.0
-				_set_mode("olhar", "gaze")
+				sk.start_farol(self, dir)
+			"tear":
+				sk.start_tear(self)
 			"rede":
 				_set_mode("rede", "cast")
 			"ovos":
@@ -332,7 +342,7 @@ func ambush_dir_from(pos: Vector2) -> Vector2:
 
 # ---------------------------------------------------------------- Olhar
 func beam_dirs() -> Array:
-	return [Vector2.from_angle(beam_angle), Vector2.from_angle(beam_angle + PI)]
+	return sk.beam_dirs(self)
 
 
 func eye_pos() -> Vector2:
@@ -364,7 +374,9 @@ func _viewer_in_beam() -> Dictionary:
 
 func _update_olhar(delta: float) -> void:
 	moving = false
-	beam_angle += BEAM_SPIN * delta * (1.4 if stage >= 2 else 1.0)
+	if sk.update_farol(self):
+		_end(1.2)
+		return
 	var caught: Dictionary = _viewer_in_beam()
 	if not caught.is_empty():
 		spot += delta
@@ -375,8 +387,6 @@ func _update_olhar(delta: float) -> void:
 			return
 	else:
 		spot = maxf(0.0, spot - delta * 0.5)
-	if t >= 4.2:
-		_end(1.2)
 
 
 func _start_pounce(target: Vector2) -> void:
@@ -486,6 +496,7 @@ func _start_mil_olhos() -> void:
 		var p: Vector2 = game._boss_target_pos(false, 0.0) + Vector2.from_angle(TAU * float(k) / 6.0) * 330.0
 		game._spawn_enemy(RTCriptaController.OLHO, p.clamp(Vector2(80, 80), game.WORLD_SIZE - Vector2(80, 80)))
 	eye_watch = 0.0
+	sk.start_orbit(self)
 	game._add_text("MIL OLHOS", game.player_pos + Vector2(0, -120), Color(1.0, 0.3, 0.35), 2.0, 30)
 	_set_mode("mil_olhos", "gaze")
 
@@ -496,49 +507,37 @@ func watchers() -> Array:
 
 ## O olho ve ESTE jogador (desenho da linha vermelha).
 func watcher_sees(e: Dictionary) -> bool:
-	return _eye_sees(e, game.player_pos)
-
-
-func _eye_sees(e: Dictionary, pos: Vector2) -> bool:
-	var p: Vector2 = e["pos"]
-	return p.distance_to(pos) < 420.0 and not cr().occluded(p, pos)
-
-
-## Primeiro jogador visto por algum olho ({} se nenhum).
-func _viewer_seen_by_eyes(eyes: Array) -> Dictionary:
-	for v in cr().viewers():
-		for e in eyes:
-			if _eye_sees(e, Vector2(v["pos"])):
-				return v
-	return {}
+	return sk.eye_sees(self, e, game.player_pos)
 
 
 func _update_mil_olhos(delta: float) -> void:
 	moving = false
 	var eyes: Array = watchers()
-	if eyes.is_empty():
-		blind = BLIND_TIME
-		game._add_text("CEGA!", game.boss_pos + Vector2(0, -140), Color(1.0, 0.9, 0.4), 1.6, 28)
-		_end(1.0)
-		return
-	var found: Dictionary = _viewer_seen_by_eyes(eyes)
-	eye_watch = eye_watch + delta if not found.is_empty() else maxf(0.0, eye_watch - delta * 0.6)
-	if eye_watch >= 1.2 and not found.is_empty():
-		eye_watch = 0.0
-		if bool(found["local"]):
-			game._add_text("OS OLHOS TE ACHARAM", game.player_pos + Vector2(0, -80), Color(1.0, 0.25, 0.3), 1.0, 20)
-		_start_pounce(Vector2(found["pos"]))
-	elif t > 14.0:
+	if eyes.is_empty() or sk.orbit_t > RTBoss9SilkSkills.ORBIT_TIME:
+		sk.stop_orbit()
+		if eyes.is_empty():
+			blind = BLIND_TIME
+			game._add_text("CEGA!", game.boss_pos + Vector2(0, -140), Color(1.0, 0.9, 0.4), 1.6, 28)
 		for e in eyes:
 			e["hp"] = -1.0
 		_end(1.4)
+		return
+	var seen: Dictionary = sk.seen_by_eyes(self, eyes)
+	var n: int = int(seen.get("n", 0))
+	# Negativo = folga depois de um bote (nao emenda bote em bote).
+	eye_watch = eye_watch + delta if n > 0 or eye_watch < 0.0 else maxf(0.0, eye_watch - delta * 0.6)
+	if n > 0 and eye_watch >= 0.0 and (n >= 2 or eye_watch >= 1.2):
+		eye_watch = -0.9
+		if bool(seen["v"]["local"]):
+			game._add_text("DOIS OLHOS!" if n >= 2 else "OS OLHOS TE ACHARAM", game.player_pos + Vector2(0, -80), Color(1.0, 0.25, 0.3), 1.0, 20)
+		_start_pounce(Vector2(seen["v"]["pos"]))
 
 
 func _update_contact() -> void:
 	if height > 20.0 or contact_cd > 0.0:
 		return
 	for v in cr().viewers():
-		if RTUmbraHitbox.umbra_touches_body(game.boss_pos, Vector2(v["pos"])):
+		if RTUmbraHitbox.umbra_touches_body(game.boss_pos, Vector2(v["pos"])) or BossBodyPhysics.touching(game, Vector2(v["pos"])):
 			contact_cd = 1.0
 			cr()._hurt_peer(int(v["peer_id"]), CONTACT_DAMAGE, "matriarca")
 
@@ -547,6 +546,8 @@ func on_death() -> void:
 	death_t = 0.0
 	blackout = 0.0
 	eggs.clear()
+	sk.stop_orbit()
+	cr().threads = cr().threads.filter(func(th): return not bool(th.get("tear", false)))
 	for e in watchers():
 		e["hp"] = -1.0
 	game._spawn_radial_particles(game.boss_pos, Color(0.85, 0.2, 0.3), 70)
@@ -577,6 +578,11 @@ func frame_info() -> Array:
 			return ["boss9_leap", 3]
 		"daze":
 			return ["boss9_daze", int(anim_t * 4.0)]
+		# Quadros do rework (pedido ao Codex); 3o/4o itens = fallback atual.
+		"weave":
+			return ["boss9_weave", int(anim_t * 8.0), "boss9_cast", mini(3, int(anim_t / 0.16))]
+		"ride":
+			return ["boss9_ride", int(anim_t * 12.0), "boss9_walk", int(anim_t * 10.0)]
 	return ["boss9_walk", 0]
 
 
@@ -586,10 +592,10 @@ func visual_snapshot() -> Dictionary:
 	for e in eggs:
 		egg_pack.append_array([Vector2(e["pos"]).x, Vector2(e["pos"]).y, float(e["t"]), float(e["fall"])])
 	return {
-		"mode": mode, "anim": anim, "t": t, "at": anim_t, "stage": stage, "beam": beam_angle, "spot": spot,
+		"mode": mode, "anim": anim, "t": t, "at": anim_t, "stage": stage, "spot": spot,
 		"pf": pounce_from, "pt": pounce_to, "drop": drop_target, "eggs": egg_pack, "bo": blackout,
 		"bod": blackout_done, "td": thousand_done, "daze": daze, "blind": blind, "h": height,
-		"death": death_t, "watch": eye_watch, "mv": moving, "ap": ambush_peer,
+		"death": death_t, "watch": eye_watch, "mv": moving, "ap": ambush_peer, "sk": sk.snapshot(),
 	}
 
 
@@ -604,7 +610,6 @@ func apply_remote_visual_snapshot(data: Dictionary) -> void:
 	t = float(data.get("t", t))
 	anim_t = float(data.get("at", anim_t))
 	stage = int(data.get("stage", stage))
-	beam_angle = float(data.get("beam", beam_angle))
 	spot = float(data.get("spot", spot))
 	pounce_from = Vector2(data.get("pf", pounce_from))
 	pounce_to = Vector2(data.get("pt", pounce_to))
@@ -618,6 +623,7 @@ func apply_remote_visual_snapshot(data: Dictionary) -> void:
 	death_t = float(data.get("death", death_t))
 	eye_watch = float(data.get("watch", eye_watch))
 	moving = bool(data.get("mv", moving))
+	sk.apply_snapshot(Dictionary(data.get("sk", {})))
 	var ep = data.get("eggs", PackedFloat32Array())
 	if ep is PackedFloat32Array:
 		eggs.clear()
@@ -632,7 +638,6 @@ func update_replica(delta: float) -> void:
 	daze = maxf(0.0, daze - delta)
 	blind = maxf(0.0, blind - delta)
 	blackout = maxf(0.0, blackout - delta)
-	if mode == "olhar":
-		beam_angle += BEAM_SPIN * delta * (1.4 if stage >= 2 else 1.0)
+	sk.orbit_t += delta if sk.orbit_on else 0.0
 	for e in eggs:
 		e["t"] = float(e["t"]) + delta

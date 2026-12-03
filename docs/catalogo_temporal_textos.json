@@ -5150,8 +5150,6 @@
                     "texto_identidade_bruto": "Não é um tônico milagroso, é química de sobrevivência bruta. Geovana a sintetizou usando fluidos extraídos das carcaças anômalas, criando um líquido negro e efervescente que inflama as veias e ignora a falha muscular.",
                     "texto_historia_bruto": "A Ruptura não oferece descanso. Após correr por corredores infinitos, as pernas de Geovana simplesmente travaram. Diante da iminência da morte, ela esmagou glândulas caídas no chão e injetou o extrato puro em sua perna. O coração quase rasgou o peito, mas ela continuou a correr.",
                     "texto_mecanicas_bruto": "Concede um bônus de velocidade de movimento altíssimo temporário. Útil para reposicionamento tático contra hordas que tentam cercar a jogadora, permitindo fugas agressivas.",
-                    "sprite_ou_textura": "Deck/Speed_boost1.png",
-                    "icone": "Deck/Speed_boost1.png",
                     "cor": {
                         "r": 0.0,
                         "g": 1.0,
@@ -5175,8 +5173,6 @@
                         "name": "Speed Boost",
                         "nick": "Vento Celeste",
                         "desc": "Uma mistura violenta. Uma poção destilada a partir do desespero, concedendo força quando os músculos cedem.",
-                        "icon": "Deck/Speed_boost1.png",
-                        "frame_2": "Deck/Speed_boost2.png",
                         "color": {
                             "r": 0.0,
                             "g": 1.0,
@@ -5231,8 +5227,6 @@
                     "texto_identidade_bruto": "Diante de um leviatã inabalável, o preparo é a diferença entre a morte e a sobrevida. O item não representa magia, mas a união grotesca de todo recurso orgânico e sintético que Geovana reuniu em seus bolsos, amassados em uma pasta de resistência.",
                     "texto_historia_bruto": "Quando a sombra de um colosso escureceu a arena, Geovana sentiu os joelhos dobrarem. Ela sabia que não iria aguentar. Desesperada, raspou o fundo de seus bolsos: cristais, cascas, ervas corrompidas. Ela engoliu tudo de uma vez. O gosto era de terra podre, mas a ferida no peito fechou.",
                     "texto_mecanicas_bruto": "Restaura uma quantidade vital de saúde de forma imediata. O preparo ideal para quando a barra de vida despenca diante de aberrações maiores e não há tempo para recuar.",
-                    "sprite_ou_textura": "Deck/carta_por1.png",
-                    "icone": "Deck/carta_por1.png",
                     "cor": {
                         "r": 0.379999995231628,
                         "g": 1.0,
@@ -5256,8 +5250,6 @@
                         "name": "Porcao",
                         "nick": "Sopro Vital",
                         "desc": "Sobrevivência improvisada. Restaura o vigor usando restos recolhidos durante as marchas sombrias.",
-                        "icon": "Deck/carta_por1.png",
-                        "frame_2": "Deck/carta_por2.png",
                         "color": {
                             "r": 0.379999995231628,
                             "g": 1.0,
@@ -5312,8 +5304,6 @@
                     "texto_identidade_bruto": "O luto não é um sentimento invisível, ele tem massa. Consumida pela fúria de sua perda, Geovana deixa que o ódio não apenas preencha sua mente, mas flua eletricamente por seu sistema nervoso direto para o cano de sua arma.",
                     "texto_historia_bruto": "Houve um momento em que chorar deixou de fazer sentido. A dor cedeu lugar à ira pura, vibrando nas pontas de seus dedos. O que saiu da arma não foi chumbo, foi uma energia espessa e luminosa, um pedaço da sua própria alma furiosa procurando culpados para aniquilar.",
                     "texto_mecanicas_bruto": "Projéteis crescem em tamanho e dano quanto mais tempo viajam, absorvendo a tensão do ambiente. Excelente para combates de longa distância.",
-                    "sprite_ou_textura": "Deck/carta_odio1.png",
-                    "icone": "Deck/carta_odio1.png",
                     "cor": {
                         "r": 1.0,
                         "g": 0.300000011920929,
@@ -5337,8 +5327,6 @@
                         "name": "Disparo crescente",
                         "nick": "Odio Canalizado",
                         "desc": "Ódio materializado. O projétil engorda e devora a dor da portadora ao rasgar o ar.",
-                        "icon": "Deck/carta_odio1.png",
-                        "frame_2": "Deck/carta_odio2.png",
                         "color": {
                             "r": 1.0,
                             "g": 0.300000011920929,
@@ -5393,8 +5381,6 @@
                     "texto_identidade_bruto": "A tensão no ar se tornou insuportável. Quando a energia de Geovana sobrecarregou além da capacidade biológica, a própria atmosfera em volta dela começou a estalar. Seus tiros abandonaram a cadência normal para se tornarem detonações climáticas.",
                     "texto_historia_bruto": "O universo ao redor parecia zangar-se junto com ela. A energia estática acumulada não encontrava para onde ir, até que ela apertou o gatilho. O estampido não foi o de um tiro, foi o rugido de um raio caindo. Cada projétil virou uma miniatura de tempestade destrutiva.",
                     "texto_mecanicas_bruto": "Aumenta drasticamente a intensidade do ataque. Cada disparo afeta a área em um raio maior, multiplicando a letalidade do impacto inicial como uma tempestade caindo de uma vez só.",
-                    "sprite_ou_textura": "Deck/Carta_tempestade_crescente1.png",
-                    "icone": "Deck/Carta_tempestade_crescente1.png",
                     "cor": {
                         "r": 0.959999978542328,
                         "g": 0.819999992847443,
@@ -5418,8 +5404,6 @@
                         "name": "Tempestade",
                         "nick": "Precisao Critica",
                         "desc": "Estouro voltaico severo. Cada disparo carrega o peso explosivo de três.",
-                        "icon": "Deck/Carta_tempestade_crescente1.png",
-                        "frame_2": "Deck/Carta_tempestade_crescente2.png",
                         "color": {
                             "r": 0.959999978542328,
                             "g": 0.819999992847443,
@@ -5474,8 +5458,6 @@
                     "texto_identidade_bruto": "A Ruptura é feita de monstros, mas o caos ocasionalmente gera milagres tortos. Entre as dimensões corrompidas, um ser aberrante, mas pacífico, decidiu atrelar sua essência à de Geovana, sacrificando a própria integridade para mantê-la forte.",
                     "texto_historia_bruto": "Nas viagens além do tecido da realidade, onde só havia hostilidade, ela encontrou um amigo. Ele não falava, mas entendia a perda. Quando a massa inimiga a cercou, ele abriu mão da própria existência física para preencher o sangue de Geovana com força cósmica.",
                     "texto_mecanicas_bruto": "Aumenta vertiginosamente o dano físico e o empurrão da jogadora. O laço espiritual proporciona um surto de agressividade incontrolável e força brutal para romper defesas.",
-                    "sprite_ou_textura": "Deck/carta_trem1.png",
-                    "icone": "Deck/carta_trem1.png",
                     "cor": {
                         "r": 0.159999996423721,
                         "g": 0.720000028610229,
@@ -5499,8 +5481,6 @@
                         "name": "Trembo",
                         "nick": "Reversao Temporal",
                         "desc": "Laço interdimensional. Um companheiro inesperado que compartilha o peso da existência.",
-                        "icon": "Deck/carta_trem1.png",
-                        "frame_2": "Deck/carta_trem2.png",
                         "color": {
                             "r": 0.159999996423721,
                             "g": 0.720000028610229,
@@ -5555,8 +5535,6 @@
                     "texto_identidade_bruto": "Sobreviver requer pragmatismo sombrio. Cada gota de sangue no chão é desperdício de energia. Geovana forçou a própria biologia a agir como um dreno anômalo, sugando a vitalidade rasgada dos corpos ao redor.",
                     "texto_historia_bruto": "Sangrar sem parar a levou a uma conclusão gélida: se eles a queriam morta, ela usaria a vida deles como combustível. Sem pensar duas vezes, ela aceitou perder mais um traço de sua humanidade. O gosto da energia deles era amargo, mas era absolutamente necessário.",
                     "texto_mecanicas_bruto": "Uma porcentagem do dano causado aos inimigos é imediatamente convertida em vida para a portadora. Vital em combates intensos de desgaste.",
-                    "sprite_ou_textura": "Deck/Carta_roubo_vida1.png",
-                    "icone": "Deck/Carta_roubo_vida1.png",
                     "cor": {
                         "r": 0.949999988079071,
                         "g": 0.100000001490116,
@@ -5580,8 +5558,6 @@
                         "name": "Roubo de Vida",
                         "nick": "Hemofluxo",
                         "desc": "Parasitismo forçado. Drenar a essência das abominações para continuar respirando.",
-                        "icon": "Deck/Carta_roubo_vida1.png",
-                        "frame_2": "Deck/Carta_roubo_vida2.png",
                         "color": {
                             "r": 0.949999988079071,
                             "g": 0.100000001490116,
@@ -5636,8 +5612,6 @@
                     "texto_identidade_bruto": "O recuo e a fricção mecânica são limites físicos obsoletos na mente de Geovana. Ao aprender a canalizar seus fluidos corporais, ela força a arma e seus próprios músculos a uma taxa de disparos insana.",
                     "texto_historia_bruto": "Um inimigo particularmente massivo ria de seus tiros isolados. Foi então que ela parou de calcular e começou a esvaziar. Ela assumiu o gasto colossal da própria energia vital, compreendendo que para matar entidades invulneráveis, o limite do corpo precisava ser ignorado.",
                     "texto_mecanicas_bruto": "Aumenta vertiginosamente a velocidade de ataque. Transforma o intervalo de disparos num muro constante de chumbo, essencial para moer as defesas de chefes gigantescos.",
-                    "sprite_ou_textura": "Deck/carta_onda.png",
-                    "icone": "Deck/carta_onda.png",
                     "cor": {
                         "r": 1.0,
                         "g": 0.879999995231628,
@@ -5661,8 +5635,6 @@
                         "name": "Speed Atack",
                         "nick": "Fluidez Letal",
                         "desc": "Cadência sobre-humana. Ignora limites de disparo por pura necessidade de aniquilação.",
-                        "icon": "Deck/carta_onda.png",
-                        "frame_2": "Deck/carta_onda2.png",
                         "color": {
                             "r": 1.0,
                             "g": 0.879999995231628,
@@ -5717,8 +5689,6 @@
                     "texto_identidade_bruto": "Caminhar é lento demais para quem é caçada pelo tempo. O item ensina o cérebro a desaprender a biologia: ela aceitou que já não é feita estritamente de carne e osso, mas de ondas quânticas manipuláveis.",
                     "texto_historia_bruto": "As paredes estavam fechando. O impacto era certo. Em pânico absoluto, ela não pulou; ela se desconstruiu. A primeira vez quase a matou de dor, como se cada átomo fosse lixado. Mas ela acordou três metros à frente, inteira, e entendeu que as regras físicas haviam acabado.",
                     "texto_mecanicas_bruto": "Teletransporte instantâneo para a direção do movimento. Permite transpor barreiras, escapar de currais letais e confundir hordas agressivas.",
-                    "sprite_ou_textura": "Deck/carta_teleporte1.png",
-                    "icone": "Deck/carta_teleporte1.png",
                     "cor": {
                         "r": 1.0,
                         "g": 0.0,
@@ -5742,8 +5712,6 @@
                         "name": "Teleporte",
                         "nick": "Salto Espacial",
                         "desc": "Transição de estado. Desfazer o corpo em partículas para reaparecer adiante.",
-                        "icon": "Deck/carta_teleporte1.png",
-                        "frame_2": "Deck/carta_teleporte2.png",
                         "color": {
                             "r": 1.0,
                             "g": 0.0,
@@ -5798,8 +5766,6 @@
                     "texto_identidade_bruto": "O vácuo não traz apenas demônios. Um fragmento consciente de rocha anômala, que ela apelidou intimamente de camaradinha rígido. Sob os gritos de incentivo de Geovana, a pedra se expande, nutrida por uma coragem inesperada em um universo despedaçado.",
                     "texto_historia_bruto": "Ela o encontrou nos escombros de uma dimensão esmagada. Era pequeno, inofensivo e duro feito diamante. Ao compartilhar o calor de suas mãos, o fragmento cresceu. Ele não sabe lutar, mas ele sabe como se colocar entre ela e as garras que a rasgariam.",
                     "texto_mecanicas_bruto": "Cria uma fortificação absurda ao redor do corpo. Aumenta a resistência e anula atordoamentos temporariamente, transformando Geovana numa torre blindada.",
-                    "sprite_ou_textura": "Deck/carta_petro1.png",
-                    "icone": "Deck/carta_petro1.png",
                     "cor": {
                         "r": 0.239999994635582,
                         "g": 0.949999988079071,
@@ -5823,8 +5789,6 @@
                         "name": "Petro",
                         "nick": "Sentinela Leal",
                         "desc": "Aliado cristalino. Uma amizade rígida que cresce na adversidade, garantindo proteção encouraçada.",
-                        "icon": "Deck/carta_petro1.png",
-                        "frame_2": "Deck/carta_petro2.png",
                         "color": {
                             "r": 0.239999994635582,
                             "g": 0.949999988079071,
@@ -5879,8 +5843,6 @@
                     "texto_identidade_bruto": "Não é possível apenas atacar às cegas quando o mundo inteiro quer te devorar. Algo físico precisava interceptar os golpes. Geovana pegou a poeira espessa entre os véus dimensionais e a fundiu numa placa invisível, porém brutalmente densa.",
                     "texto_historia_bruto": "Um corte profundo no flanco a ensinou que a esquiva não resolve tudo. Com as mãos sujas de icor alienígena e pó cósmico, ela amassou a própria realidade como se fosse argila, forjando uma placa opaca de contenção antes do golpe fatal pousar.",
                     "texto_mecanicas_bruto": "Gera um escudo forte e imediato que absorve dano antes da saúde principal. Ideal para anular ataques inevitáveis ou bloquear investidas pesadas.",
-                    "sprite_ou_textura": "Deck/carta_defesa1.png",
-                    "icone": "Deck/carta_defesa1.png",
                     "cor": {
                         "r": 0.699999988079071,
                         "g": 0.879999995231628,
@@ -5904,8 +5866,6 @@
                         "name": "Defesa",
                         "nick": "Pele Cronal",
                         "desc": "Barreira improvisada. A matéria-prima de dimensões mortas moldada em um escudo sólido.",
-                        "icon": "Deck/carta_defesa1.png",
-                        "frame_2": "Deck/carta_defesa2.png",
                         "color": {
                             "r": 0.699999988079071,
                             "g": 0.879999995231628,
@@ -5960,8 +5920,6 @@
                     "texto_identidade_bruto": "Não há superstição na Ruptura, apenas mecânicas desconhecidas. Geovana encontrou um peculiar 'trevo' nascido das cinzas do caos. De alguma forma ilógica, carregar esse pequeno artefato distorce as leis estatísticas em favor da sua lâmina.",
                     "texto_historia_bruto": "Tudo dava errado. A arma engasgava, o chão afundava. Mas ao arrancar aquele trevo translúcido do chão morto, as balas começaram a perfurar os ângulos exatos. Ela não sabe explicar o mecanismo quântico, ela apenas agarra aquela chance de chegar ao seu destino.",
                     "texto_mecanicas_bruto": "Aumenta drasticamente todas as taxas de acerto crítico e chances de ocorrência de efeitos benéficos e drops pelo mapa.",
-                    "sprite_ou_textura": "Deck/carta_sorte1.png",
-                    "icone": "Deck/carta_sorte1.png",
                     "cor": {
                         "r": 1.0,
                         "g": 0.660000026226044,
@@ -5985,8 +5943,6 @@
                         "name": "Sorte",
                         "nick": "Anomalia Favoravel",
                         "desc": "Anomalia providencial. Um pequeno broto alienígena que, inexplicavelmente, dobra as probabilidades.",
-                        "icon": "Deck/carta_sorte1.png",
-                        "frame_2": "Deck/carta_sorte2.png",
                         "color": {
                             "r": 1.0,
                             "g": 0.660000026226044,
@@ -6041,8 +5997,6 @@
                     "texto_identidade_bruto": "Se os ratos mutantes podiam inundar os salões com doença e fedor, ela também podia. Geovana extraiu as glândulas pútridas das bestas da catedral e refinou um composto que apodrece o sangue inimigo de dentro para fora.",
                     "texto_historia_bruto": "As criaturas da catedral deixaram nela o cheiro inesquecível da putrefação e cortes infeccionados. Ela sobreviveu à febre, e na convalescença, compreendeu a fórmula do miasma. Eles a deixaram fedida; ela os deixará em decomposição.",
                     "texto_mecanicas_bruto": "Seus disparos passam a infligir uma toxina poderosa. O veneno drena a vida do alvo progressivamente, ignorando pequenas defesas e anulando a regeneração natural dos monstros.",
-                    "sprite_ou_textura": "Deck/carta_poison1.png",
-                    "icone": "Deck/carta_poison1.png",
                     "cor": {
                         "r": 0.680000007152557,
                         "g": 1.0,
@@ -6066,8 +6020,6 @@
                         "name": "Poison",
                         "nick": "Toxina Temporal",
                         "desc": "Vingança miasmática. Veneno purulento aprendido nas masmorras das feras infestadas.",
-                        "icon": "Deck/carta_poison1.png",
-                        "frame_2": "Deck/carta_poison2.png",
                         "color": {
                             "r": 0.680000007152557,
                             "g": 1.0,
@@ -6122,8 +6074,6 @@
                     "texto_identidade_bruto": "Mesmo as abominações da Ruptura obedecem a uma lei da física: a resistência dos materiais falha sob pressão contínua. O item Coletora não foca em mirar com sutileza, foca em pregar o dedo no gatilho até a criatura deixar de existir.",
                     "texto_historia_bruto": "Eles eram densos demais, a carne absorvia os impactos. Mas ela percebeu que havia um limite para tudo. Ela atirou. Atirou. E atirou de novo. A partir de um limiar exato de estresse balístico, a criatura não sangrou, ela apenas evaporou em uma névoa vermelha.",
                     "texto_mecanicas_bruto": "Aplica uma execução sistemática. Após um número específico de disparos contínuos no mesmo alvo, ou ao atingir uma porcentagem baixa de saúde, o inimigo sofre desintegração instantânea.",
-                    "sprite_ou_textura": "Deck/carta_estalo1.png",
-                    "icone": "Deck/carta_estalo1.png",
                     "cor": {
                         "r": 0.949999988079071,
                         "g": 0.0799999982118607,
@@ -6147,8 +6097,6 @@
                         "name": "Coletora",
                         "nick": "Foice do Tempo",
                         "desc": "O esgotamento fatal. O ato ininterrupto de atirar até a presa simplesmente evaporar.",
-                        "icon": "Deck/carta_estalo1.png",
-                        "frame_2": "Deck/carta_estalo2.png",
                         "color": {
                             "r": 0.949999988079071,
                             "g": 0.0799999982118607,
@@ -6203,8 +6151,6 @@
                     "texto_identidade_bruto": "Se eles vão morrer sob os disparos dela, que a morte seja lucrativa. Geovana decifrou o ritmo biológico das bestas, descobrindo o exato momento de ruptura em que a alma da criatura vaza mais energia para o plano material.",
                     "texto_historia_bruto": "Por que se limitar aos poucos orbes que eles derrubavam? Ela notou que golpear e abater as presas em sincronia com o terror delas fazia o ambiente exalar poder. O desespero rende juros, e ela se tornou a maior agiota desse inferno.",
                     "texto_mecanicas_bruto": "Multiplica severamente a taxa e a quantidade de recursos, energia e orbes coletados por abates em sequência. Essencial para construir vantagem precoce na exploração.",
-                    "sprite_ou_textura": "Deck/carta_mercenaria1.png",
-                    "icone": "Deck/carta_mercenaria1.png",
                     "cor": {
                         "r": 1.0,
                         "g": 0.620000004768372,
@@ -6228,8 +6174,6 @@
                         "name": "Mercenaria",
                         "nick": "Contrato de Guerra",
                         "desc": "Extração voraz. Dançar no ritmo da horda para sugar uma quantia indecente de essência.",
-                        "icon": "Deck/carta_mercenaria1.png",
-                        "frame_2": "Deck/carta_mercenaria2.png",
                         "color": {
                             "r": 1.0,
                             "g": 0.620000004768372,
@@ -6284,8 +6228,6 @@
                     "texto_identidade_bruto": "Um conto sussurrado entre viajantes dos mundos distorcidos falava de bestas que mastigavam o destino. Geovana perseguiu os mitos, capturou o conceito e o enjaulou em seu próprio maquinário, adicionando a lenda letal ao seu arsenal de invenções.",
                     "texto_historia_bruto": "A lenda a assustava até o momento em que ela descobriu que poderia usar aquilo. Ela dissecou a abstração da criatura, prendendo o parasita devorador no cano da arma. Não era mais um deus da desgraça, era apenas mais uma de suas armas de aniquilação.",
                     "texto_mecanicas_bruto": "Um sacrifício violento. Troca habilidades ou opções de longo prazo por um pico imediato e absurdo de Dano e invulnerabilidade curtas. O destino deles é apagado para manter o dela.",
-                    "sprite_ou_textura": "Deck/carta-Devorador_de_Destinos1.png",
-                    "icone": "Deck/carta-Devorador_de_Destinos1.png",
                     "cor": {
                         "r": 0.920000016689301,
                         "g": 0.100000001490116,
@@ -6310,8 +6252,6 @@
                         "name": "Devorador de Destinos",
                         "nick": "Devorador de Destinos",
                         "desc": "Mito engarrafado. Uma lenda alienígena convertida em um parasita que devora o futuro alheio.",
-                        "icon": "Deck/carta-Devorador_de_Destinos1.png",
-                        "frame_2": "Deck/carta-Devorador_de_Destinos2.png",
                         "color": {
                             "r": 0.920000016689301,
                             "g": 0.100000001490116,
@@ -6365,8 +6305,6 @@
                     "texto_identidade_bruto": "Nem todo problema precisa ser fuzilado no mesmo segundo. O domínio da ansiedade é uma arma na mão de quem sobrevive. Este item suspende o fluxo de uma ação perigosa, segurando a catástrofe para a manhã seguinte.",
                     "texto_historia_bruto": "Talvez agora não, mas amanhã sim. Ela aprendeu duramente que mergulhar em qualquer lago escuro era morte certa. Ela nunca diz 'nunca', mas aprendeu a dizer 'ainda não'. Ela empurra a anomalia para longe, adiando o embate para quando estiver pronta.",
                     "texto_mecanicas_bruto": "Atrasa temporariamente ações nocivas do inimigo, aplicando estase em uma grande zona, permitindo à portadora reorganizar a arena sem sofrer a pressão completa da horda.",
-                    "sprite_ou_textura": "Deck/carta-Escolha_Adiada1.png",
-                    "icone": "Deck/carta-Escolha_Adiada1.png",
                     "cor": {
                         "r": 0.400000005960464,
                         "g": 0.939999997615814,
@@ -6391,8 +6329,6 @@
                         "name": "Escolha Adiada",
                         "nick": "Reserva Causal",
                         "desc": "Hesitação pragmática. Negar o choque imediato para colher os frutos em outra aurora.",
-                        "icon": "Deck/carta-Escolha_Adiada1.png",
-                        "frame_2": "Deck/carta-Escolha_Adiada2.png",
                         "color": {
                             "r": 0.400000005960464,
                             "g": 0.939999997615814,
@@ -6446,8 +6382,6 @@
                     "texto_identidade_bruto": "Nenhuma máquina de matar opera eternamente sem manutenção. Geovana é feita de carne e tendões rompidos. A Trégua é o momento raríssimo onde ela abaixa a guarda propositalmente, forçando as células a embalarem-se na urgência da cura.",
                     "texto_historia_bruto": "O orgulho estava matando-a mais rápido do que as feras. Uma poça de seu próprio sangue a fez entender que nem sempre poderia embalar nas lutas infinitas. Ela precisava gritar 'pare' para o seu corpo. E quando a matança cessa, a sutura biológica começa.",
                     "texto_mecanicas_bruto": "Desabilita a capacidade ofensiva temporariamente para conceder uma regeneração de vida exponencial e incrivelmente rápida. Apenas aplicável em momentos de cobertura ou isolamento no cenário.",
-                    "sprite_ou_textura": "Deck/carta-Tr_guaRegenerativa1.png",
-                    "icone": "Deck/carta-Tr_guaRegenerativa1.png",
                     "cor": {
                         "r": 0.379999995231628,
                         "g": 1.0,
@@ -6472,8 +6406,6 @@
                         "name": "Trégua Regenerativa",
                         "nick": "Paz Tecidual",
                         "desc": "Aceitação do cansaço. Interromper o massacre para permitir que os próprios tecidos cicatrizem.",
-                        "icon": "Deck/carta-Tr_guaRegenerativa1.png",
-                        "frame_2": "Deck/carta-Tr_guaRegenerativa2.png",
                         "color": {
                             "r": 0.379999995231628,
                             "g": 1.0,
@@ -6527,8 +6459,6 @@
                     "texto_identidade_bruto": "O fogo destrói o que existiu, mas as cinzas guardam a memória da chama. Geovana dominou o processo de queimar as próprias decisões descartadas, permitindo que as sobras reapareçam condensadas com poder vingativo.",
                     "texto_historia_bruto": "O fogo purificou a ruína, mas Geovana notou algo aterrador: as cinzas sempre voltavam, sopradas pelos ventos da Ruptura, mais escuras e densas. Ela parou de temer o fogo e passou a guardar os restos mortais de seus sacrifícios, usando-os como combustível.",
                     "texto_mecanicas_bruto": "Troca uma quantidade considerável de Saúde ou Escudos por um ataque de área massivo (AoE) e um buff contínuo nas ondas seguintes, simbolizando as cinzas fortalecidas.",
-                    "sprite_ou_textura": "Deck/carta-CinzasdaEscolha1.png",
-                    "icone": "Deck/carta-CinzasdaEscolha1.png",
                     "cor": {
                         "r": 1.0,
                         "g": 0.579999983310699,
@@ -6553,8 +6483,6 @@
                         "name": "Cinzas da Escolha",
                         "nick": "Marca de Cinzas",
                         "desc": "Renascimento calcinado. Incinerar o passado para que as brasas retornem letais e inesgotáveis.",
-                        "icon": "Deck/carta-CinzasdaEscolha1.png",
-                        "frame_2": "Deck/carta-CinzasdaEscolha2.png",
                         "color": {
                             "r": 1.0,
                             "g": 0.579999983310699,
@@ -6608,8 +6536,6 @@
                     "texto_identidade_bruto": "Construído a partir de fiação anômala e sucata sintética, o aparelho não se conecta a baterias, mas à espinha de Geovana. Ele sequestra a energia ociosa do corpo, guardando estamina pura para quando os pulmões fecharem.",
                     "texto_historia_bruto": "Muitas vezes, a visão escureceu e a lâmina inimiga desceu. Para não morrer pela exaustão, Geovana criou um capacitor de vida. O aparelho guarda um pulso elétrico visceral, que a eletrocuta e reanima no exato milissegundo em que ela desmaiaria.",
                     "texto_mecanicas_bruto": "Aumenta drasticamente a barra de estamina/fôlego, e funciona como uma vida extra de curto prazo. Se sofrer um golpe que seria letal pela perda de controle, o pulso é liberado, atordoando agressores próximos.",
-                    "sprite_ou_textura": "Deck/carta-ReservadePulso1.png",
-                    "icone": "Deck/carta-ReservadePulso1.png",
                     "cor": {
                         "r": 0.439999997615814,
                         "g": 0.920000016689301,
@@ -6634,8 +6560,6 @@
                         "name": "Reserva de Pulso",
                         "nick": "Cura Guardada",
                         "desc": "O cofre de adrenalina. Um retentor biológico que bombeia sobrevida na hora da execução.",
-                        "icon": "Deck/carta-ReservadePulso1.png",
-                        "frame_2": "Deck/carta-ReservadePulso2.png",
                         "color": {
                             "r": 0.439999997615814,
                             "g": 0.920000016689301,
@@ -6689,8 +6613,6 @@
                     "texto_identidade_bruto": "Não havia armaduras modernas na Ruptura, apenas cadáveres endurecidos. O item é a técnica abjeta de costurar couro anômalo, quitina de colossos mortos e exoesqueletos fraturados sobre as próprias roupas, formando uma gaiola repulsiva.",
                     "texto_historia_bruto": "Após ser estraçalhada repetidas vezes, a repulsa por tocar os mortos desapareceu. Com arame, unhas e força bruta, Geovana arrancou as placas cranianas dos inimigos que executou e teceu uma couraça impenetrável. Ela veste o cemitério de suas vítimas.",
                     "texto_mecanicas_bruto": "Concede bônus colossal de absorção de dano físico e reflete uma pequena fração do ataque aos agressores corpo a corpo que ousam golpear o casulo.",
-                    "sprite_ou_textura": "Deck/carta-CasuloReativo1.png",
-                    "icone": "Deck/carta-CasuloReativo1.png",
                     "cor": {
                         "r": 0.540000021457672,
                         "g": 1.0,
@@ -6715,8 +6637,6 @@
                         "name": "Casulo Reativo",
                         "nick": "Defesa de Rajada",
                         "desc": "A carapaça da morte. Vestir os ossos e cascas calcificadas da escória para suportar o inferno.",
-                        "icon": "Deck/carta-CasuloReativo1.png",
-                        "frame_2": "Deck/carta-CasuloReativo2.png",
                         "color": {
                             "r": 0.540000021457672,
                             "g": 1.0,
@@ -6770,8 +6690,6 @@
                     "texto_identidade_bruto": "Teletransportar-se para locais às escuras é arriscado demais. Geovana recalibrou a invenção para uma solução mais letárgica: a não-existência. O item transforma suas células em ruído de fundo na matriz do universo por segundos cruciais.",
                     "texto_historia_bruto": "Uma materialização infeliz a deixou meio imersa numa rocha pontiaguda. Sangrando e aterrorizada, Geovana percebeu que precisava de segurança. Ao invés de saltar no espaço, saltou na densidade. Tornando-se um fantasma estático, ela deixa hordas e paredes de fogo passarem através dela sem um arranhão.",
                     "texto_mecanicas_bruto": "Paralisa completamente a mobilidade do jogador em troca de intangibilidade e invulnerabilidade absolutas por curtos segundos. Ideal para sobreviver a áreas de explosão massiva ou cargas de chefes inesquiváveis.",
-                    "sprite_ou_textura": "Deck/carta-PassagemIntang_vel1.png",
-                    "icone": "Deck/carta-PassagemIntang_vel1.png",
                     "cor": {
                         "r": 0.720000028610229,
                         "g": 0.899999976158142,
@@ -6796,8 +6714,6 @@
                         "name": "Passagem Intangível",
                         "nick": "Fase Fantasma",
                         "desc": "Estática providencial. Suspender a própria materialidade para evitar a aniquilação física.",
-                        "icon": "Deck/carta-PassagemIntang_vel1.png",
-                        "frame_2": "Deck/carta-PassagemIntang_vel2.png",
                         "color": {
                             "r": 0.720000028610229,
                             "g": 0.899999976158142,
@@ -6851,8 +6767,6 @@
                     "texto_identidade_bruto": "Geovana moldou este dispositivo a partir de fiação nervosa de anomalias mortas e metal retorcido. Quando atirado ao chão, ele cria uma zona de ancoragem que responde ao trauma físico, injetando um pulso curativo logo após o impacto sofrido.",
                     "texto_historia_bruto": "Houve uma investida em que seus joelhos finalmente cederam e ela vomitou sangue. Percebendo que o choque era inevitável, ela construiu uma âncora biônica. Ao ceder à pancada e beijar o chão, o dispositivo empurra a força de volta para seus pulmões.",
                     "texto_mecanicas_bruto": "Se a jogadora receber um dano alto repentino, o item ativa um sistema de recuperação que devolve parte do HP perdido imediatamente, garantindo sobrevida a um golpe crítico.",
-                    "sprite_ou_textura": "Deck/carta-ncoraVital1.png",
-                    "icone": "Deck/carta-ncoraVital1.png",
                     "cor": {
                         "r": 0.340000003576279,
                         "g": 1.0,
@@ -6877,8 +6791,6 @@
                         "name": "Âncora Vital",
                         "nick": "Selo de Retorno",
                         "desc": "Dispositivo de reanimação térrea. Libera um mecanismo no chão que injeta vitalidade após pancadas severas.",
-                        "icon": "Deck/carta-ncoraVital1.png",
-                        "frame_2": "Deck/carta-ncoraVital2.png",
                         "color": {
                             "r": 0.340000003576279,
                             "g": 1.0,
@@ -6932,8 +6844,6 @@
                     "texto_identidade_bruto": "A Ruptura não apenas corta; ela esmaga com gravidade corrompida. O escudo inercial não brilha, ele afunda o ar. Feito de densidade bruta e ódio coagulado, é a preparação física para ser atropelada e não se mover um centímetro.",
                     "texto_historia_bruto": "O soco de um colosso arremessou Geovana através de três paredes. Quando ela acordou entre os escombros, prometeu que nunca mais voaria como uma boneca de pano. Ela condensou matéria escura para fazer um escudo tão pesado que a própria inércia treme ao atingi-la.",
                     "texto_mecanicas_bruto": "Diminui severamente o dano tomado por pancadas diretas e impede o 'knockback' (empurrão) do inimigo, mantendo Geovana fixa em sua posição ofensiva.",
-                    "sprite_ou_textura": "Deck/carta-InerciaCronal1.png",
-                    "icone": "Deck/carta-InerciaCronal1.png",
                     "cor": {
                         "r": 0.560000002384186,
                         "g": 0.740000009536743,
@@ -6958,8 +6868,6 @@
                         "name": "Inercia Cronal",
                         "nick": "Corpo Ancorado",
                         "desc": "Peso da colisão. Um escudo denso projetado para absorver não apenas dano, mas anular a força cinética de impacto.",
-                        "icon": "Deck/carta-InerciaCronal1.png",
-                        "frame_2": "Deck/carta-InerciaCronal2.png",
                         "color": {
                             "r": 0.560000002384186,
                             "g": 0.740000009536743,
@@ -7013,8 +6921,6 @@
                     "texto_identidade_bruto": "Não é clarividência; é hiper-aceleração neural. O pânico de Geovana se afia como uma navalha mental, quebrando os limites do tempo de reação humano para prever o movimento muscular das abominações.",
                     "texto_historia_bruto": "Presa num corredor escuro com as bestas rastejantes, ela sentiu a adrenalina explodir as bordas da sua visão. De repente, ela não via mais as sombras, via os músculos deles retesando no exato momento antes do ataque, quase como se o mundo estivesse em câmera lenta.",
                     "texto_mecanicas_bruto": "Aumenta drasticamente a taxa de esquiva e acertos críticos temporariamente, convertendo a premonição instintiva em aniquilação perfeita e desvios garantidos.",
-                    "sprite_ou_textura": "Deck/carta-LeituraInstante1.png",
-                    "icone": "Deck/carta-LeituraInstante1.png",
                     "cor": {
                         "r": 1.0,
                         "g": 0.839999973773956,
@@ -7039,8 +6945,6 @@
                         "name": "Leitura do Instante",
                         "nick": "Previsao Clara",
                         "desc": "O instinto destrancado. Adrenalina aguda desbloqueia um sexto sentido, revelando os golpes que ainda não caíram.",
-                        "icon": "Deck/carta-LeituraInstante1.png",
-                        "frame_2": "Deck/carta-LeituraInstante2.png",
                         "color": {
                             "r": 1.0,
                             "g": 0.839999973773956,
@@ -7094,8 +6998,6 @@
                     "texto_identidade_bruto": "Aparenta ser apenas uma lasca de quartzo enegrecido, mas emite uma frequência dolorosa para as anomalias da Ruptura. Não é muito maior que o polegar de Geovana, mas afasta feras com um terror invisível.",
                     "texto_historia_bruto": "Arrancado do olho de um colosso extinto. O cristal guarda a agonia da besta, projetando esse medo primordial no ambiente. Geovana o amarra no pescoço; ela pode não assustar os monstros, mas o cristal cuida disso.",
                     "texto_mecanicas_bruto": "Garante um bônus considerável se não houver inimigos por perto. As criaturas perdem vontade de lutar quando entram na zona de proximidade, sendo abatidas mais facilmente de longe.",
-                    "sprite_ou_textura": "Deck/carta-MargenSegura1.png",
-                    "icone": "Deck/carta-MargenSegura1.png",
                     "cor": {
                         "r": 0.259999990463257,
                         "g": 0.899999976158142,
@@ -7120,8 +7022,6 @@
                         "name": "Margem Segura",
                         "nick": "Distancia Certa",
                         "desc": "Aura de repulsa. Um pequeno fragmento cristalino cuja simples presença enfraquece aberrações.",
-                        "icon": "Deck/carta-MargenSegura1.png",
-                        "frame_2": "Deck/carta-MargenSegura2.png",
                         "color": {
                             "r": 0.259999990463257,
                             "g": 0.899999976158142,
@@ -7175,8 +7075,6 @@
                     "texto_identidade_bruto": "Um token físico que desafia a entropia. Quando apertado entre os dedos, a Moeda absorve o desperdício de energia, permitindo que as criações e habilidades de Geovana custem uma fração da força vital.",
                     "texto_historia_bruto": "A magia das dimensões sempre exige sacrifícios violentos. Mas esse fragmento, em formato de moeda morta, parece ser a única coisa que equilibra a balança sem arrancar pedaços da saúde de Geovana. Um troco devolvido pela escuridão.",
                     "texto_mecanicas_bruto": "Reduz significativamente os custos de Estamina ou Mana/Energia das habilidades, mantendo-as estáveis e impedindo penalidades de conjuração rápida.",
-                    "sprite_ou_textura": "Deck/carta-MoedaEstavel1.png",
-                    "icone": "Deck/carta-MoedaEstavel1.png",
                     "cor": {
                         "r": 1.0,
                         "g": 0.720000028610229,
@@ -7201,8 +7099,6 @@
                         "name": "Moeda Estavel",
                         "nick": "Economia Fixa",
                         "desc": "Barganha de sangue. Uma relíquia que reduz drasticamente o custo energético das manifestações.",
-                        "icon": "Deck/carta-MoedaEstavel1.png",
-                        "frame_2": "Deck/carta-MoedaEstavel2.png",
                         "color": {
                             "r": 1.0,
                             "g": 0.720000028610229,
@@ -7256,8 +7152,6 @@
                     "texto_identidade_bruto": "Um pequeno mecanismo giratório ancorado por minérios arrancados das ruínas de um chefe recém-morto. Ele cria um pequeno furacão magnético que não distingue entre sangue, energia e itens cruciais.",
                     "texto_historia_bruto": "Matar o líder do ninho custou muito, e o chão ficou coalhado de recursos úteis no meio do veneno. Com as unhas sujas, Geovana tirou o núcleo magnético da fera e o atrelou ao seu cinto. Agora a matéria vem até ela, não o inverso.",
                     "texto_mecanicas_bruto": "Aumenta vertiginosamente o raio de coleta passiva. Recursos e orbes mortos voam imediatamente para Geovana, sem a necessidade de locomoção perigosa.",
-                    "sprite_ou_textura": "Deck/carta-OrbitaColetora1.png",
-                    "icone": "Deck/carta-OrbitaColetora1.png",
                     "cor": {
                         "r": 0.419999986886978,
                         "g": 1.0,
@@ -7282,8 +7176,6 @@
                         "name": "Orbita Coletora",
                         "nick": "Alcance Neutro",
                         "desc": "Magnetismo forçado. Minério ressonante que gira sugando fragmentos deixados na carnificina.",
-                        "icon": "Deck/carta-OrbitaColetora1.png",
-                        "frame_2": "Deck/carta-OrbitaColetora2.png",
                         "color": {
                             "r": 0.419999986886978,
                             "g": 1.0,
@@ -7337,8 +7229,6 @@
                     "texto_identidade_bruto": "O trauma apaga a memória para proteger a sanidade. Mas Geovana recusa a proteção. Ela cava nas próprias cicatrizes cerebrais para forçar a mente a relembrar ferramentas de abate que ela mesma havia abandonado.",
                     "texto_historia_bruto": "Após dias de sobrevivência, o cérebro dela parecia um arquivo queimado. Quem disse que não posso me recordar do que esqueci? Em um surto epifânico, ela mergulhou nas próprias dores e arrancou de lá esquemas de destruição perfeitamente utilizáveis.",
                     "texto_mecanicas_bruto": "Rerrola opções na tela de escolha ou permite trocar itens do bolso ativo por opções anteriormente descartadas, manipulando o RNG ao seu favor.",
-                    "sprite_ou_textura": "Deck/carta-Pacto_das_Possibilidades1.png",
-                    "icone": "Deck/carta-Pacto_das_Possibilidades1.png",
                     "cor": {
                         "r": 0.959999978542328,
                         "g": 0.5,
@@ -7363,8 +7253,6 @@
                         "name": "Pacto das Possibilidades",
                         "nick": "Primeira Oferta",
                         "desc": "Lembrança dolorosa. Permite resgatar habilidades e recordações esquecidas no fundo da mente arruinada.",
-                        "icon": "Deck/carta-Pacto_das_Possibilidades1.png",
-                        "frame_2": "Deck/carta-Pacto_das_Possibilidades2.png",
                         "color": {
                             "r": 0.959999978542328,
                             "g": 0.5,
@@ -7418,8 +7306,6 @@
                     "texto_identidade_bruto": "Tem males que vêm para os males mesmos. A Ruptura vomita ácido e piche dimensional no chão para restringir movimento, mas Geovana criou uma onda de choque rasteira que converte esses dejetos em ar inofensivo.",
                     "texto_historia_bruto": "Caminhar pelo necrotério das anomalias queimou suas botas até a sola do pé. Chega de desviar da podridão. Com um pisão firme carregado de estática, ela varre o piso imundo, impondo sua própria geografia sobre as tripas dos monstros.",
                     "texto_mecanicas_bruto": "Ativa um pulso que anula dano de piso e armadilhas ambientais de DoT (Damage over Time) no chão, garantindo uma arena segura.",
-                    "sprite_ou_textura": "Deck/carta-SoloConsolidado1.png",
-                    "icone": "Deck/carta-SoloConsolidado1.png",
                     "cor": {
                         "r": 0.779999971389771,
                         "g": 0.920000016689301,
@@ -7444,8 +7330,6 @@
                         "name": "Solo Consolidado",
                         "nick": "Chao Estavel",
                         "desc": "Pulso de decomposição. Desintegra poças ácidas e fluidos nefastos pelo chão, limpando o terreno.",
-                        "icon": "Deck/carta-SoloConsolidado1.png",
-                        "frame_2": "Deck/carta-SoloConsolidado2.png",
                         "color": {
                             "r": 0.779999971389771,
                             "g": 0.920000016689301,
@@ -7499,8 +7383,6 @@
                     "texto_identidade_bruto": "A resistência é ilusão, apenas uma questão de atrito e tempo. Disparos não precisam explodir a blindagem de uma só vez. O item impõe um código onde cada pequeno impacto abre pontos vitais microscópicos na casca inimiga.",
                     "texto_historia_bruto": "Água mole em pedra dura... A couraça de um chefe era impossível de furar com artilharia pesada. Geovana mudou a abordagem: concentrou todos os tiros no exato mesmo centímetro negro da carapaça, até o orgulho e o osso do mostro racharem.",
                     "texto_mecanicas_bruto": "Cada acerto consecutivo diminui a defesa e rigidez do alvo progressivamente. Excelente contra inimigos blindados de barra de vida quilométrica.",
-                    "sprite_ou_textura": "Deck/carta-Fratura_Cronal1.png",
-                    "icone": "Deck/carta-Fratura_Cronal1.png",
                     "cor": {
                         "r": 0.740000009536743,
                         "g": 0.620000004768372,
@@ -7525,8 +7407,6 @@
                         "name": "Fratura Cronal",
                         "nick": "Fragilidade Temporal",
                         "desc": "Múltiplas microfissuras. A percussão ininterrupta que estraçalha carapaças impenetráveis.",
-                        "icon": "Deck/carta-Fratura_Cronal1.png",
-                        "frame_2": "Deck/carta-Fratura_Cronal2.png",
                         "color": {
                             "r": 0.740000009536743,
                             "g": 0.620000004768372,
@@ -7580,8 +7460,6 @@
                     "texto_identidade_bruto": "O caos não pode ser totalmente domesticado. Ocasionalmente, as armas de Geovana produzem uma falha crítica tão grotesca que o disparo incha e colapsa sob seu próprio peso, aniquilando meia sala.",
                     "texto_historia_bruto": "No calor de um tiroteio interminável contra uma horda, o cano sobreaqueceu. Em vez de travar, o gatilho expeliu uma massa incandescente e ruidosa. Ao chocar no peito de um monstro, o tiro falhou... evaporando as criaturas num raio imenso.",
                     "texto_mecanicas_bruto": "Periodicamente, substitui o tiro base por um disparo grotesco e instável de área, causando um massivo dano AoE (Area of Effect).",
-                    "sprite_ou_textura": "Deck/carta-Pulso_Desestabilizador1.png",
-                    "icone": "Deck/carta-Pulso_Desestabilizador1.png",
                     "cor": {
                         "r": 1.0,
                         "g": 0.419999986886978,
@@ -7606,8 +7484,6 @@
                         "name": "Pulso Desestabilizador",
                         "nick": "Explosao Instavel",
                         "desc": "Falha balística. Uma aberração de disparo que se recusa a manter forma, explodindo como um canhão de área.",
-                        "icon": "Deck/carta-Pulso_Desestabilizador1.png",
-                        "frame_2": "Deck/carta-Pulso_Desestabilizador2.png",
                         "color": {
                             "r": 1.0,
                             "g": 0.419999986886978,
@@ -7661,8 +7537,6 @@
                     "texto_identidade_bruto": "O cerco ativa o cérebro reptiliano. O pânico de Geovana não a paralisa, ele sobe pelos poros como adrenalina pura, forçando-a a vomitar chumbo em 360 graus contra o abismo.",
                     "texto_historia_bruto": "Eles a encurralaram. Centenas deles, respirando no seu pescoço. O medo deveria ter sido o fim, mas ela pensou: meu medo, minha força. Fechando os olhos e gritando, atirou para todo lado sem soltar o gatilho até não sobrar nada.",
                     "texto_mecanicas_bruto": "Aumenta brutalmente o dano, penetração e taxa de disparo de acordo com o número de inimigos que cercam o personagem a curtas distâncias.",
-                    "sprite_ou_textura": "Deck/carta-Press_o_de_Cerco1.png",
-                    "icone": "Deck/carta-Press_o_de_Cerco1.png",
                     "cor": {
                         "r": 1.0,
                         "g": 0.779999971389771,
@@ -7687,8 +7561,6 @@
                         "name": "Pressao de Cerco",
                         "nick": "Alvo Cercado",
                         "desc": "Paranoia violenta. Quanto maior o medo e a proximidade, maior a barragem disparada.",
-                        "icon": "Deck/carta-Press_o_de_Cerco1.png",
-                        "frame_2": "Deck/carta-Press_o_de_Cerco2.png",
                         "color": {
                             "r": 1.0,
                             "g": 0.779999971389771,
@@ -7742,8 +7614,6 @@
                     "texto_identidade_bruto": "O ritmo previsível não quebra monstros. Mudar bruscamente o fluxo de ataque — intercalando cinética com explosões rituais — desorienta o cérebro anômalo das feras, aumentando o impacto sofrido.",
                     "texto_historia_bruto": "Ela percebeu que ao fuzilar e usar seus construtos intercaladamente, ela não apenas poupava força, ela causava tontura. A biologia deles não suporta a troca abrupta das físicas do universo de Geovana.",
                     "texto_mecanicas_bruto": "Usar uma habilidade aumenta absurdamente o dano do próximo ataque básico, e atacar buffa o uso da próxima habilidade. A dança mortal do dano massivo.",
-                    "sprite_ou_textura": "Deck/carta-Choque_de_Fontes1.png",
-                    "icone": "Deck/carta-Choque_de_Fontes1.png",
                     "cor": {
                         "r": 0.720000028610229,
                         "g": 0.959999978542328,
@@ -7768,8 +7638,6 @@
                         "name": "Choque de Fontes",
                         "nick": "Interferencia Temporal",
                         "desc": "Dissonância cognitiva. A alternância perfeita entre disparo e habilidade gera concussões.",
-                        "icon": "Deck/carta-Choque_de_Fontes1.png",
-                        "frame_2": "Deck/carta-Choque_de_Fontes2.png",
                         "color": {
                             "r": 0.720000028610229,
                             "g": 0.959999978542328,
@@ -7823,8 +7691,6 @@
                     "texto_identidade_bruto": "Um dardo secundário alojado clandestinamente no cano principal. O impacto não apenas sangra, ele trava instantaneamente o fluxo vital da criatura, prendendo-a por instantes intermináveis na própria agonia.",
                     "texto_historia_bruto": "Com as sobras de travas hidráulicas da base, Geovana desenhou algo abjeto. O dispositivo voa acoplado ao tiro, cravando-se na nuca do alvo. A abominação não entende por que não consegue se mexer, apenas fica vulnerável ao próximo massacre.",
                     "texto_mecanicas_bruto": "Tiros têm grande chance de infligir Atordoamento (Stun) e Imobilização temporária na vítima, cortando animações e aproximações brutas.",
-                    "sprite_ou_textura": "Deck/carta-Ferrolho_de_Ruptura1.png",
-                    "icone": "Deck/carta-Ferrolho_de_Ruptura1.png",
                     "cor": {
                         "r": 0.920000016689301,
                         "g": 0.579999983310699,
@@ -7849,8 +7715,6 @@
                         "name": "Ferrolho de Ruptura",
                         "nick": "Prego Espacial",
                         "desc": "Prego paralisante. Um pequeno parasita cibernético disfarçado dentro do projétil.",
-                        "icon": "Deck/carta-Ferrolho_de_Ruptura1.png",
-                        "frame_2": "Deck/carta-Ferrolho_de_Ruptura2.png",
                         "color": {
                             "r": 0.920000016689301,
                             "g": 0.579999983310699,
@@ -7904,8 +7768,6 @@
                     "texto_identidade_bruto": "Os monstros da Ruptura se acham deuses inquebráveis, até verem a vida despencar. Eles sentem medo da dor. O item cheira o pânico bioquímico e força Geovana a punir com ainda mais crueldade as feras que já estão desabando.",
                     "texto_historia_bruto": "A casca dos colossos é espessa, mas quando estão à beira da morte, eles guincham e fogem como ratos. O pânico deles é música para Geovana. É aí que ela puxa a faca e estilhaça quem acreditava ser invencível.",
                     "texto_mecanicas_bruto": "Inimigos com menos vida recebem dano progressivamente muito maior. Uma ferramenta essencial de 'execute' que encurta brigas longas contra alvos massivos.",
-                    "sprite_ou_textura": "Deck/carta-Limiar_de_Colapso1.png",
-                    "icone": "Deck/carta-Limiar_de_Colapso1.png",
                     "cor": {
                         "r": 1.0,
                         "g": 0.419999986886978,
@@ -7930,8 +7792,6 @@
                         "name": "Limiar de Colapso",
                         "nick": "Ruptura Vital",
                         "desc": "Execução sádica. A força ofensiva cresce drasticamente conforme as presas agonizam e entram em pânico.",
-                        "icon": "Deck/carta-Limiar_de_Colapso1.png",
-                        "frame_2": "Deck/carta-Limiar_de_Colapso2.png",
                         "color": {
                             "r": 1.0,
                             "g": 0.419999986886978,
@@ -7985,8 +7845,6 @@
                     "texto_identidade_bruto": "Esquivar não é fugir, é preparar o balanço. A percepção do perigo extremo infla a adrenalina de Geovana, e ao fintar um raio de morte certa, ela condensa essa força reativa no dedo.",
                     "texto_historia_bruto": "Um soco abissal quase arrancou sua cabeça fora. Desviar daquilo ensinou a ela que a vida realmente corre perigo ali. A gratidão por não morrer imediatamente se transmutou num coice de retribuição, cuspindo chumbo violento contra o pescoço do monstro.",
                     "texto_mecanicas_bruto": "Após uma esquiva bem-sucedida ou perfeita (Perfect Dodge), o dano do contra-ataque é multiplicado de forma monstruosa, encorajando reações ágeis a ataques perigosos.",
-                    "sprite_ou_textura": "Deck/carta-Desvio_de_Probabilidade1.png",
-                    "icone": "Deck/carta-Desvio_de_Probabilidade1.png",
                     "cor": {
                         "r": 0.740000009536743,
                         "g": 0.479999989271164,
@@ -8011,8 +7869,6 @@
                         "name": "Desvio de Probabilidade",
                         "nick": "Quase Acerto",
                         "desc": "Troco letal. Desviar com sucesso carrega a arma para retribuir o triplo da destruição evitada.",
-                        "icon": "Deck/carta-Desvio_de_Probabilidade1.png",
-                        "frame_2": "Deck/carta-Desvio_de_Probabilidade2.png",
                         "color": {
                             "r": 0.740000009536743,
                             "g": 0.479999989271164,
@@ -8066,8 +7922,6 @@
                     "texto_identidade_bruto": "Não existe honra em um tiroteio interdimensional. Se o monstro possui costas, ele possui covardia biológica. O item sintoniza a mira exatamente onde as placas de armadura não se conectam.",
                     "texto_historia_bruto": "Eles tentaram flanqueá-la tantas vezes que se tornaram previsíveis. Geovana observou a anatomia de um devorador. A espinha não tem proteção. Desde aquele dia, ela adora quando um inimigo se distrai.",
                     "texto_mecanicas_bruto": "Multiplicador fixo absurdo para todos os danos e ataques aplicados nas costas ou em flancos expostos do adversário. Sinergiza de forma brutal com habilidades de esquiva, clone ou distração.",
-                    "sprite_ou_textura": "Deck/carta-Ponto_Cego1.png",
-                    "icone": "Deck/carta-Ponto_Cego1.png",
                     "cor": {
                         "r": 1.0,
                         "g": 0.860000014305115,
@@ -8092,8 +7946,6 @@
                         "name": "Ponto Cego",
                         "nick": "Ataque pelas Costas",
                         "desc": "O carniceiro das sombras. Ataques pelas costas obliteram vulnerabilidades espinhais.",
-                        "icon": "Deck/carta-Ponto_Cego1.png",
-                        "frame_2": "Deck/carta-Ponto_Cego2.png",
                         "color": {
                             "r": 1.0,
                             "g": 0.860000014305115,
@@ -8147,8 +7999,6 @@
                     "texto_identidade_bruto": "A Ruptura deixou um gosto químico no paladar de Geovana, uma sede progressiva por destruição estruturada. Um, dois, BOOM. A repetição cria um mandamento fatal, acumulando força inercial na câmara de ignição.",
                     "texto_historia_bruto": "Contar passos aliviava o medo antes de tudo quebrar. Agora ela conta tiros. O primeiro rasga, o segundo aprofunda, e o terceiro... o terceiro carrega toda a agonia reprimida. Quanto mais ela atira, mais a sede pela explosão rítmica cresce.",
                     "texto_mecanicas_bruto": "Mecânica clássica de 3-hits. O terceiro disparo consecutivo sempre causará dano brutal, com explosão de área (AoE) e efeito de trituração garantido.",
-                    "sprite_ou_textura": "Deck/carta-Mandamento_da_Ruptura1.png",
-                    "icone": "Deck/carta-Mandamento_da_Ruptura1.png",
                     "cor": {
                         "r": 0.939999997615814,
                         "g": 0.699999988079071,
@@ -8173,8 +8023,6 @@
                         "name": "Mandamento da Ruptura",
                         "nick": "Terceira Lei",
                         "desc": "Compasso destrutivo. A matemática do gatilho onde o terceiro passo gera o apocalipse.",
-                        "icon": "Deck/carta-Mandamento_da_Ruptura1.png",
-                        "frame_2": "Deck/carta-Mandamento_da_Ruptura2.png",
                         "color": {
                             "r": 0.939999997615814,
                             "g": 0.699999988079071,
@@ -8228,8 +8076,6 @@
                     "texto_identidade_bruto": "Se não pode voltar para antes da Ruptura, Geovana pode refazer os últimos milissegundos do combate. A Carta Zero não é criação, é otimização: uma realidade onde o erro não aconteceu e a manobra foi perfeita.",
                     "texto_historia_bruto": "Ela escorregou no sangue e quase foi fatiada. Num grito, desejou um desvio melhorado. O universo dobrou-se sobre si, abrindo uma fresta temporal em que o escorregão foi um salto perfeitamente calculado, aprimorando o que ela já sabia fazer.",
                     "texto_mecanicas_bruto": "Melhora, zera tempo de recarga ou amplifica a eficácia do principal sistema evasivo e das defesas mecânicas, consertando deslizes e elevando Geovana a um nível intocável.",
-                    "sprite_ou_textura": "Deck/carta-Zero1.png",
-                    "icone": "Deck/carta-Zero1.png",
                     "cor": {
                         "r": 0.899999976158142,
                         "g": 0.959999978542328,
@@ -8254,8 +8100,6 @@
                         "name": "Carta Zero",
                         "nick": "Origem Numerica",
                         "desc": "A refação quântica. Reescreve a linha temporal da esquiva, aprimorando as reações originais.",
-                        "icon": "Deck/carta-Zero1.png",
-                        "frame_2": "Deck/carta-Zero2.png",
                         "color": {
                             "r": 0.899999976158142,
                             "g": 0.959999978542328,
@@ -8309,8 +8153,6 @@
                     "texto_identidade_bruto": "Abominações caem e apodrecem, mas o olho de um cronogoto guarda a memória da carne viva. O item inverte os fluxos locais, trazendo a matéria destruída de volta sem suas almas vazias, reconstruindo um exército falso para apanhar no lugar de Geovana.",
                     "texto_historia_bruto": "O cronófago engolia o tempo; ela o arrancou do rosto dele. Agora, os inimigos mortos refazem seus passos invertidos, erguendo-se frouxos não para lutar, mas para tomar as balas que seriam dela, atraindo as hordas irracionais para baterem na própria espécie.",
                     "texto_mecanicas_bruto": "Inimigos abatidos deixam de morrer temporariamente, sendo sugados de volta pelo tempo apenas para agirem como iscas, bloqueando visão, atraindo o agro inimigo e recebendo o fogo cerrado.",
-                    "sprite_ou_textura": "Deck/carta-Necrocronismo1.png",
-                    "icone": "Deck/carta-Necrocronismo1.png",
                     "cor": {
                         "r": 0.46000000834465,
                         "g": 1.0,
@@ -8335,8 +8177,6 @@
                         "name": "Necrocronismo",
                         "nick": "Aliados Espectrais",
                         "desc": "Ressureição temporal das cascas. Um amuleto do cronogoto que retrocede o cadáver para usá-lo como isca.",
-                        "icon": "Deck/carta-Necrocronismo1.png",
-                        "frame_2": "Deck/carta-Necrocronismo2.png",
                         "color": {
                             "r": 0.46000000834465,
                             "g": 1.0,
@@ -8390,8 +8230,6 @@
                     "texto_identidade_bruto": "Um órgão biônico disforme, retirado do peito de um errante. Ele não pulsava com sangue, mas com a estática opressiva da não-matéria. Conduzir um choque nele reverte a polaridade gravitacional da vida.",
                     "texto_historia_bruto": "Ela abriu o tórax de um deles e achou essa pedra negra ruidosa. Parecia bater devagar, um coração adoentado. Quando ela o arremessou num bando de perseguidores com um feixe de tiro para ativá-lo, a explosão engoliu o som, a luz e as criaturas. Quase engoliu a Geovana também.",
                     "texto_mecanicas_bruto": "Um lançamento devastador de longo tempo de recarga, que, quando detonado remotamente, gera um buraco incandescente eliminando matéria absoluta. Funciona quase como um wipe do mapa local.",
-                    "sprite_ou_textura": "Deck/carta-Cora_o_de_Antimat_ria1.png",
-                    "icone": "Deck/carta-Cora_o_de_Antimat_ria1.png",
                     "cor": {
                         "r": 0.759999990463257,
                         "g": 0.239999994635582,
@@ -8416,8 +8254,6 @@
                         "name": "Coração de Antimatéria",
                         "nick": "Implosao Instavel",
                         "desc": "O pulso invertido. Um núcleo errante de puro vácuo termodinâmico arremessado na horda.",
-                        "icon": "Deck/carta-Cora_o_de_Antimat_ria1.png",
-                        "frame_2": "Deck/carta-Cora_o_de_Antimat_ria2.png",
                         "color": {
                             "r": 0.759999990463257,
                             "g": 0.239999994635582,
@@ -8471,8 +8307,6 @@
                     "texto_identidade_bruto": "A matemática suja do massacre. Se o inimigo morre com dez de dano e a bala daria cem, a energia das noventa balas fantasmas não afunda no solo. O cofre as recolhe.",
                     "texto_historia_bruto": "Após desintegrar uma praga minúscula com um tiro de canhão cinético, Geovana sentiu pena do desperdício. Usando o cofre vazio da Instalação Omega, ela inventou um dreno de sobras ofensivas. Agora, ela tritura feras fracas e despeja esse inferno concentrado no crânio de quem realmente aguenta.",
                     "texto_mecanicas_bruto": "O excesso do dano 'overkill' feito a alvos menores enche um medidor interno no cofre. Quando acionado, despeja todo esse dano absurdo de uma só vez, rasgando as defesas das aberrações massivas.",
-                    "sprite_ou_textura": "Deck/carta-Cofre_do_Excesso1.png",
-                    "icone": "Deck/carta-Cofre_do_Excesso1.png",
                     "cor": {
                         "r": 1.0,
                         "g": 0.280000001192093,
@@ -8497,8 +8331,6 @@
                         "name": "Cofre do Excesso",
                         "nick": "Reserva de Overkill",
                         "desc": "Economia de aniquilação. Absorve a força desperdiçada nos abates para afogar oponentes formidáveis.",
-                        "icon": "Deck/carta-Cofre_do_Excesso1.png",
-                        "frame_2": "Deck/carta-Cofre_do_Excesso2.png",
                         "color": {
                             "r": 1.0,
                             "g": 0.280000001192093,

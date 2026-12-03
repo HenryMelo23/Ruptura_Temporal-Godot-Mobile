@@ -2832,24 +2832,18 @@ function loadCardCatalogIndex() {
     }
   };
   try {
-    const jsonCatalog = JSON.parse(fs.readFileSync(path.join(PROJECT_PATH, "cartas_loja.json"), "utf8"));
-    for (const card of Array.isArray(jsonCatalog) ? jsonCatalog : []) {
-      indexCard(card.icone, [card.id, card.nome, card.subtitulo]);
+    // Cartas viraram itens: o icone e a sprite do item (assets/sprites/items).
+    const manifest = JSON.parse(fs.readFileSync(path.join(PROJECT_PATH, "assets", "sprites", "items", "manifest.json"), "utf8"));
+    for (const [key, entry] of Object.entries(manifest || {})) {
+      indexCard(`items/${key}.png`, [entry && entry.card, entry && entry.item]);
     }
-    const gdscriptCatalogs = [
-      path.join(PROJECT_PATH, "scripts", "main_runtime_state.gd"),
-      path.join(PROJECT_PATH, "scripts", "catalog", "card_catalog_definitions.gd")
-    ];
-    for (const catalogPath of gdscriptCatalogs) {
-      const source = fs.readFileSync(catalogPath, "utf8");
-      for (const line of source.split(/\r?\n/)) {
-        if (!line.includes('"icon": "Deck/')) continue;
-        const icon = line.match(/"icon"\s*:\s*"([^"]+)"/);
-        const name = line.match(/"name"\s*:\s*"([^"]+)"/);
-        const id = line.match(/"id"\s*:\s*"([^"]+)"/);
-        const nick = line.match(/"nick"\s*:\s*"([^"]+)"/);
-        indexCard(icon && icon[1], [name && name[1], id && id[1], nick && nick[1]]);
-      }
+    const cardSource = fs.readFileSync(path.join(PROJECT_PATH, "scripts", "main_runtime_state.gd"), "utf8");
+    for (const line of cardSource.split(/\r?\n/)) {
+      const name = line.match(/^\s*\{"name"\s*:\s*"([^"]+)"/);
+      const nick = line.match(/"nick"\s*:\s*"([^"]+)"/);
+      if (!name || !nick) continue;
+      const icon = cardCatalogIndex.get(normalizedCatalogKey(name[1]));
+      indexCard(icon, [nick[1]]);
     }
   } catch (error) {
     console.error(`failed to index card catalog: ${error.message}`);

@@ -79,6 +79,7 @@ func _run() -> void:
 	_check_strikes()
 	_check_gnomon_and_blackout()
 	_check_pause_and_double()
+	await _cleanup_game()
 	if failures.is_empty():
 		print("BOSS_INTERFERENCE_SMOKE_OK phases=1,2,3,4,6,7,8,9,10")
 		quit(0)
@@ -87,6 +88,25 @@ func _run() -> void:
 		for f in failures:
 			print(" - " + f)
 		quit(1)
+
+
+func _cleanup_game() -> void:
+	game.mode = "menu"
+	game._cleanup_runtime_resources()
+	game.music_player.stop()
+	game.music_player.stream = null
+	game.rain_audio_player.stop()
+	game.rain_audio_player.stream = null
+	for player in game.sfx_players:
+		player.stop()
+		player.stream = null
+	game.audio_streams.clear()
+	game.textures.clear()
+	root.remove_child(game)
+	game.free()
+	game = null
+	for _frame in range(4):
+		await process_frame
 
 
 func _check_clock() -> void:
@@ -205,6 +225,18 @@ func _check_strikes() -> void:
 	hp = int(game.player_hp)
 	_tick(Strikes.FIRE_WARN + 1.2)
 	_check(int(game.player_hp) < hp, "faixa de fogo queima")
+	# Voo da Fenix: no minimo 7 passagens seguidas (pedido de 02/12), depois descanso.
+	var passes: Dictionary = {}
+	var elapsed_flight := 0.0
+	while elapsed_flight < float(Strikes.FIRE_MIN_PASSES) * Strikes.fire_pass_gap(0) + 0.5:
+		_tick(STEP)
+		elapsed_flight += STEP
+		for h in ctl.hazards:
+			if String(h["kind"]) == "fire":
+				passes[int(h.get("pass", -1))] = true
+	_check(passes.size() >= Strikes.FIRE_MIN_PASSES, "fenix passa pelo menos 7 vezes no voo (%d)" % passes.size())
+	_check(int(ctl.fire_passes_left) == 0 and float(ctl.strike_timer) > 0.0, "voo termina e a fenix descansa")
+	_check(Strikes.fire_passes(6) > Strikes.fire_passes(0) and Strikes.fire_passes(0) >= 7, "mais passagens com o tempo")
 	# Holofote (10): trava e o rojao cai.
 	_fresh_run(10, 600.1)
 	hp = int(game.player_hp)

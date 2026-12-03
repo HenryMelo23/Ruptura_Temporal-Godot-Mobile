@@ -604,6 +604,7 @@ func reroll() -> void:
 		game.shop_reroll_index += 1
 		game._record_telemetry_shop_reroll(is_free, paid_cost)
 		game._add_card_unlock_progress("shop_rerolls", 1.0)
+		game._merchant_dimension().on_shop_reroll()
 		game.shop_cards = game._roll_shop_cards("reroll")
 		game.shop_selected = 0
 		game.shop_select_pulse_index = 0

@@ -127,10 +127,20 @@ func _run() -> void:
 	game.mode = "menu"
 	_restore_saves()
 	game._cleanup_runtime_resources()
+	game.music_player.stop()
+	game.music_player.stream = null
+	game.rain_audio_player.stop()
+	game.rain_audio_player.stream = null
+	for player in game.sfx_players:
+		player.stop()
+		player.stream = null
+	game.audio_streams.clear()
+	game.textures.clear()
 	root.remove_child(game)
 	game.free()
 	game = null
-	await process_frame
+	for _frame in range(4):
+		await process_frame
 	print("CHRONO_GIF_CAPTURE_DONE")
 	quit(0)
 

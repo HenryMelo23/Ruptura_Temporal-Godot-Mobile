@@ -38,6 +38,11 @@ const COUNTDOWN_SECONDS := 15.0
 ## Cada DNA de chefe ainda nao fundido na entrada da +15 s no relogio da
 ## oficina: tempo de ir ate a maquina de fusao sem perder a loja.
 const DNA_BONUS_SECONDS := 15.0
+## 02/12: cada reroll gasto (gratis ou pago) na bancada da +4 s no relogio da
+## oficina, ate +20 s por visita (5 rerolls). Trocar a vitrine custa tempo de
+## leitura; o teto impede esticar a fenda so rolando cartas.
+const REROLL_BONUS_SECONDS := 4.0
+const REROLL_BONUS_MAX_SECONDS := 20.0
 const COLLAPSE_TIME := 1.4
 
 var core: Node = null
@@ -52,6 +57,8 @@ var collapsing := 0.0
 var frozen_run_seconds := 0.0
 ## Bonus de DNA aplicado nesta visita (o HUD mostra; o limite ja inclui).
 var dna_bonus := 0.0
+## Bonus de reroll ja somado nesta visita (o limite ja inclui).
+var reroll_bonus := 0.0
 var entry_age := 0.0
 var talked_this_visit := false
 ## A bancada so reabre depois que ela se afasta: senao a loja colaria nela.
@@ -199,7 +206,21 @@ func budget_cards() -> int:
 
 
 func _limit_for(cards: int) -> float:
-	return maxf(float(cards) * SECONDS_PER_CARD, MIN_SECONDS) + dna_bonus
+	return maxf(float(cards) * SECONDS_PER_CARD, MIN_SECONDS) + dna_bonus + reroll_bonus
+
+
+## Gancho do reroll da loja: soma tempo na fenda enquanto o relogio corre.
+## Devolve os segundos ganhos (0 fora da oficina, fenda estavel ou no teto).
+func on_shop_reroll() -> float:
+	if not active or core == null or stable():
+		return 0.0
+	var granted: float = minf(REROLL_BONUS_SECONDS, REROLL_BONUS_MAX_SECONDS - reroll_bonus)
+	if granted <= 0.0:
+		return 0.0
+	reroll_bonus += granted
+	limit += granted
+	core._add_text("+%ds NA FENDA" % int(round(granted)), core.player_pos + Vector2(0, -132), Color(0.55, 0.95, 1.0), 1.0, 18)
+	return granted
 
 
 func reset_run() -> void:
@@ -285,6 +306,7 @@ func enter() -> bool:
 	mp_last_second_announced = -1
 	mp_budget_cards = budget_cards()
 	dna_bonus = DNA_BONUS_SECONDS * float(dna.total_dna())
+	reroll_bonus = 0.0
 	limit = _limit_for(mp_budget_cards)
 	if multiplayer_room():
 		# Cada um anuncia o proprio orcamento; a sala fica com o maior.

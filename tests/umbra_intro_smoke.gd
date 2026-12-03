@@ -48,9 +48,7 @@ func _run() -> void:
 		root.size = Vector2i(1280, 720)
 	game.startup_thanks_done = true
 	game._start_game()
-	game._story().queue.clear()
 	game._advance_to_phase(5)
-	game._story().queue.clear()
 	game.mode = "game"
 	game.player_start_down_fall_timer = 0.0
 	game.player_start_down_landing_timer = 0.0
@@ -134,14 +132,14 @@ func _run() -> void:
 	game.boss_dead = false
 	game.boss_call_timer = -1.0
 	game.mode = "game"
-	game._story().seen[RTUmbraIntro.SEEN_KEY] = true
+	game._umbra_intro().seen[RTUmbraIntro.SEEN_KEY] = true
 	intro.reset_for_phase()
 	intro.start()
 	_check(intro.can_skip, "deveria poder pular depois de ver")
 	intro.skip()
 	_check(not intro.active and game.mode == "game" and game.boss_active, "pular deveria ir direto para a batalha")
 	# Resposta da Geovana muda a cada run (rodizio das 5).
-	game._story().seen[RTUmbraIntro.REPLY_KEY] = 3
+	game._umbra_intro().seen[RTUmbraIntro.REPLY_KEY] = 3
 	intro.reset_for_phase()
 	intro.start()
 	var reply_found := false

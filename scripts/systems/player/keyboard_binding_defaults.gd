@@ -9,15 +9,15 @@ const KEY_PREFIX := "KEY:"
 const MOUSE_PREFIX := "MOUSE:"
 const CURSOR_ATTACK_BINDING := MOUSE_PREFIX + "1" # MOUSE_BUTTON_LEFT
 
-## Ordem do save (`_keyboard_binding_serialization_order`): o slot "shop" e
-## legado e nao aparece na tela.
+## Ordem do save (`_keyboard_binding_serialization_order`): os slots "shop" e
+## "dance" (roda de emojis, removida em 02/12) sao legados e nao aparecem na tela.
 const DEFAULTS: Dictionary = {
 	"attack": KEY_PREFIX + "32", # SPACE
 	"skill": KEY_PREFIX + "81", # Q
 	"secondary": KEY_PREFIX + "69", # E
 	"dash": KEY_PREFIX + "4194325", # SHIFT
 	"lacerante_empower": KEY_PREFIX + "74", # J
-	"dance": KEY_PREFIX + "79", # O
+	"dance": "", # slot legado, sem tecla
 	"pause": KEY_PREFIX + "4194305", # ESCAPE
 	"shop": KEY_PREFIX + "80", # P
 	"boss": KEY_PREFIX + "82", # R

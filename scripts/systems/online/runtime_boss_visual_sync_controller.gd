@@ -114,6 +114,7 @@ func pack(game: Node) -> Dictionary:
 				"boss3_miasma_target_peer_id": game.boss3_miasma_target_peer_id,
 				"boss3_miasma_clone_timer": game.boss3_miasma_clone_timer,
 				"boss3_miasma_clone_positions": game.boss3_miasma_clone_positions.duplicate(true),
+				"boss3_clone_bursts": game.boss3_clone_burst.bursts.duplicate(true),
 				"boss3_miasma_clone_reveal_timer": game.boss3_miasma_clone_reveal_timer,
 				"boss3_miasma_qte_required": game.boss3_miasma_qte_required,
 				"boss3_miasma_qte_taps": game.boss3_miasma_qte_taps,
@@ -389,6 +390,7 @@ func apply(game: Node, snapshot_data) -> void:
 	game.boss3_miasma_target_peer_id = int(data.get("boss3_miasma_target_peer_id", game.boss3_miasma_target_peer_id))
 	game.boss3_miasma_clone_timer = float(data.get("boss3_miasma_clone_timer", game.boss3_miasma_clone_timer))
 	game.boss3_miasma_clone_positions = Array(data.get("boss3_miasma_clone_positions", game.boss3_miasma_clone_positions)).duplicate(true)
+	game.boss3_clone_burst.bursts = Array(data.get("boss3_clone_bursts", game.boss3_clone_burst.bursts)).duplicate(true)
 	game.boss3_miasma_clone_reveal_timer = float(data.get("boss3_miasma_clone_reveal_timer", game.boss3_miasma_clone_reveal_timer))
 	game.boss3_miasma_qte_required = int(data.get("boss3_miasma_qte_required", game.boss3_miasma_qte_required))
 	game.boss3_miasma_qte_taps = int(data.get("boss3_miasma_qte_taps", game.boss3_miasma_qte_taps))

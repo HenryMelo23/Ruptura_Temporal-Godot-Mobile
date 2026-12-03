@@ -36,7 +36,7 @@ func _seed_catalog_textures() -> void:
 				game.textures["aura_" + String(item["key"])] = dummy_texture
 			if item.has("texture"):
 				game.textures[String(item["texture"])] = dummy_texture
-			if item.has("icon"):
+			if String(item.get("kind", "")) == "card":
 				game.textures["card_" + String(item["name"])] = dummy_texture
 	game._catalog_reset_tab(0)
 
