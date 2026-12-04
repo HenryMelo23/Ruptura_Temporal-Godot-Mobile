@@ -3,6 +3,9 @@ extends Node2D
 
 ## Camada visual elevada para os mesmos objetos que RTMapPropColliders torna
 ## solidos. Reamostra a arte original do atlas; nao cria nem altera colisao.
+## Com <map_key>_props.png (tools/build_map_prop_masks.py) o relevo usa o recorte
+## preciso (canal L) e a sombra ja borrada offline (canal A): 1 amostra, sem blur
+## por quadro. Sem o arquivo, segue o contorno do SDF de colisao.
 
 const COLLISION_DIR := "res://assets/sprites/experimental/collision/"
 const COLLISION_RES := 96
@@ -22,6 +25,10 @@ render_mode unshaded;
 
 uniform sampler2D ground_terrain : filter_nearest, repeat_disable;
 uniform sampler2D collision_field : filter_nearest, repeat_disable;
+uniform sampler2D prop_mask : filter_linear, repeat_disable;
+uniform bool has_prop_mask = false;
+uniform vec2 shadow_offset = vec2(13.0, 17.0);
+uniform float shadow_strength = 0.78;
 uniform vec2 camera_origin = vec2(0.0);
 uniform vec2 altar_cell = vec2(-99999.0);
 uniform vec3 side_tint = vec3(0.5);
@@ -54,6 +61,13 @@ float solid_mask(float id, vec2 local, float feather) {
 	return smoothstep(feather, -feather, signed_distance(id, local));
 }
 
+// Recorte preciso: 256 px por ladrilho; o clamp em meio texel impede o filtro
+// linear de puxar o ladrilho vizinho do atlas.
+vec4 prop_sample(float id, vec2 local) {
+	vec2 tile = vec2(mod(id, 4.0), floor(id / 4.0));
+	return texture(prop_mask, (tile + clamp(local, vec2(0.5 / 256.0), vec2(1.0 - 0.5 / 256.0))) / 4.0);
+}
+
 vec3 ground_color(float id, vec2 local) {
 	vec2 tile = vec2(mod(id, 4.0), floor(id / 4.0));
 	vec2 cropped = mix(vec2(0.095), vec2(0.905), clamp(local, vec2(0.0), vec2(1.0)));
@@ -75,17 +89,27 @@ void fragment() {
 	vec2 local = world_position / chunk_size - cell;
 	float lift = height_world / chunk_size;
 	vec2 lifted_source = local + vec2(0.0, lift);
-	float base = solid_mask(id, local, 1.7);
-	float top = solid_mask(id, lifted_source, 1.7);
-	float side = max(base - top, 0.0);
+	float base;
+	float top;
 	float shadow = 0.0;
-	if (!low_resource) {
-		vec2 shadow_source = local - vec2(4.0, 5.0) / chunk_size;
-		shadow = max(solid_mask(id, shadow_source, 3.4) - max(base, top), 0.0);
+	float shadow_alpha = 0.34;
+	if (has_prop_mask) {
+		base = prop_sample(id, local).r;
+		top = prop_sample(id, lifted_source).r;
+		shadow = prop_sample(id, local - shadow_offset / chunk_size).a * (1.0 - max(base, top));
+		shadow_alpha = shadow_strength;
+	} else {
+		base = solid_mask(id, local, 1.7);
+		top = solid_mask(id, lifted_source, 1.7);
+		if (!low_resource) {
+			vec2 shadow_source = local - vec2(4.0, 5.0) / chunk_size;
+			shadow = max(solid_mask(id, shadow_source, 3.4) - max(base, top), 0.0);
+		}
 	}
+	float side = max(base - top, 0.0);
 	if (top <= 0.001 && side <= 0.001 && shadow <= 0.001) { discard; }
 	vec4 result = vec4(0.0);
-	result = over(result, vec3(0.015, 0.012, 0.018), shadow * 0.34);
+	result = over(result, vec3(0.015, 0.012, 0.018), shadow * shadow_alpha);
 	vec3 side_color = ground_color(id, local) * mix(vec3(0.42), side_tint, 0.32);
 	result = over(result, side_color, side * 0.96);
 	result = over(result, ground_color(id, lifted_source), top * 0.995);
@@ -94,6 +118,7 @@ void fragment() {
 """
 
 static var _collision_cache: Dictionary = {}
+static var _prop_mask_cache: Dictionary = {}
 static var _solid_tiles_cache: Dictionary = {}
 
 var _ground_texture: Texture2D
@@ -120,6 +145,17 @@ static func _collision_texture_for_key(map_key: String) -> Texture2D:
 	if ResourceLoader.exists(path):
 		texture = load(path)
 	_collision_cache[map_key] = texture
+	return texture
+
+
+static func _prop_mask_for_key(map_key: String) -> Texture2D:
+	if _prop_mask_cache.has(map_key):
+		return _prop_mask_cache[map_key]
+	var texture: Texture2D = null
+	var path := COLLISION_DIR + map_key + "_props.png"
+	if ResourceLoader.exists(path):
+		texture = load(path)
+	_prop_mask_cache[map_key] = texture
 	return texture
 
 
@@ -207,6 +243,9 @@ func present(game: Node, ground_texture: Texture2D, chunks: Array[Dictionary], c
 	_chunks = visible_chunks
 	_shader_material.set_shader_parameter("ground_terrain", ground_texture)
 	_shader_material.set_shader_parameter("collision_field", collision_texture)
+	var prop_mask := _prop_mask_for_key(map_key)
+	_shader_material.set_shader_parameter("prop_mask", prop_mask)
+	_shader_material.set_shader_parameter("has_prop_mask", prop_mask != null)
 	_shader_material.set_shader_parameter("camera_origin", camera)
 	_shader_material.set_shader_parameter("altar_cell", (altar / RTExperimentalPhaseController.CHUNK_SIZE).floor())
 	_shader_material.set_shader_parameter("chunk_size", RTExperimentalPhaseController.CHUNK_SIZE)

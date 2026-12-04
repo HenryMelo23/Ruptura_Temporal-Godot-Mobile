@@ -1,6 +1,7 @@
 extends SceneTree
 
-## Fluxo: prologo + chegada no inicio da run; chefe -> HQ pos-chefe -> pacto.
+## Fluxo sem quadrinhos: a run comeca direto no mapa, nenhuma cena em HQ abre na
+## chegada da dimensao, e o chefe leva direto ao pacto.
 var game: Node
 var failed := false
 
@@ -17,13 +18,16 @@ func _check(ok: bool, msg: String) -> void:
 		push_error("STORY_FLOW_FAIL " + msg)
 
 
-func _pump(seconds: float) -> void:
+func _pump(seconds: float) -> bool:
 	var t := 0.0
+	var stayed_in_game := true
 	while t < seconds:
 		t += 0.05
 		game.time_alive += 0.05
-		game._story().update(0.05)
 		game._run_choice().update(0.05)
+		if game.mode != "game" and game.mode != "run_choice":
+			stayed_in_game = false
+	return stayed_in_game
 
 
 func _run() -> void:
@@ -33,37 +37,19 @@ func _run() -> void:
 	game._start_game()
 	game.set_process(false)
 	game.is_multiplayer = false
-	var story: RTStoryController = game._story()
-	story.enabled = true
-	story.runs = 1
-	story.seen = {}
-	story._intro_checked = false
 	game.mode = "game"
 	game.time_alive = 0.0
-	_pump(0.2)
-	_check(game.mode == "story_comic" and story.active_id == "prologo", "prologo nao abriu no inicio")
-	var first_page: int = story.page
-	var page_panels: Array = story.panels()
-	story.shown = page_panels.size()
-	story.t_panel = story.panel_duration(Dictionary(page_panels[page_panels.size() - 1])) + 0.2
-	story.tick(0.1)
-	_check(story.page == first_page and story.turning <= 0.0, "pagina virou sem comando do jogador")
-	story.advance()
-	_check(story.turning > 0.0, "comando do jogador nao iniciou a virada da pagina")
-	_check(RTStoryController.POST_TEXT_HOLD > 1.25, "pausa pos-texto nao foi desacelerada")
-	story.skip()
-	_pump(0.2)
-	_check(story.active_id.begins_with("arrive_"), "chegada da primeira dimensao nao abriu")
-	story.skip()
-	_check(game.mode == "game", "nao voltou ao jogo")
+	_check(_pump(1.5), "a run saiu do mapa no inicio (sobrou alguma cena?)")
+	_check(game.mode == "game", "a run nao comecou direto no mapa")
+	_check(not game.has_method("_story"), "o controlador dos quadrinhos ainda existe")
+	_check(not ResourceLoader.exists("res://scripts/systems/story/story_controller.gd"), "script dos quadrinhos ainda existe")
+	_check(not DirAccess.dir_exists_absolute("res://assets/story"), "imagens dos quadrinhos ainda existem")
+	game._advance_to_phase(2)
+	game.mode = "game"
+	_check(_pump(1.5), "a chegada da dimensao 2 abriu uma cena")
+	game._boss_pacts().bosses_without_pact = RTBossPactController.OFFER_GUARANTEE_AFTER  # pacto garantido (gatilho 2026-11-27)
 	game._queue_post_boss_choice(1)
-	_pump(2.0)
-	_check(game.mode == "story_comic" and story.active_id == "boss_1", "HQ pos-chefe nao abriu antes do pacto")
-	story.skip()
-	_pump(0.5)
-	_check(game.mode == "run_choice", "pacto nao abriu depois da HQ")
-	# Henry nao ve a HQ da Geovana.
-	game.active_character_key = game.CHARACTER_HENRY
-	_check(not story.should_show("boss_2"), "Henry recebeu HQ da Geovana")
-	print("STORY_FLOW_SMOKE_OK intro=true arrival=true boss_then_pact=true henry_skip=true")
+	_pump(2.5)
+	_check(game.mode == "run_choice", "pacto nao abriu direto depois do chefe")
+	print("STORY_FLOW_SMOKE_OK start_on_map=true arrival_clean=true boss_then_pact=true")
 	quit(1 if failed else 0)

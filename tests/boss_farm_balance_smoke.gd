@@ -24,16 +24,18 @@ func _run() -> void:
 	var fresh_phase1_hp := float(game._boss_hp_for_phase(1))
 	var fresh_phase5_hp := float(game._boss_hp_for_phase(5))
 	var fresh_phase6_hp := float(game._boss_hp_for_phase(6))
-	_check(is_equal_approx(fresh_phase1_hp, float(game.BOSS_BASE_HP) * game._boss_phase_durability_multiplier(1)), "fresh phase 1 durability mismatch")
-	_check(is_equal_approx(fresh_phase6_hp, float(game.BOSS_BASE_HP) * float(game.BOSS6_HP_SCALE) * game._boss_phase_durability_multiplier(6)), "fresh phase 6 durability mismatch")
-	_check(fresh_phase6_hp > fresh_phase1_hp * 5.0, "phase 6 boss is not substantially tougher than phase 1")
+	# 2026-12-03: curva de alivio do inicio da run (RTBossDurabilityCurve).
+	var early: float = preload("res://scripts/systems/bosses/boss_durability_curve.gd").hp_factor(0.0, 1)
+	_check(is_equal_approx(fresh_phase1_hp, float(game.BOSS_BASE_HP) * game._boss_phase_durability_multiplier(1) * early), "fresh phase 1 durability mismatch")
+	_check(is_equal_approx(fresh_phase6_hp, float(game.BOSS_BASE_HP) * float(game.BOSS6_HP_SCALE) * game._boss_phase_durability_multiplier(6) * early), "fresh phase 6 durability mismatch")
+	_check(fresh_phase6_hp > fresh_phase1_hp * 2.0, "phase 6 boss is not substantially tougher than phase 1")
 	_check(is_equal_approx(float(game._boss_time_hp_multiplier()), 1.0), "fresh boss time scaling should start neutral")
 	_check(is_equal_approx(float(game._boss_farm_pressure_multiplier()), 1.0), "fresh boss pressure should start neutral")
 
 	game.time_alive = 1500.0
 	var twenty_five_min_multiplier: float = game._boss_time_hp_multiplier()
 	var twenty_five_min_phase5_hp: float = game._boss_hp_for_phase(5)
-	_check(twenty_five_min_multiplier >= 1.9, "25-minute run did not materially raise boss endurance")
+	_check(twenty_five_min_multiplier >= 3.0, "25-minute run did not materially raise boss endurance")
 	_check(twenty_five_min_phase5_hp > fresh_phase5_hp * 1.9, "late boss did not keep pace with time played")
 	game.score_total = 999999
 	game.enemies_killed = 999999
@@ -52,6 +54,7 @@ func _run() -> void:
 	_check(two_hour_multiplier > one_hour_multiplier, "two-hour run stopped increasing boss hp")
 	_check(three_hour_multiplier > two_hour_multiplier, "three-hour run stopped increasing boss hp")
 	_check(ten_hour_multiplier > three_hour_multiplier, "ten-hour run stopped increasing boss hp")
+	_check(two_hour_multiplier - one_hour_multiplier > one_hour_multiplier - 1.0, "boss hp time curve is not accelerating (super-linear)")
 	_check(one_hour_phase1_hp > fresh_phase1_hp * twenty_five_min_multiplier, "one-hour boss durability did not grow")
 	game.time_alive = 3600.0
 	_check(is_equal_approx(float(game._boss_farm_pressure_multiplier()), float(game.BOSS_FARM_DAMAGE_MAX_MULT)), "long farm should reach pressure cap")

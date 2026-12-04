@@ -77,7 +77,6 @@ func _run() -> void:
 		if failed: return
 		_check(game._card_texture(card) != null, "missing_frame_1_%s" % id)
 		if failed: return
-		_check(game._get_texture("card_" + String(card["name"]) + "_2") != null, "missing_frame_2_%s" % id)
 		if failed: return
 		for i in range(12):
 			game._apply_card(card)
@@ -90,7 +89,6 @@ func _run() -> void:
 	_check(game._is_rare_card(egide), "egide_not_rare")
 	_check(game._card_max_count(egide) >= 999999, "egide_limited")
 	_check(game._card_texture(egide) != null, "egide_frame_1_missing")
-	_check(game._get_texture("card_" + String(egide["name"]) + "_2") != null, "egide_frame_2_missing")
 	for i in range(10):
 		game._apply_card(egide)
 	_check(game._card_count_by_id(game.CARD_EGIDE_ID) == 10, "egide_not_unlimited")

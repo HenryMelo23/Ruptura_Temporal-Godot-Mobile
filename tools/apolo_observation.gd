@@ -3,7 +3,7 @@ extends RefCounted
 ## Full-state perception for laboratory coverage. Not a 42-feature adapter
 ## for the old Python checkpoint, and not a claim of human-visible information.
 const VERSION := 1
-const HAZARDS := ["vortex", "siphon", "sopro_artico", "prison", "miasma", "discharge", "thorns", "umbra_overload_laser"]
+const HAZARDS := ["vortex", "siphon", "sopro_artico", "prison", "miasma", "vigilia", "discharge", "thorns", "umbra_overload_laser"]
 
 
 static func build(game: Node) -> Dictionary:

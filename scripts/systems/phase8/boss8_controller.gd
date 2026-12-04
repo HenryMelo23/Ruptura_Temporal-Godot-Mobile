@@ -1,13 +1,16 @@
 class_name RTBoss8Controller
 extends RefCounted
 
+const BossBodyPhysics = preload("res://scripts/systems/bosses/boss_body_physics.gd")
+
 ## Chefe da Dimensao 8: CASCO-DE-SOL, o jabuti-relogio.
 ## O casco e um relogio de sol: 12 runas de horas no anel e um gnomon no centro.
 ## Usa o motor de projeteis do RTSertaoController.
 ##
-## Estagio 1 (100-65%): Ponteiro das Horas, Doze Badaladas, Areia da Ampulheta.
-## Estagio 2 (65-30%): + Sombra do Gnomon (fique na sombra), Rolagem do Casco, Ninhada.
-## Estagio 3 (<=30%): Eclipse (uma vez: o tempo para) e tudo mais rapido, ponteiros duplos.
+## Estagio 1 (100-65%): Ponteiro das Horas, Hora Marcada, Areia da Ampulheta.
+## Estagio 2 (65-30%): + Sombra do Gnomon (fique na sombra), Piao do Sol, Ninhada.
+## Estagio 3 (<=30%): Eclipse Rebobinado (uma vez) e tudo mais rapido, ponteiros duplos.
+## Hora Marcada, Piao do Sol e Eclipse Rebobinado moram em RTBoss8SundialSkills.
 
 const ENTRY_TIME := 2.4
 const HIT_RADIUS := 118.0
@@ -22,7 +25,6 @@ const SHELL_TOP := Vector2(-22, -88)
 
 const PONTEIRO_TIME := 3.6
 const PONTEIRO_EMIT := 0.045
-const BADALADA_GAP := 0.16
 const AMPULHETA_TIME := 3.8
 const AMPULHETA_ROW := 0.34
 const AMPULHETA_SPACING := 56.0
@@ -31,11 +33,6 @@ const GNOMON_BLAZE := 1.9
 const GNOMON_HALF_WIDTH := 0.4
 const GNOMON_LENGTH := 1200.0
 const GNOMON_TICK := 0.35
-const ROLL_RETRACT := 0.6
-const ROLL_TELEGRAPH := 0.55
-const ROLL_SPEED := 720.0
-const ROLL_DISTANCE := 700.0
-const ECLIPSE_TIME := 9.0
 
 var game: Node
 var mode: String = "entry"
@@ -51,9 +48,7 @@ var hand_dir: float = 1.0
 var emit: float = 0.0
 var count: int = 0
 var gaps: Array = []
-var rolls_left: int = 0
-var roll_dir: Vector2 = Vector2.RIGHT
-var roll_from: Vector2 = Vector2.ZERO
+var sk: RTBoss8SundialSkills = RTBoss8SundialSkills.new()
 var shadow_angle: float = 0.0
 var shadow_on: bool = false
 var shadow_spin: float = 1.0
@@ -93,7 +88,7 @@ func reset() -> void:
 	emit = 0.0
 	count = 0
 	gaps = []
-	rolls_left = 0
+	sk.reset()
 	shadow_on = false
 	sun_power = 0.0
 	sun_tick = 0.0
@@ -128,6 +123,8 @@ func damage_taken_multiplier() -> float:
 			return 0.5
 		"eclipse":
 			return 0.55
+		"dizzy", "cracked":
+			return sk.damage_taken_multiplier(mode)
 	return 1.0
 
 
@@ -170,23 +167,23 @@ func update(delta: float) -> void:
 			_update_interlude(dt)
 		"ponteiro":
 			_update_ponteiro(dt)
-		"badaladas":
-			_update_badaladas(dt)
+		"hora":
+			sk.update_hora(self, dt)
 		"ampulheta":
 			_update_ampulheta(dt)
 		"gnomon":
 			_update_gnomon(dt)
-		"retract", "roll_prep", "roll":
-			_update_roll(dt)
+		"retract", "roll_prep", "roll", "dizzy":
+			sk.update_piao(self, dt)
 		"ninhada":
 			_update_ninhada(dt)
-		"eclipse":
-			_update_eclipse(dt)
+		"eclipse", "cracked":
+			sk.update_eclipse(self, dt)
 	_update_contact()
 
 
 func _update_stage() -> void:
-	if mode == "entry" or mode == "eclipse":
+	if mode == "entry" or mode == "eclipse" or mode == "cracked":
 		return
 	var p := pct()
 	if stage == 1 and p <= STAGE2_PCT:
@@ -201,7 +198,7 @@ func _update_stage() -> void:
 		stage = 3
 		eclipse_done = true
 		_cancel_attack()
-		_start_eclipse()
+		sk.start_eclipse(self)
 
 
 func _cancel_attack() -> void:
@@ -254,7 +251,8 @@ func _update_contact() -> void:
 		var peer_id: int = int(target.get("peer_id", 0))
 		if float(contact_cd_by_peer.get(peer_id, 0.0)) > 0.0:
 			continue
-		if Vector2(target.get("pos", center)).distance_to(center) > radius:
+		# Casco solido (RTBossBodyPhysics): encostar na borda ja conta como contato.
+		if Vector2(target.get("pos", center)).distance_to(center) > radius and not BossBodyPhysics.touching(game, Vector2(target.get("pos", center))):
 			continue
 		contact_cd_by_peer[peer_id] = 1.0
 		contact_cd = 1.0
@@ -271,11 +269,11 @@ func _start_next_attack() -> void:
 	# Saco embaralhado: todo ataque do estagio aparece antes de algum repetir.
 	if bag.is_empty() or bag_stage != stage:
 		bag_stage = stage
-		bag = ["ponteiro", "badaladas", "ampulheta"]
+		bag = ["ponteiro", "hora", "ampulheta"]
 		if stage >= 2:
-			bag.append_array(["gnomon", "rolagem", "ninhada"])
+			bag.append_array(["gnomon", "piao", "ninhada"])
 		if stage >= 3:
-			bag.append_array(["ponteiro", "gnomon"])
+			bag.append_array(["hora", "piao"])
 		for i in range(bag.size() - 1, 0, -1):
 			var j: int = game.rng.randi_range(0, i)
 			var tmp = bag[i]
@@ -285,7 +283,7 @@ func _start_next_attack() -> void:
 			bag.append(bag.pop_front())
 	var pick: String = String(bag.pop_front())
 	if pick == "ninhada" and game.enemies.size() >= 6:
-		pick = "badaladas"
+		pick = "hora"
 	last_attack = pick
 	var target_pos: Vector2 = game._boss_target_pos(false, 0.15)
 	match pick:
@@ -295,10 +293,8 @@ func _start_next_attack() -> void:
 			hand_dir = -hand_dir
 			emit = 0.5
 			game._add_text("PONTEIRO DAS HORAS", Vector2(game.boss_pos) + Vector2(0, -230), Color(1.0, 0.78, 0.3), 1.0, 20)
-		"badaladas":
-			_set_mode("badaladas", "cast")
-			count = 0
-			emit = 0.45
+		"hora":
+			sk.start_hora(self)
 		"ampulheta":
 			_set_mode("ampulheta", "cast")
 			emit = 0.6
@@ -314,9 +310,8 @@ func _start_next_attack() -> void:
 			shadow_angle = (target_pos - Vector2(game.boss_pos)).angle() + 1.0 * side
 			shadow_spin = -side
 			game._add_text("FIQUE NA SOMBRA", game.player_pos + Vector2(0, -170), Color(0.66, 0.84, 1.0), 1.6, 24)
-		"rolagem":
-			_set_mode("retract", "retract")
-			rolls_left = 4 if stage >= 3 else 3
+		"piao":
+			sk.start_piao(self)
 		"ninhada":
 			_set_mode("ninhada", "cast")
 			_lay_eggs()
@@ -350,21 +345,6 @@ func _update_ponteiro(dt: float) -> void:
 			var m: float = -hand_angle * 1.6
 			s8().shoot(rim_point(m, RIM_RADIUS * 0.5), Vector2.from_angle(m), 200.0, RTSertaoController.COL_SAND, {"r": 7.0, "life": 4.6, "size": 0.85, "src": "boss8_sol", "dmg": s8().boss_bullet_damage(0.85)})
 	if t >= duration:
-		_end_attack()
-
-
-# ---------------------------------------------------------------- Doze Badaladas
-func _update_badaladas(dt: float) -> void:
-	emit -= dt
-	var gap: float = BADALADA_GAP * (0.7 if stage == 3 else 1.0)
-	while emit <= 0.0 and count < 12:
-		emit += gap
-		var hour_angle: float = -PI * 0.5 + TAU * float(count) / 12.0
-		var origin: Vector2 = rim_point(hour_angle)
-		s8().ring(origin, 10 if stage < 3 else 12, 165.0, float(count) * 0.26, RTSertaoController.COL_SUN, {"acc": 25.0, "smax": 230.0, "r": 8.0, "life": 5.0, "src": "boss8_sol", "dmg": s8().boss_bullet_damage()})
-		game._spawn_radial_particles(origin, Color(1.0, 0.84, 0.36), 3)
-		count += 1
-	if count >= 12 and t >= 12.0 * gap + 0.4:
 		_end_attack()
 
 
@@ -452,53 +432,6 @@ func _update_gnomon(dt: float) -> void:
 		_end_attack()
 
 
-# ---------------------------------------------------------------- Rolagem do Casco
-func _update_roll(dt: float) -> void:
-	match mode:
-		"retract":
-			anim = "retract"
-			if t >= ROLL_RETRACT:
-				_begin_roll_prep()
-		"roll_prep":
-			anim = "shell"
-			if t >= ROLL_TELEGRAPH:
-				mode = "roll"
-				t = 0.0
-				anim = "roll"
-				roll_from = game.boss_pos
-		"roll":
-			var next: Vector2 = Vector2(game.boss_pos) + roll_dir * ROLL_SPEED * dt
-			var clamped: Vector2 = game.experimental_phase_controller.clamp_to_boss_encounter(next, Vector2(120, 120))
-			game.boss_pos = clamped
-			if absf(roll_dir.x) > 0.1:
-				facing = signf(roll_dir.x)
-			if Vector2(game.boss_pos).distance_to(roll_from) >= ROLL_DISTANCE or clamped.distance_squared_to(next) > 4.0 or t > 1.6:
-				_roll_impact()
-
-
-func _begin_roll_prep() -> void:
-	mode = "roll_prep"
-	t = 0.0
-	var target: Vector2 = s8().predicted_target(0.45)
-	roll_dir = (target - Vector2(game.boss_pos)).normalized()
-	if roll_dir.length() < 0.1:
-		roll_dir = Vector2.RIGHT
-
-
-func _roll_impact() -> void:
-	var pos: Vector2 = Vector2(game.boss_pos) + Vector2(0, 60)
-	s8().ring(pos, 18, 180.0, game.rng.randf() * TAU, RTSertaoController.COL_SUN, {"acc": 30.0, "smax": 240.0, "r": 9.0, "src": "boss8_sol", "dmg": s8().boss_bullet_damage()})
-	game._spawn_radial_particles(pos, Color(0.94, 0.78, 0.5), 22)
-	game.shockwaves.append({"pos": pos, "radius": 20.0, "max": 160.0, "life": 0.35, "max_life": 0.35, "hit": {}, "visual_only": true, "color": Color(1.0, 0.8, 0.4)})
-	game.screen_shake_timer = maxf(game.screen_shake_timer, 0.25)
-	game.screen_shake_strength = maxf(game.screen_shake_strength, 12.0)
-	rolls_left -= 1
-	if rolls_left > 0:
-		_begin_roll_prep()
-	else:
-		_end_attack()
-
-
 # ---------------------------------------------------------------- Ninhada
 func _lay_eggs() -> void:
 	var n: int = 4 if stage < 3 else 5
@@ -516,42 +449,13 @@ func _update_ninhada(_dt: float) -> void:
 		_end_attack()
 
 
-# ---------------------------------------------------------------- Eclipse
-func _start_eclipse() -> void:
-	_set_mode("eclipse", "eclipse")
-	emit = 1.0
-	count = 0
-	eclipse_frozen = false
-	game._add_text("ECLIPSE", Vector2(game.boss_pos) + Vector2(0, -250), Color(0.86, 0.7, 1.0), 2.4, 40)
-	game._add_text("O TEMPO VAI PARAR", Vector2(game.boss_pos) + Vector2(0, -212), Color(0.6, 0.96, 1.0), 2.2, 20)
-	game.screen_shake_timer = maxf(game.screen_shake_timer, 0.4)
-
-
+# ---------------------------------------------------------------- Eclipse (RTBoss8SundialSkills)
 func eclipse_power() -> float:
-	if mode != "eclipse":
-		return 0.0
-	return clampf(minf(t / 0.8, (ECLIPSE_TIME + 0.6 - t) / 0.8), 0.0, 1.0)
-
-
-func _update_eclipse(dt: float) -> void:
-	emit -= dt
-	if t < 6.6:
-		while emit <= 0.0:
-			emit += 0.5
-			var dir: float = 1.0 if count % 2 == 0 else -1.0
-			var gap_angle: float = (game._boss_target_pos(false) - shell_center()).angle() + float(count) * 0.5
-			s8().ring(shell_center(), 30, 150.0, float(count) * 0.21, RTSertaoController.COL_ECLIPSE, {"w": 0.35 * dir, "r": 8.0, "life": 6.5, "src": "boss8_eclipse", "dmg": s8().boss_bullet_damage()}, gap_angle, 3)
-			count += 1
-	if not eclipse_frozen and t >= 4.0:
-		eclipse_frozen = true
-		s8().freeze_all(0.9, 1.35)
-		game._add_text("O TEMPO PAROU", game.player_pos + Vector2(0, -160), Color(0.5, 0.96, 1.0), 1.2, 30)
-	if t >= 7.2 and count < 999:
-		count = 999
-		s8().ring(shell_center(), 40, 60.0, game.rng.randf() * TAU, RTSertaoController.COL_ECLIPSE, {"delay": 0.5, "acc": 260.0, "smax": 300.0, "r": 8.0, "life": 6.0, "src": "boss8_eclipse", "dmg": s8().boss_bullet_damage(), "freeze_col": RTSertaoController.COL_FROZEN})
-	if t >= ECLIPSE_TIME:
-		_end_attack()
-		game._add_text("CASCO RACHADO", Vector2(game.boss_pos) + Vector2(0, -230), Color(1.0, 0.8, 0.4), 1.4, 24)
+	if mode == "eclipse":
+		return clampf(t / 0.8, 0.0, 1.0)
+	if mode == "cracked":
+		return clampf(1.0 - t / 0.8, 0.0, 1.0)
+	return 0.0
 
 
 # ================================================================ morte
@@ -589,6 +493,13 @@ func frame_info() -> Array:
 			return ["boss8_roll", int(anim_t * 12.0)]
 		"eclipse":
 			return ["boss8_eclipse", int(anim_t * 6.0)]
+		# Quadros do rework (pedido ao Codex); 3o/4o itens = fallback atual.
+		"chime":
+			return ["boss8_chime", int(anim_t * 8.0) % 4, "boss8_cast", mini(3, int(anim_t / 0.16))]
+		"dizzy":
+			return ["boss8_dizzy", int(anim_t * 8.0) % 4, "boss8_retract", 1]
+		"cracked":
+			return ["boss8_cracked", int(anim_t * 6.0) % 4, "boss8_hurt", 0]
 	return ["boss8_walk", 0]
 
 
@@ -611,7 +522,7 @@ func visual_snapshot() -> Dictionary:
 		"hand_dir": hand_dir,
 		"count": count,
 		"gaps": gaps.duplicate(),
-		"roll_dir": roll_dir,
+		"sk": sk.snapshot(),
 		"shadow_angle": shadow_angle,
 		"shadow_on": shadow_on,
 		"shadow_spin": shadow_spin,
@@ -635,7 +546,7 @@ func apply_remote_visual_snapshot(data: Dictionary) -> void:
 	hand_dir = float(data.get("hand_dir", hand_dir))
 	count = int(data.get("count", count))
 	gaps = Array(data.get("gaps", gaps)).duplicate()
-	roll_dir = Vector2(data.get("roll_dir", roll_dir))
+	sk.apply_snapshot(Dictionary(data.get("sk", {})))
 	shadow_angle = float(data.get("shadow_angle", shadow_angle))
 	shadow_on = bool(data.get("shadow_on", shadow_on))
 	shadow_spin = float(data.get("shadow_spin", shadow_spin))

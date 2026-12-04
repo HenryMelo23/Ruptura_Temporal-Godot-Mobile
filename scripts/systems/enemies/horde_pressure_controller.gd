@@ -8,7 +8,8 @@ extends RefCounted
 ## pontos, entao a dificuldade continua subindo sem custar quadros.
 
 # Crescimento desejado (inimigos extras sobre o limite da fase), por minuto de run.
-const GROWTH_DELAY_MINUTES := 3.0
+## 02/12: comecava aos 3 min e pesava cedo demais; atrasado 2 min (5 min).
+const GROWTH_DELAY_MINUTES := 5.0
 const GROWTH_LINEAR := 0.9
 const GROWTH_QUADRATIC := 0.011
 ## Fases com inimigos mais caros/complexos crescem mais devagar (nexo da fase 4, lacaios da fase 5).
@@ -103,7 +104,14 @@ func extra_enemies() -> int:
 	if game == null or not ("time_alive" in game):
 		return 0
 	var weight: float = float(PHASE_GROWTH_WEIGHT.get(int(game.current_phase), 1.0)) if "current_phase" in game else 1.0
-	return int(floor(float(growth_for_minutes(float(game.time_alive) / 60.0)) * weight))
+	return int(floor(float(growth_for_minutes(_run_seconds() / 60.0)) * weight))
+
+
+## Relogio da partida sem a oficina do Mercador (la dentro o tempo nao passa).
+func _run_seconds() -> float:
+	if game.has_method("_merchant_dimension"):
+		return float(game._merchant_dimension().run_clock())
+	return float(game.time_alive)
 
 
 func live_budget() -> int:

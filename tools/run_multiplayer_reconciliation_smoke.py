@@ -30,7 +30,7 @@ def run_scenario(name, script, roles, scenario="ready"):
                 os.environ.get("GODOT_BIN", shutil.which("godot") or "godot"),
                 "--headless", "--path", str(ROOT), "--script", f"res://tests/{script}.gd",
                 "--", f"--role={role}", f"--scenario={scenario}", f"--port={port}",
-                f"--result-dir={folder}",
+                f"--result-dir={folder}", "--test-disable-audio",
             ], cwd=ROOT, env=env, stdout=output, stderr=subprocess.STDOUT)
             processes.append((role, process))
             # Give the dedicated process its startup lead, as in the PS runner.

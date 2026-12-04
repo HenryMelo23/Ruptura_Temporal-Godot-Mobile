@@ -13,14 +13,20 @@ extends RefCounted
 ## carente de companhia: ha muito tempo so caem coisas mortas ou raivosas na
 ## oficina dele, e a Geovana e a primeira que chega viva, de pe e com dinheiro.
 ##
-## Guarda o que ele ja contou (nao repete historia) e o progresso da missao de
-## estabilizar a fenda: salvar as capsulas da Barganha que a geringonca dele
-## deixa cair na linha do tempo da Geovana.
+## Guarda o que ele ja contou (nao repete historia). A missao de estabilizar a
+## fenda (salvar as capsulas da Barganha) vale SO PARA A RUN: ao morrer ou
+## vencer, a porta volta a tremer e a historia da missao recomeca. Depois de
+## estabilizada, o balcao oferece encomendas (RTMerchantMissionController),
+## unica fonte da carta Moeda Estavel.
 
 const SAVE_PATH := "user://merchant_npc.cfg"
 ## Capsulas da Barganha salvas (sobreviventes ao fim do evento) para estabilizar
-## a fenda. Antes eram 5 pecas largadas por inimigos extraordinarios.
-const CAPSULES_REQUIRED := 10
+## a fenda. Antes eram 5 pecas largadas por inimigos extraordinarios; depois
+## 10 capsulas (02/12: 6, e elas caem perto do jogador).
+const CAPSULES_REQUIRED := 6
+## A partir desta partida (contando as novas, nao as retomadas) o Bussola
+## pula a explicacao de como estabilizar a fenda: so lembra no balao.
+const SKIP_MISSION_TALK_FROM_RUN := 5
 
 var core: Node = null
 var persist := true
@@ -28,20 +34,55 @@ var persist := true
 var seen: Dictionary = {}
 var capsules_saved := 0
 var mission_offered := false
+## Partidas novas ja iniciadas (persistente; retomar partida nao conta).
+var runs_started := 0
 var mission_done := false
 var visits := 0
 var anim_time := 0.0
 ## Fala curta no balao sobre a cabeca dele.
 var bubble := ""
 var bubble_timer := 0.0
+## Encomendas que valem Moeda Estavel (so depois da fenda estabilizada).
+var missions := RTMerchantMissionController.new()
+## Encomenda sorteada no balcao esperando o "aceito".
+var _pending_offer: Dictionary = {}
 
 
 func configure(runtime_core: Node) -> void:
 	core = runtime_core
+	missions.configure(runtime_core)
 	var loop = Engine.get_main_loop()
 	if loop != null and loop.get_script() != null:
 		persist = false
 	_load()
+
+
+## Nova run: a fenda volta a ser instavel e a missao das capsulas recomeca.
+## O que ele ja contou (historia, visitas) continua lembrado.
+func begin_run(new_run: bool = true) -> void:
+	if new_run:
+		runs_started += 1
+	capsules_saved = 0
+	mission_offered = false
+	mission_done = false
+	seen.erase("mission_done")
+	_pending_offer.clear()
+	missions.reset_run()
+	_save()
+
+
+## Estado da run que entra no snapshot da oficina (retomar partida).
+func run_state() -> Dictionary:
+	return {"capsules": capsules_saved, "offered": mission_offered, "done": mission_done, "missions": missions.save_state()}
+
+
+func load_run_state(data: Dictionary) -> void:
+	if data.is_empty():
+		return
+	capsules_saved = int(data.get("capsules", 0))
+	mission_offered = bool(data.get("offered", false))
+	mission_done = bool(data.get("done", false))
+	missions.load_state(Dictionary(data.get("missions", {})))
 
 
 ## "Primeira partida": ele volta a nunca ter visto a Geovana. Apaga a historia
@@ -50,6 +91,7 @@ func configure(runtime_core: Node) -> void:
 func forget_story() -> void:
 	seen.clear()
 	visits = 0
+	runs_started = 0
 	capsules_saved = 0
 	mission_offered = false
 	mission_done = false
@@ -106,8 +148,6 @@ func greet(dimension) -> void:
 		_save()
 		dialogue.start([
 			{"who": "mercador", "text": "Opa! Opa opa opa. Não encosta nis... espera.", "mood": "preocupado"},
-			{"who": "mercador", "text": "Você está de pé."},
-			{"who": "geovana", "text": "É...?", "mood": "surpresa"},
 			{"who": "mercador", "text": "Querida, faz tempo demais que só cai coisa morta ou coisa com fome aqui dentro. Você está de pé E está me ouvindo. Isso é uma festa.", "mood": "animado"},
 			{"who": "mercador", "text": "Quintiliano Bussolaro, terceiro da linhagem, mercador de sete camadas. Pode me chamar de Bússola. Todo mundo chama.", "mood": "animado"},
 			{"who": "geovana", "text": "Onde eu estou?", "mood": "surpresa"},
@@ -116,10 +156,9 @@ func greet(dimension) -> void:
 			{"who": "mercador", "text": "A geringonça travou meio aberta. Nunca fechou direito desde aquele dia. E porta meio aberta, querida, vaza."},
 			{"who": "geovana", "text": "Vaza pra onde?", "mood": "desconfiada"},
 			{"who": "mercador", "text": "Pra onde você estiver. Ela se enche sozinha com a energia que você levanta correndo lá fora, e quando enche... PLOC. Abre do seu lado e te chupa pra cá."},
-			{"who": "mercador", "text": "Eu não escolho a hora. Eu não escolho o lugar. Eu só varro o chão e espero. Hoje caiu você."},
+			{"who": "mercador", "text": "E relaxa: aqui dentro o tempo não corre. Lá fora o seu relógio fica parado esperando você voltar."},
 			{"who": "mercador", "text": "Enfim! Enquanto eu não conserto, eu vendo. Você traz essência dessas criaturas, eu troco por coisa útil.", "mood": "animado"},
-			{"who": "mercador", "text": "Só uma coisinha, e repare que eu estou avisando bonitinho: a fenda está instável. Enquanto a porta não estiver no prumo, ela se fecha sozinha do mesmo jeito que abre.", "mood": "preocupado"},
-			{"who": "mercador", "text": "Então escolhe rápido. Rápido mesmo.", "mood": "preocupado"},
+			{"who": "mercador", "text": "Só uma coisinha: a fenda está instável. Enquanto a porta não estiver no prumo, ela se fecha sozinha do mesmo jeito que abre. Então escolhe rápido.", "mood": "preocupado"},
 		])
 		return
 	# Primeira vez que ela chega na loja vinda da Cripta de Seda: ele conhece o
@@ -151,19 +190,20 @@ func greet(dimension) -> void:
 	if not mission_offered and visits >= 2:
 		mission_offered = true
 		_save()
+		if runs_started >= SKIP_MISSION_TALK_FROM_RUN:
+			# Veterana: ela ja sabe a historia das capsulas; so o lembrete.
+			say("Cápsulas de novo, querida: %d inteiras e a porta fica no prumo." % CAPSULES_REQUIRED, 4.2)
+			return
 		dialogue.start([
-			{"who": "mercador", "text": "Escuta aqui. Eu andei pensando, e pensar me dá fome, então vai ser rápido."},
 			{"who": "mercador", "text": "Quando a geringonça travou, ela não travou limpa. De vez em quando ela cospe uma cápsula de carga na SUA linha do tempo. Aquelas douradas que caem do céu, sabe?"},
 			{"who": "geovana", "text": "As da barganha? Os bichos vivem quebrando elas.", "mood": "desconfiada"},
 			{"who": "mercador", "text": "Pois é. Cada uma que quebra, a porta treme mais. Cada uma que chega inteira, eu puxo de volta e calibro um pouquinho.", "mood": "triste"},
 			{"who": "mercador", "text": "Me salva %d. Inteiras, até o fim da queda. Com elas eu paro de deixar a porta escolher sozinha e passo a mirar onde ela abre." % CAPSULES_REQUIRED, "mood": "triste"},
 			{"who": "geovana", "text": "Então vá buscar.", "mood": "decidida"},
-			{"who": "mercador", "text": "Ah, querida. Se eu pudesse eu já teria ido, com chapéu e tudo."},
 			{"who": "mercador", "text": "Eu não atravesso. Eu abro. São ofícios diferentes. O que me segura inteiro aqui dentro é justamente estar aqui dentro - se eu passo pra sua linha, o tempo de vocês me pega e eu viro pó em três segundos. Já vi acontecer com um primo."},
 			{"who": "mercador", "text": "Você, não. Você já vive lá. Pra você é só ficar perto delas e espantar os bichos."},
 			{"who": "mercador", "text": "Salva %d cápsulas e eu te dou o que eu não dou pra ninguém: a porta no prumo. O placar fica aqui na oficina, eu anoto tudo." % CAPSULES_REQUIRED},
 			{"who": "mercador", "text": "Sem tremor. Sem contagem. Sem a fenda sacudindo o seu bolso na saída. Você entra, senta, escolhe no seu tempo e toma um chá."},
-			{"who": "mercador", "text": "E eu passo a abrir pra você de propósito, toda vez que você juntar essência. Cliente boa a gente busca em casa."},
 		])
 		return
 	_ambient_line()
@@ -173,6 +213,11 @@ func greet(dimension) -> void:
 const CHOICE_BUY := "buy"
 const CHOICE_ASK := "ask"
 const CHOICE_LEAVE := "leave"
+const CHOICE_MISSION := "mission"
+const CHOICE_ACCEPT := "accept"
+const CHOICE_DECLINE := "decline"
+const CHOICE_DONATE := "donate"
+const CHOICE_PAY_DEBT := "pay_debt"
 const TOPIC_RUPTURE := "rupture"
 const TOPIC_ABOUT := "about"
 const TOPIC_BACK := "back"
@@ -197,17 +242,33 @@ func open_menu(dimension) -> void:
 
 
 func _menu_line(text: String, mood: String = "animado") -> Dictionary:
-	return {"who": "mercador", "text": text, "mood": mood, "choices": [
+	var choices: Array = [
 		{"label": "COMPRAR", "id": CHOICE_BUY},
 		{"label": "PERGUNTAR", "id": CHOICE_ASK},
-		{"label": "NADA AGORA", "id": CHOICE_LEAVE},
-	]}
+	]
+	# Conta aberta no cofre: pagar direto no balcao (so aparece devendo).
+	var loan: RTMerchantLoan = core._merchant_dimension().loan
+	if loan.can_pay():
+		choices.insert(0, {"label": "PAGAR DÍVIDA · %s" % String(core._format_points(loan.due)), "id": CHOICE_PAY_DEBT})
+	# Encomendas so com a porta no prumo nesta run.
+	if mission_done:
+		choices.append({"label": "ENTREGAR ENCOMENDA" if missions.ready_to_turn_in() else "ENCOMENDAS", "id": CHOICE_MISSION})
+	choices.append({"label": "NADA AGORA", "id": CHOICE_LEAVE})
+	# Nenhuma conversa com o Mercador gasta o tempo da fenda (menu incluido):
+	# so a loja aberta e andar pela oficina gastam.
+	return {"who": "mercador", "text": text, "mood": mood, "choices": choices}
 
 
 func _on_menu_choice(id: String) -> void:
 	match id:
 		CHOICE_BUY:
 			_buy()
+		CHOICE_MISSION:
+			_mission_talk()
+		CHOICE_PAY_DEBT:
+			var loan: RTMerchantLoan = core._merchant_dimension().loan
+			if loan.pay():
+				core._dialogue().start([_menu_line(loan._paid_text())], _on_menu_choice)
 		CHOICE_ASK:
 			core._dialogue().start([{"who": "mercador", "text": "Pergunta. Velho adora pergunta: é a única hora que alguém escuta a gente inteiro.", "mood": "animado", "choices": [
 				{"label": "IMPULSO, FRAGMENTO E COLAPSO", "id": TOPIC_RUPTURE},
@@ -235,6 +296,88 @@ func _on_topic(id: String) -> void:
 	core._dialogue().start(lines, _on_menu_choice)
 
 
+# ================================================================ encomendas
+func _mission_talk() -> void:
+	var dialogue = core._dialogue()
+	if missions.ready_to_turn_in():
+		missions.turn_in()
+		dialogue.start([
+			{"who": "mercador", "text": "Isso! Exatamente isso. Você é a melhor freguesa de sete camadas.", "mood": "animado"},
+			{"who": "mercador", "text": "Toma. Moeda Estável: com ela a minha tabela não sobe tanto pra você. Coisa que eu não dou pra ninguém, e só dou por serviço prestado."},
+			_menu_line("Mais alguma coisa? Tenho mais encomenda, se você tiver mais fôlego."),
+		], _on_menu_choice)
+		return
+	if missions.active():
+		if missions.kind() == RTMerchantMissionController.KIND_DONATE:
+			var card_name: String = String(missions.mission.get("card_name", ""))
+			var has_card: bool = int(core._card_count_by_id(String(missions.mission.get("card_id", "")))) > 0
+			var choices: Array = []
+			if has_card:
+				choices.append({"label": "DOAR %s" % card_name.to_upper(), "id": CHOICE_DONATE})
+			choices.append({"label": "AINDA NÃO", "id": CHOICE_DECLINE})
+			dialogue.start([{"who": "mercador", "text": "E aquela %s? Eu ainda quero, viu. Coleção é coleção." % card_name, "mood": "animado", "choices": choices}], _on_mission_choice)
+			return
+		dialogue.start([
+			{"who": "mercador", "text": "A encomenda ainda está aberta: %s." % missions.objective_text().to_lower(), "mood": "preocupado"},
+			_menu_line("Enquanto isso, o balcão está aberto."),
+		], _on_menu_choice)
+		return
+	if not missions.reward_available():
+		dialogue.start([
+			{"who": "mercador", "text": "Moeda Estável, querida? Acabou. Você levou o cofre inteiro. Eu estou orgulhoso e falido.", "mood": "triste"},
+			_menu_line("Mas itens eu ainda tenho. Sempre tenho."),
+		], _on_menu_choice)
+		return
+	var world: Vector2 = Vector2(core.WORLD_SIZE)
+	var origin: Vector2 = Vector2(core.player_pos)
+	if _counter_dimension != null and not Dictionary(_counter_dimension.saved).is_empty():
+		world = Vector2(_counter_dimension.saved.get("world", world))
+		origin = Vector2(_counter_dimension.saved.get("player_pos", origin))
+	_pending_offer = missions.offer(world, origin)
+	dialogue.start([{"who": "mercador", "text": _offer_text(_pending_offer), "mood": "animado", "choices": [
+		{"label": "ACEITO", "id": CHOICE_ACCEPT},
+		{"label": "AGORA NÃO", "id": CHOICE_DECLINE},
+	]}], _on_mission_choice)
+
+
+func _offer_text(offered: Dictionary) -> String:
+	match String(offered.get("kind", "")):
+		RTMerchantMissionController.KIND_ZONE:
+			return "Tem um ninho de bicho bem onde a minha porta encosta lá fora. Eu marquei no seu mapa. Derruba %d dentro da marca e eu te pago em Moeda Estável." % int(offered.get("target", 0))
+		RTMerchantMissionController.KIND_DELIVER:
+			return "Os bichos andam engolindo engrenagem do meu teleportador. Quando derrubar um, olha o chão. Me traz %d e eu te pago em Moeda Estável." % int(offered.get("target", 0))
+		RTMerchantMissionController.KIND_DONATE:
+			return "Eu coleciono, sabe? Me falta uma %s. Me dá uma das suas e eu te pago em Moeda Estável. Troca justa, palavra de mercador." % String(offered.get("card_name", ""))
+	return "Tenho um servicinho pra você."
+
+
+func _on_mission_choice(id: String) -> void:
+	match id:
+		CHOICE_ACCEPT:
+			missions.accept(_pending_offer)
+			_pending_offer.clear()
+			if missions.kind() == RTMerchantMissionController.KIND_DONATE:
+				_mission_talk()
+				return
+			core._dialogue().start([_menu_line("Combinado! Eu anoto aqui. Volta quando terminar.")], _on_menu_choice)
+		CHOICE_DONATE:
+			if missions.donate():
+				_mission_talk()
+			else:
+				core._dialogue().start([_menu_line("Ué, cadê? Sem o item não tem troca, querida.", "preocupado")], _on_menu_choice)
+		_:
+			_pending_offer.clear()
+			core._dialogue().start([_menu_line("Sem pressa. A encomenda espera. Eu é que não.")], _on_menu_choice)
+
+
+## COMPRAR com divida de outra visita: ele explica e devolve o menu.
+func refuse_for_debt(loan: RTMerchantLoan) -> void:
+	var text: String = "Primeiro a conta, querida. Você me deve %s e o balcão só abre quitado." % String(core._format_points(loan.due))
+	if not loan.can_pay():
+		text += " Falta %s." % String(core._format_points(loan.due - int(core.score)))
+	core._dialogue().start([_menu_line(text, "preocupado")], _on_menu_choice)
+
+
 func _buy() -> void:
 	if _counter_dimension != null and _counter_dimension.has_method("_open_counter"):
 		_counter_dimension._open_counter()
@@ -252,38 +395,24 @@ static func rupture_talk(retold: bool) -> Array:
 	if retold:
 		return [
 			{"who": "mercador", "text": "De novo? Tudo bem, velho repete mesmo. Resumo de feira, presta atenção:", "mood": "animado"},
-			{"who": "mercador", "text": "Derrubou o que segura a dimensão, nasce o Fragmento Instável. Até %d segundos, travessia perfeita: o Impulso sobe e a próxima carta vem melhor." % fast},
+			{"who": "mercador", "text": "Derrubou o que segura a dimensão, nasce o Fragmento Instável. Até %d segundos, travessia perfeita: o Impulso sobe e o próximo item vem melhor." % fast},
 			{"who": "mercador", "text": "Até %d, travessia estável: o Impulso fica e ainda sai um agradinho. Passou disso, colapso: o fragmento enfraquece e o Impulso vai embora." % standard, "mood": "preocupado"},
 			{"who": "mercador", "text": "Aos %d começa a emergência. Você tem %d segundos pra achar uma ruptura, senão a dimensão te cospe onde ela quiser, tonta e sem Impulso." % [total, escape], "mood": "preocupado"},
 			{"who": "geovana", "text": "Rápido é melhor. Já entendi.", "mood": "decidida"},
 			{"who": "mercador", "text": "Rápido é melhor. Afobado é pior. Tem diferença, e ela costuma morder.", "mood": "preocupado"},
 		]
+	# 2026-11-27: explicação completa, mas curta (eram 25 falas, ~2 min).
 	return [
-		{"who": "geovana", "text": "Quando eu derrubo o maior bicho de um lugar, tudo começa a tremer. E tem um pedaço de luz que fica me puxando. O que é aquilo?", "mood": "desconfiada"},
-		{"who": "mercador", "text": "Aaah. Senta. Quer dizer, não senta, que a fenda não espera. Mas finge que sentou.", "mood": "animado"},
-		{"who": "mercador", "text": "Eu sou velho, querida. Velho vivido. Já vi mais dimensão nascer e morrer do que você viu aniversário. Abrir porta é o meu ofício há sete camadas."},
-		{"who": "mercador", "text": "Toda dimensão que a sua Ruptura arrancou do lugar ficou presa por um prego. Um bicho grande, um guardião, uma coisa que segura o pano esticado."},
-		{"who": "mercador", "text": "Você derruba o prego e o pano solta. O que sobra daquele lugar vira um caco vivo, querendo ir embora. Isso é o Fragmento Instável.", "mood": "preocupado"},
-		{"who": "geovana", "text": "E por que ele vem atrás de mim?", "mood": "surpresa"},
-		{"who": "mercador", "text": "Porque você é a única coisa ali dentro que ainda sabe sair. Ele não é seu, nem de ninguém da sua turma. É do grupo inteiro. Não cabe no bolso, nem no meu."},
-		{"who": "mercador", "text": "Agora, a parte que me interessa, que é a parte do lucro.", "mood": "animado"},
-		{"who": "mercador", "text": "Se você atravessa logo, nos primeiros %d segundos, o caco vai junto com a correnteza. Que nem pular num trem andando: o embalo te leva." % fast, "mood": "animado"},
-		{"who": "mercador", "text": "Esse embalo é o Impulso de Ruptura. A próxima dimensão te recebe com ele, e a primeira carta que ela soltar pra você vem melhor. Não vem mais, vem MELHOR.", "mood": "animado"},
-		{"who": "mercador", "text": "É feira, querida. Quem chega cedo leva a fruta boa. Quem chega tarde leva a mesma quantidade, só que machucada."},
-		{"who": "geovana", "text": "E se eu fizer isso de novo, e de novo?", "mood": "decidida"},
-		{"who": "mercador", "text": "Aí o embalo empilha. Impulso um, dois, três, quatro. Quatro é o teto: acima disso nem o corpo de vocês nem a minha porta aguentam o tranco.", "mood": "animado"},
-		{"who": "mercador", "text": "Se você enrola um pouco, até uns %d segundos, a travessia ainda sai estável. Você não perde o embalo, só não ganha mais. E ainda leva um agradinho pequeno." % standard},
-		{"who": "mercador", "text": "Depois disso, a dimensão sem prego começa a dobrar em cima de si mesma. Racha o chão, o ar fica vermelho, a luz pisca. Isso é o Colapso Dimensional.", "mood": "preocupado"},
-		{"who": "mercador", "text": "O caco enfraquece. Você ainda pode atravessar, mas o Impulso morre ali. Zero. Volta pro começo da fila.", "mood": "triste"},
-		{"who": "geovana", "text": "E se eu ficar? Tem muita essência lá dentro.", "mood": "desconfiada"},
-		{"who": "mercador", "text": "Ganância é uma coisa linda. Eu vivo dela. Mas ganância com relógio, querida, é outro bicho.", "mood": "preocupado"},
-		{"who": "mercador", "text": "Aos %d segundos começa a emergência. A dimensão grita, e você tem %d segundos pra achar uma ruptura e pular." % [total, escape], "mood": "preocupado"},
-		{"who": "mercador", "text": "Se não achar, ela te cospe. Todo mundo junto, pra onde ela quiser. Ninguém fica pra trás, mas ninguém escolhe o endereço.", "mood": "preocupado"},
-		{"who": "mercador", "text": "Não te tira o que é seu, e ainda te deixa de pé, com metade do fôlego no mínimo. Mas você chega tonta, lenta e sem embalo nenhum.", "mood": "triste"},
-		{"who": "mercador", "text": "Eu já vi gente que ficou só mais um pouquinho. Mais um pouquinho virou costume, e o costume virou poeira. Eu vendia óleo pra um desses. Bom freguês. Pagava em dia.", "mood": "triste"},
+		{"who": "geovana", "text": "Quando eu derrubo o maior bicho de um lugar, tudo treme e um pedaço de luz fica me puxando. O que é aquilo?", "mood": "desconfiada"},
+		{"who": "mercador", "text": "Eu sou velho, querida. E olha que aqui dentro o relógio não anda: eu só envelheci nas poucas vezes em que pus o pé lá fora. Cada saída cobrou caro."},
+		{"who": "mercador", "text": "Toda dimensão arrancada pela Ruptura fica presa por um prego: o guardião. Derrubou o prego, o que sobra vira um caco vivo querendo ir embora. Isso é o Fragmento Instável.", "mood": "preocupado"},
+		{"who": "mercador", "text": "Atravessou nos primeiros %d segundos? O embalo te leva junto: é o Impulso de Ruptura, e o primeiro item da próxima dimensão vem MELHOR. Empilha até quatro." % fast, "mood": "animado"},
+		{"who": "mercador", "text": "Até %d segundos, travessia estável: o Impulso fica e ainda sai um agradinho. Depois disso vem o Colapso Dimensional: o caco enfraquece e o Impulso zera." % standard, "mood": "preocupado"},
+		{"who": "mercador", "text": "Aos %d segundos começa a emergência: você tem %d segundos pra achar uma ruptura, senão a dimensão te cospe onde quiser, tonta e sem embalo." % [total, escape], "mood": "preocupado"},
+		{"who": "mercador", "text": "E aqui na oficina, na loja e conversando comigo, esse relógio não anda. Pode respirar.", "mood": "animado"},
 		{"who": "geovana", "text": "Então é isso: derrubou, corre.", "mood": "decidida"},
-		{"who": "mercador", "text": "Derrubou, olha em volta, respira, e corre. Nessa ordem. Rápido é melhor. Afobado é pior.", "mood": "preocupado"},
-		{"who": "mercador", "text": "Toma cuidado, tá? Não é sermão de velho. É que cliente boa é difícil de achar, e você é a única que eu tenho.", "mood": "triste"},
+		{"who": "mercador", "text": "Derrubou, olha em volta, respira, e corre. Rápido é melhor. Afobado é pior.", "mood": "preocupado"},
+		{"who": "mercador", "text": "Toma cuidado, tá? Não é sermão de velho. Cliente boa é difícil de achar, e você é a única que eu tenho.", "mood": "triste"},
 	]
 
 
@@ -294,6 +423,7 @@ const ABOUT_TALK := [
 	{"who": "mercador", "text": "Atravessei feira em lugar que não tem nome, vendi lamparina pra quem não tinha olho e guarda-chuva pra quem morava debaixo d'água."},
 	{"who": "geovana", "text": "E agora está preso numa oficina.", "mood": "desconfiada"},
 	{"who": "mercador", "text": "Preso não. Estacionado. Por tempo indeterminado. Com vista pro nada.", "mood": "triste"},
+	{"who": "mercador", "text": "E aqui dentro o tempo não corre, viu? Esse bigode branco é das poucas vezes em que eu saí. Por isso eu saio pouco. Quase nunca.", "mood": "triste"},
 	{"who": "mercador", "text": "Mas olha pelo lado bom: tenho você. E você paga em essência, que é a moeda mais honesta que existe. Ninguém falsifica medo.", "mood": "animado"},
 ]
 
@@ -396,6 +526,17 @@ func on_dimension_entered(_confiscated: int) -> void:
 	])
 
 
+## Esbarrao (dela ou de uma caixa chutada) no corpo dele.
+func complain_bump() -> void:
+	var lines: Array[String] = [
+		"Ei! Olha o estoque!",
+		"Devagar, isso aí é mais velho que a sua espécie!",
+		"Quebrou, pagou. Brincadeira. Mais ou menos.",
+		"Opa! Equilíbrio de mercador, querida.",
+	]
+	say(lines[core.rng.randi_range(0, lines.size() - 1)], 2.2)
+
+
 func on_player_expelled() -> void:
 	if not narrative_enabled():
 		return
@@ -409,21 +550,19 @@ func _load() -> void:
 	var cfg := ConfigFile.new()
 	if cfg.load(SAVE_PATH) != OK:
 		return
-	capsules_saved = int(cfg.get_value("mission", "capsules", 0))
-	mission_offered = bool(cfg.get_value("mission", "offered", false))
-	mission_done = bool(cfg.get_value("mission", "done", false))
+	# Capsulas e fenda estavel valem so para a run (begin_run/run_state).
 	visits = int(cfg.get_value("mission", "visits", 0))
+	runs_started = int(cfg.get_value("mission", "runs", 0))
 	for key in Array(cfg.get_value("story", "seen", [])):
-		seen[String(key)] = true
+		if String(key) != "mission_done":
+			seen[String(key)] = true
 
 
 func _save() -> void:
 	if not persist:
 		return
 	var cfg := ConfigFile.new()
-	cfg.set_value("mission", "capsules", capsules_saved)
-	cfg.set_value("mission", "offered", mission_offered)
-	cfg.set_value("mission", "done", mission_done)
 	cfg.set_value("mission", "visits", visits)
+	cfg.set_value("mission", "runs", runs_started)
 	cfg.set_value("story", "seen", seen.keys())
 	cfg.save(SAVE_PATH)

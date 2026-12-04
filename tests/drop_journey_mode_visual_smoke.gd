@@ -23,6 +23,8 @@ func _check(condition: bool, message: String) -> void:
 
 
 func _capture(filename: String) -> void:
+	# O gerenciador de janelas pode redimensionar depois do _initialize.
+	root.size = Vector2i(1280, 720)
 	game.buttons.clear()
 	game.queue_redraw()
 	await process_frame
@@ -45,7 +47,8 @@ func _run() -> void:
 	game.character_select_index = 0
 	game._set_run_mode_local(game.RUN_MODE_DROP)
 	await _capture("solo_character_and_mode_1280x720.png")
-	_check(game.buttons.has("journey_mode_shop") and game.buttons.has("journey_mode_drop"), "solo mode buttons missing")
+	# 02/12: a escolha LOJA/DROP saiu da selecao; o Drop vem do chip Corruptor.
+	_check(not game.buttons.has("journey_mode_shop") and not game.buttons.has("journey_mode_drop"), "solo mode choice still drawn")
 
 	game.mode = "lobby_online_host"
 	game.online_connected = true
@@ -60,10 +63,8 @@ func _run() -> void:
 		{"peer_id": 42, "name": "HENRY", "owner": false, "slot": 2, "ready": true, "spectator": false},
 		{"peer_id": 43, "name": "NORA", "owner": false, "slot": 3, "ready": true, "spectator": false},
 	]
-	game.run_mode_popup_selection = 1
-	game.run_mode_popup_open = true
-	await _capture("multiplayer_host_mode_popup_1280x720.png")
-	_check(game.buttons.has("lobby_mode_shop") and game.buttons.has("lobby_mode_drop"), "host popup choices missing")
+	await _capture("multiplayer_host_mode_label_1280x720.png")
+	_check(not game.buttons.has("lobby_mode_shop") and not game.buttons.has("lobby_mode_drop"), "host mode popup still drawn")
 
 	game._start_game()
 	game.set_process(false)
@@ -95,7 +96,7 @@ func _run() -> void:
 		game.arauto_card_drops.back()["age"] = 1.7 + index * 0.2
 	await _capture("gameplay_owned_cards_and_expiry_1280x720.png")
 
-	print("DROP_JOURNEY_MODE_VISUAL_OK solo_selector=true host_popup=true owner_names=true arrows=true expiry_states=true output=%s" % ProjectSettings.globalize_path(OUTPUT_DIR))
+	print("DROP_JOURNEY_MODE_VISUAL_OK solo_choice_removed=true host_mode_label=true owner_names=true arrows=true expiry_states=true output=%s" % ProjectSettings.globalize_path(OUTPUT_DIR))
 	game._cleanup_runtime_resources()
 	root.remove_child(game)
 	game.queue_free()

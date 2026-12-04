@@ -73,6 +73,16 @@ colisão ganha relevo falso. O modo leve mantém a lateral e remove a amostra de
 sombra adicional. Alterar uma forma em `tools/map_collision_shapes.json` exige
 regerar o SDF e executar `tests/map_props_collision_smoke.gd` com captura.
 
+Recorte preciso (EX7, 2026-12-02): `tools/map_prop_mask_hints.json` guarda um
+contorno guia por região; `tools/build_map_prop_masks.py` o cola na borda
+pintada (watershed) e gera `collision/<map_key>_props.png` (LA8, 256 px por
+região: L = recorte suave, A = sombra já borrada) mais a auditoria em
+`.agent_logs/map_props/`. Com esse arquivo, a camada elevada usa o recorte e
+a sombra pré-borrada (1 amostra, também no modo leve) em vez do SDF, e
+`tools/build_map_collision.py` gera o SDF dessas regiões a partir do mesmo
+recorte. Ordem: máscaras → colisão → smoke. Importação com
+`fix_alpha_border=false`.
+
 ## Mover a invocação
 
 O centro da célula é a fonte comum para a arte e a interação:

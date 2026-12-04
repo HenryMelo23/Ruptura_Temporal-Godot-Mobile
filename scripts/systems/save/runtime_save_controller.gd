@@ -2,6 +2,7 @@ extends RefCounted
 
 const RTPlayerProgressSync = preload("res://scripts/systems/player_progress_sync.gd")
 const ManifestationRosterSaveMigration = preload("res://scripts/systems/save/manifestation_roster_save_migration.gd")
+const FirstRunHudDefaultsScript = preload("res://scripts/ui/first_run_hud_defaults.gd")
 const INTERRUPTED_RUN_BINARY_MAGIC := "RTS2"
 const AUTOSAVE_TRANSIENT_FIELDS := {
 	"bullets": true,
@@ -79,6 +80,8 @@ func _load_player_profile() -> void :
 	core.player_progress_identity_creation_confirmed = core.player_identity_auth_token != ""
 
 func _save_player_profile() -> void :
+	if core.local_coop.persistence_suppressed:
+		return # Same-device co-op guest: the profile belongs to the shell/Geovana.
 	core._ensure_player_profile_id()
 	var file = FileAccess.open(core.PLAYER_PROFILE_PATH, FileAccess.WRITE)
 	if file == null:
@@ -254,6 +257,8 @@ func _poll_card_unlock_save(block := false) -> bool:
 	return true
 
 func _save_card_unlocks_async() -> void:
+	if core.local_coop.persistence_suppressed:
+		return # Same-device co-op guest: the profile belongs to the shell/Geovana.
 	if not _poll_card_unlock_save(false):
 		return
 	var state := _capture_card_unlock_cache_state()
@@ -270,6 +275,8 @@ func _save_card_unlocks_async() -> void:
 	core.card_unlock_save_timer = 0.0
 
 func _save_card_unlocks() -> void :
+	if core.local_coop.persistence_suppressed:
+		return # Same-device co-op guest: the profile belongs to the shell/Geovana.
 	_poll_card_unlock_save(true)
 	var payload: Dictionary = _build_card_unlock_cache_payload()
 	var success := _write_card_unlock_cache(
@@ -297,6 +304,8 @@ func _load_config() -> void :
 	core.qa_streaming_enabled = false
 	core.qa_streaming_status = ""
 	if not FileAccess.file_exists("user://hud_config.save"):
+		# Primeira instalacao: layout Android e preferencias padrao do autor.
+		FirstRunHudDefaultsScript.apply(core, core.get_viewport_rect().size)
 		return
 	var file = FileAccess.open("user://hud_config.save", FileAccess.READ)
 	if file:
@@ -386,7 +395,9 @@ func _load_config() -> void :
 				elif k == "gfx_fps_limit": core.gfx_fps_limit = core._sanitize_graphics_fps_limit(int(v))
 				elif k == "damage_text_scale": core.damage_text_scale = core._sanitize_damage_text_scale(float(v))
 				elif k == "interface_text_scale": core.interface_text_scale = clamp(float(v), 0.9, 1.6)
+				elif k == "dialogue_text_scale": core.dialogue_text_scale = RTDialogueTextScale.sanitize(float(v))
 				elif k == "geovana_bark_scale": core.geovana_bark_scale = clampf(float(v), 0.5, 1.5)
+				elif k == "color_vision_mode": core.color_vision_mode = core.ColorVisionFilterScript.sanitize(v)
 				elif k == "auto_attack_range_color": core.auto_attack_range_color_index = int(v)
 				elif k == "auto_attack_range_opacity": core.auto_attack_range_opacity = float(v)
 				elif k == "vol_master": core.vol_master = float(v)
@@ -423,6 +434,8 @@ func _load_config() -> void :
 		core.qa_streaming_enabled = false
 
 func _save_config() -> void :
+	if core.local_coop.persistence_suppressed:
+		return # Same-device co-op guest: the profile belongs to the shell/Geovana.
 	var file = FileAccess.open("user://hud_config.save", FileAccess.WRITE)
 	if file:
 		file.store_string("joy_pos=" + str(core.hud_joy_pos.x) + "," + str(core.hud_joy_pos.y) + "\n")
@@ -497,7 +510,9 @@ func _save_config() -> void :
 		file.store_string("gfx_fps_limit=" + str(core._sanitize_graphics_fps_limit(core.gfx_fps_limit)) + "\n")
 		file.store_string("damage_text_scale=" + str(core.damage_text_scale) + "\n")
 		file.store_string("interface_text_scale=" + str(core.interface_text_scale) + "\n")
+		file.store_string("dialogue_text_scale=" + str(RTDialogueTextScale.sanitize(core.dialogue_text_scale)) + "\n")
 		file.store_string("geovana_bark_scale=" + str(core.geovana_bark_scale) + "\n")
+		file.store_string("color_vision_mode=" + core.ColorVisionFilterScript.sanitize(core.color_vision_mode) + "\n")
 		file.store_string("auto_attack_range_color=" + str(core.RangedAttackRange.sanitize_indicator_color_index(core.auto_attack_range_color_index)) + "\n")
 		file.store_string("auto_attack_range_opacity=" + str(core.RangedAttackRange.sanitize_indicator_opacity(core.auto_attack_range_opacity)) + "\n")
 		file.store_string("vol_master=" + str(core.vol_master) + "\n")
@@ -645,6 +660,8 @@ func _poll_interrupted_run_save(block := false) -> bool:
 	return true
 
 func _save_interrupted_run_async() -> bool:
+	if core.local_coop.persistence_suppressed:
+		return false # Same-device co-op guest: the profile belongs to the shell/Geovana.
 	if not _poll_interrupted_run_save(false):
 		return false
 	var snapshot := _build_interrupted_run_snapshot(true)
@@ -659,6 +676,8 @@ func _save_interrupted_run_async() -> bool:
 	return true
 
 func _save_interrupted_run(force: = false, compact_autosave := false) -> void :
+	if core.local_coop.persistence_suppressed:
+		return # Same-device co-op guest: the profile belongs to the shell/Geovana.
 	if not _run_can_be_saved():
 		return
 	_poll_interrupted_run_save(true)
@@ -756,7 +775,8 @@ func _resume_interrupted_run() -> bool:
 		return false
 	var fields: Dictionary = snapshot.get("fields", {})
 	ManifestationRosterSaveMigration.normalize_snapshot_fields(fields, core.CHARACTER_GEOVANA, core.CHARACTER_HENRY, core.HENRY_SELECTION_INDEX)
-	core._set_run_mode_local(String(fields.get("selected_run_mode", core.RUN_MODE_SHOP)))
+	# O modo nao vem mais do save: Drop so com o chip Corruptor Mercantil.
+	core._quantum_chips().sync_core_run_mode()
 	core.active_character_key = String(fields.get("active_character_key", core.CHARACTER_GEOVANA))
 	core.selected_manifestation = core.HENRY_SELECTION_INDEX if core.active_character_key == core.CHARACTER_HENRY else clampi(int(fields.get("selected_manifestation", core.selected_manifestation)), 0, core.MANIFESTATIONS.size() - 1)
 	core.selected_aura = core.HENRY_SELECTION_INDEX if core.active_character_key == core.CHARACTER_HENRY else clampi(int(fields.get("selected_aura", core.selected_aura)), 0, core.AURAS.size() - 1)
@@ -774,6 +794,8 @@ func _resume_interrupted_run() -> bool:
 func _post_resume_interrupted_run() -> void :
 	core._player_run_level_controller().normalize()
 	core._sanitize_legacy_cinzas_rarity_state()
+	# Save antigo com "selected_run_mode=drop" volta para Loja sem o Corruptor ativo.
+	core._quantum_chips().sync_core_run_mode(true)
 	core.mode = _interrupted_run_saved_mode() if _interrupted_run_saved_mode() != "" else "game"
 	if core.mode in ["settings", "settings_gamepad", "settings_keys", "settings_gameplay", "settings_audio", "settings_graphics", "settings_data", "pause_deck"]:
 		core.mode = "paused"
@@ -913,7 +935,7 @@ func _retry_confirm_lines() -> Array[String]:
 	if retry_confirm_new_run or not _retry_available():
 		return [
 			"A run atual foi encerrada.",
-			"Uma nova jornada reinicia mapa, pontos, cartas e progressao da partida."
+			"Uma nova jornada reinicia mapa, pontos, itens e progressao da partida."
 		]
 	var attempt: int = retry_charges_used + 1
 	var hp_ratio: float = float(core.RUN_RETRY_HP_RATIOS[clampi(attempt - 1, 0, core.RUN_RETRY_HP_RATIOS.size() - 1)])

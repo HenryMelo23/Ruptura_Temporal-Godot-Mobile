@@ -30,6 +30,11 @@ func _start(selected: Array, drop_mode: bool = false, random_mode: bool = false)
 	game._set_run_mode_local(game.RUN_MODE_DROP if drop_mode else game.RUN_MODE_SHOP)
 	game.forced_initial_phase = 1
 	game._start_game()
+	# O Corruptor Mercantil e a unica chave do modo Drop no inicio da run.
+	_check(game._is_drop_game_mode() == selected.has(RTQuantumChipController.CORRUPTOR), "run mode did not follow the Corruptor chip")
+	if drop_mode:
+		# Os testes da mecanica do Drop sem o chip forcam o modo depois do inicio.
+		game._set_run_mode_local(game.RUN_MODE_DROP)
 	if game._tutorial_active():
 		game._finish_tutorial(false)
 	game.set_process(false)
@@ -208,12 +213,10 @@ func _test_random_and_save() -> void:
 	# Aleatorio na selecao de manifestacao.
 	game.mode = "manifest"
 	game.manifest_select_stage = game.MANIFEST_STAGE_MANIFESTATION
-	var before: int = game.selected_manifestation
-	var changed := false
-	for i in range(6):
-		RTQuantumChipUI.pick_random_build(game)
-		if game.selected_manifestation != before:
-			changed = true
-			break
-	_check(changed, "random manifestation pick did nothing")
+	# Solo: R leva o foco ao slot ALEATORIA (sorteio oculto na confirmacao).
+	game._clear_build_random()
+	RTQuantumChipUI.pick_random_build(game)
+	_check(game._build_random_focused("manifest"), "random manifestation pick did not focus the random slot")
+	_check(game._resolve_build_random_pick(false) and game._manifestation_unlocked(game.selected_manifestation), "random manifestation pick did not resolve to an unlocked choice")
+	game._clear_build_random()
 	game.mode = "game"

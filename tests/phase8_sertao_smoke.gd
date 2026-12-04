@@ -195,7 +195,7 @@ func _run() -> void:
 			game.boss_hp = game.boss_hp_max * 0.6
 		if i == 45 * 30:
 			game.boss_hp = game.boss_hp_max * 0.25
-	for m in ["ponteiro", "badaladas", "ampulheta", "gnomon", "eclipse"]:
+	for m in ["ponteiro", "hora", "ampulheta", "gnomon", "eclipse"]:
 		_check(modes.has(m), "chefe nunca usou: " + m)
 	_check(modes.has("roll") or modes.has("retract"), "chefe nunca rolou")
 	_check(b8.stage == 3 and b8.eclipse_done, "estagio 3 / eclipse")

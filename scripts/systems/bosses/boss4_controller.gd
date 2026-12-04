@@ -1,6 +1,8 @@
 class_name RTBoss4Controller
 extends RefCounted
 
+const BossBodyPhysics = preload("res://scripts/systems/bosses/boss_body_physics.gd")
+
 ## Authoritative high-level owner for Boss 4 locomotion, attack cadence and
 ## state transitions. Existing hazard helpers remain behind the runtime facade
 ## while they are migrated independently.
@@ -397,7 +399,7 @@ func _update_contact(_delta: float) -> void:
 		var peer_id := int(target.get("peer_id", game._mp_unique_id()))
 		var key := str(peer_id)
 		var position := Vector2(target.get("pos", game.player_pos))
-		if position.distance_to(game.boss_pos) > CONTACT_RADIUS or float(cooldowns.get(key, 0.0)) > 0.0:
+		if (position.distance_to(game.boss_pos) > CONTACT_RADIUS and not BossBodyPhysics.touching(game, position)) or float(cooldowns.get(key, 0.0)) > 0.0:
 			continue
 		var damage: int = game._boss4_damage(0.052, 22.0)
 		var push: Vector2 = (position - game.boss_pos).normalized()

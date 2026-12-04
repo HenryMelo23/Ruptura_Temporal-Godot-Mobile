@@ -2,7 +2,8 @@ class_name RTRunChoiceController
 extends RefCounted
 
 ## Escolha obrigatoria de fim de chefe (mode "run_choice"):
-##  - kind "pact": chefes 1, 3, 4, 5 e 6 -> 1 de 3 pactos (buff + debuff caotico)
+##  - kind "pact": chefes exceto o 2, quando RTBossPactController.roll_after_boss
+##    oferece (45%, nunca dois seguidos, garantido apos 2 sem) -> 1 de 3 pactos
 ##  - kind "evolution": chefe 2 -> 1 de 3 evolucoes autorais da forma atual
 ## Sem rerrolar e sem pular. Toque seleciona, ESCOLHER confirma; teclado/controle
 ## usa setas + Enter.

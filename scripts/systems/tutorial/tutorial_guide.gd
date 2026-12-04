@@ -173,15 +173,59 @@ func step_text(state: String) -> Dictionary:
 		STATE_DASH_LINE:
 			return {"title": "ATRAVESSE A LINHA", "body": "Linhas de dano machucam quem anda por elas, mas o teleporte passa por cima sem tomar dano. " + dash_text(), "hint": "Teleporte para o outro lado da linha"}
 		STATE_MISSION:
-			return {"title": "SUA MISSÃO", "body": "Geovana ainda está fraca para o guardião desta dimensão. Derrote inimigos para ganhar pontos, compre cartas na Fenda do Mercador e, quando estiver pronta, chame o chefe no altar.", "hint": "A missão fica no canto da tela durante a partida."}
+			return {"title": "SUA MISSÃO", "body": "Cada abate dá essência: ela vira pontos e deixa Geovana mais forte. Gaste na Fenda do Mercador e, quando estiver pronta, chame o chefe no altar.", "hint": "A missão fica no canto da tela durante a partida."}
 		core.TUTORIAL_STATE_SHOP:
-			return {"title": "FENDA DO MERCADOR", "body": "Uma Fenda do Mercador abriu no mapa. É a loja: lá você troca pontos por cartas que mudam a sua build. Siga a seta na borda da tela até a fenda; ela fecha depois de um tempo.", "hint": "Enquanto a loja está aberta, a partida fica pausada."}
+			return {"title": "FENDA DO MERCADOR", "body": "Uma Fenda do Mercador abriu no mapa. É a loja: lá você troca pontos por itens que mudam a sua build. Siga a seta na borda da tela até a fenda; ela fecha depois de um tempo.", "hint": "Enquanto a loja está aberta, a partida fica pausada."}
 		core.TUTORIAL_STATE_BOSS_CALL:
-			var where: String = "Vá até o altar (siga a seta na borda da tela) para chamar o chefe." if core.experimental_phase_controller.uses_definitive_world() else "Use %s para chamar o chefe." % key("boss")
+			# Sem botao de boss no HUD: no toque so o altar chama o chefe.
+			var by_altar: bool = core.experimental_phase_controller.uses_definitive_world() or not (desktop() or core.is_gamepad_active)
+			var where: String = "Vá até o altar (siga a seta na borda da tela) para chamar o chefe." if by_altar else "Use %s para chamar o chefe." % key("boss")
 			return {"title": "CHAMAR O CHEFE", "body": "Você escolhe quando enfrentar o chefe. " + where + " Ficar mais tempo deixa Geovana mais forte, mas a dimensão também fica mais perigosa.", "hint": "Chamar é decisão sua."}
 		STATE_EXTRAORDINARY:
-			return {"title": "INIMIGO EXTRAORDINÁRIO", "body": "Alguns inimigos são raros e bem mais fortes que a horda: têm mecânicas próprias, um nome sobre a cabeça e uma barra de vida. Derrotá-los rende recompensas maiores; ignorá-los também é uma escolha.", "hint": "Fique atenta ao padrão de ataque antes de chegar perto."}
+			return {"title": "INIMIGO SUPREMO", "body": "Alguns inimigos são raros e bem mais fortes que a horda: têm mecânicas próprias, um nome sobre a cabeça e uma barra de vida. Derrotá-los rende muitos pontos (para itens ou para fusões de DNA na oficina do Mercador); ignorá-los também é uma escolha.", "hint": "Fique atenta ao padrão de ataque antes de chegar perto."}
 	return Dictionary(core.TUTORIAL_STEP_TEXTS.get(state, {}))
+
+
+# --------------------------------------------------------------- pular
+
+## Botão PULAR TUTORIAL (toque/clique) em todo passo da run de tutorial,
+## inclusive nos práticos. Fica ao lado do painel compacto, longe dos
+## controles de toque. Contextuais (loja, chefe) já fecham no CONTINUAR.
+func skip_available() -> bool:
+	var s: String = String(core.tutorial_state)
+	return core._tutorial_active() and s != String(core.TUTORIAL_STATE_OFFER) and not core._tutorial_contextual_state() and s != String(core.TUTORIAL_STATE_FINISH)
+
+
+func skip_rect(viewport: Vector2) -> Rect2:
+	var panel: Rect2 = core._tutorial_compact_panel_rect(viewport)
+	var w: float = clampf(viewport.x - panel.end.x - 28.0, 104.0, 176.0)
+	return Rect2(Vector2(minf(panel.end.x + 12.0, viewport.x - w - 12.0), panel.position.y), Vector2(w, 46.0))
+
+
+## Toque/clique no botão (ou ESC já tratado pelo core). true = consumiu.
+func handle_skip_input(event: InputEvent, viewport: Vector2) -> bool:
+	if not skip_available():
+		return false
+	var pressed: bool = (event is InputEventScreenTouch or (event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT)) and event.pressed
+	if not pressed or not skip_rect(viewport).has_point(event.position):
+		return false
+	skip_now()
+	return true
+
+
+func skip_now() -> void:
+	core._add_text("TUTORIAL PULADO", core.player_pos + Vector2(-90, -110), Color(0.0, 1.0, 0.82), 1.2, 20)
+	core._finish_tutorial(true)
+
+
+func draw_skip(game: Node2D, viewport: Vector2) -> void:
+	if not skip_available():
+		return
+	var r: Rect2 = skip_rect(viewport)
+	game.draw_rect(r, Color(0.02, 0.05, 0.09, 0.82), true)
+	game.draw_rect(r, Color(0.0, 1.0, 0.82, 0.85), false, 2.0)
+	game._draw_centered("PULAR  ▶▶", r.get_center() + Vector2(0.0, -2.0), 15, Color(0.92, 1.0, 0.98, 0.96))
+	game._draw_centered("TUTORIAL", r.get_center() + Vector2(0.0, 15.0), 10, Color(0.0, 1.0, 0.82, 0.8))
 
 
 # ------------------------------------------------------------ permissões
@@ -245,7 +289,9 @@ func update_dash_line(delta: float) -> void:
 	if line_cleared:
 		_clear_hold += delta
 		if _clear_hold >= 0.9:
-			core._advance_tutorial(core.TUTORIAL_STATE_MANIFESTATION)
+			# 2026-11-27: Manifestação/Áurea/Essência viraram uma linha da Missão
+			# (o tutorial levava ~2 min e os jogadores reclamavam).
+			core._advance_tutorial(STATE_MISSION)
 
 
 func draw_dash_line(game: Node2D, camera: Vector2, t: float) -> void:
@@ -354,8 +400,8 @@ func mission_text() -> Array:
 			return ["", ""]
 		"strong":
 			var left: int = maxi(0, int(ceil(strong_until - float(core.time_alive))))
-			return ["FIQUE MAIS FORTE", "Derrote inimigos e compre cartas (%d:%02d)" % [left / 60, left % 60]]
-	if core.experimental_phase_controller.uses_definitive_world():
+			return ["FIQUE MAIS FORTE", "Derrote inimigos e compre itens (%d:%02d)" % [left / 60, left % 60]]
+	if core.experimental_phase_controller.uses_definitive_world() or not (desktop() or core.is_gamepad_active):
 		return ["CHAME O CHEFE", "Vá até o altar (siga a seta na borda)"]
 	return ["CHAME O CHEFE", "Use %s quando estiver pronta" % key("boss")]
 

@@ -31,6 +31,8 @@ func pack(game: Node) -> Dictionary:
 		"weather": game._pack_net_weather_visuals(),
 		"runtime_event": game.runtime_event_director.active_snapshot(),
 		"point_boost": game.point_boost_pickup_controller.active_snapshot(),
+		"chrono_corruption": game.enemy_manager.chrono.public_snapshot(),
+		"boss_interference": game.enemy_manager.interference.public_snapshot(),
 		"experimental_phase": game.experimental_phase_controller.active_snapshot(),
 		"merchant_rift": game.shop_rift_controller.active_snapshot(),
 		"field_artifacts": game._field_artifacts().snapshot()
@@ -112,6 +114,7 @@ func pack(game: Node) -> Dictionary:
 				"boss3_miasma_target_peer_id": game.boss3_miasma_target_peer_id,
 				"boss3_miasma_clone_timer": game.boss3_miasma_clone_timer,
 				"boss3_miasma_clone_positions": game.boss3_miasma_clone_positions.duplicate(true),
+				"boss3_clone_bursts": game.boss3_clone_burst.bursts.duplicate(true),
 				"boss3_miasma_clone_reveal_timer": game.boss3_miasma_clone_reveal_timer,
 				"boss3_miasma_qte_required": game.boss3_miasma_qte_required,
 				"boss3_miasma_qte_taps": game.boss3_miasma_qte_taps,
@@ -251,6 +254,10 @@ func apply(game: Node, snapshot_data) -> void:
 		game.runtime_event_director.apply_remote_snapshot(Dictionary(data["runtime_event"]))
 	if game._is_world_replica() and data.has("point_boost"):
 		game.point_boost_pickup_controller.apply_remote_snapshot(Dictionary(data["point_boost"]))
+	if game._is_world_replica() and data.has("chrono_corruption"):
+		game.enemy_manager.chrono.apply_remote_snapshot(Dictionary(data["chrono_corruption"]))
+	if game._is_world_replica() and data.has("boss_interference"):
+		game.enemy_manager.interference.apply_remote_snapshot(Dictionary(data["boss_interference"]))
 	if game._is_world_replica() and data.has("experimental_phase"):
 		game.experimental_phase_controller.apply_remote_snapshot(Dictionary(data["experimental_phase"]))
 	if game._is_world_replica() and data.has("merchant_rift"):
@@ -383,6 +390,7 @@ func apply(game: Node, snapshot_data) -> void:
 	game.boss3_miasma_target_peer_id = int(data.get("boss3_miasma_target_peer_id", game.boss3_miasma_target_peer_id))
 	game.boss3_miasma_clone_timer = float(data.get("boss3_miasma_clone_timer", game.boss3_miasma_clone_timer))
 	game.boss3_miasma_clone_positions = Array(data.get("boss3_miasma_clone_positions", game.boss3_miasma_clone_positions)).duplicate(true)
+	game.boss3_clone_burst.bursts = Array(data.get("boss3_clone_bursts", game.boss3_clone_burst.bursts)).duplicate(true)
 	game.boss3_miasma_clone_reveal_timer = float(data.get("boss3_miasma_clone_reveal_timer", game.boss3_miasma_clone_reveal_timer))
 	game.boss3_miasma_qte_required = int(data.get("boss3_miasma_qte_required", game.boss3_miasma_qte_required))
 	game.boss3_miasma_qte_taps = int(data.get("boss3_miasma_qte_taps", game.boss3_miasma_qte_taps))

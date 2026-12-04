@@ -12,6 +12,7 @@ class ResetSpy:
 
 
 func _init() -> void:
+	preload("res://scripts/systems/save/user_data_sandbox.gd").activate_if_requested()
 	_remove_test_file()
 	var controller = UmbraMemoryController.new()
 	controller.set_storage_path(TEST_PATH)

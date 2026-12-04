@@ -40,7 +40,7 @@ def run(base, name, script, ping_budget, result_prefix=None):
                     "--script", f"res://tests/{script}.gd", "--", f"--role={role}",
                     f"--host={room['host']}", f"--port={room['port']}",
                     f"--scenario={name}", "--external-server", f"--result-dir={folder}",
-                    f"--ping-budget={ping_budget}"]
+                    f"--ping-budget={ping_budget}", "--test-disable-audio"]
             processes.append((role, subprocess.Popen(args, cwd=ROOT,
                 env=dict(os.environ, XDG_DATA_HOME=str(folder / role)), stdout=output, stderr=subprocess.STDOUT)))
             time.sleep(0.8)

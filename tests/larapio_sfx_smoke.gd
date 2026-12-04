@@ -37,7 +37,9 @@ func _run() -> void:
 		larapio["larapio_laugh_gate"] = 0.0
 		game._play_larapio_walk_laugh(larapio, 0.56, 1.0, true)
 		for option in walk_laughs:
-			if game.sfx_players.any(func(player): return player.stream == game.audio_streams[option]):
+			# Lote 03/12: risadas do Larapio sao posicionais (AudioManager.play_sfx_at).
+			var positional_name: String = String(root.get_node("AudioManager").last_positional.get("name", ""))
+			if positional_name == option or game.sfx_players.any(func(player): return player.stream == game.audio_streams[option]):
 				heard_walk_laughs[option] = true
 	assert(heard_walk_laughs.size() == walk_laughs.size(), "Larapio walking laugh randomizer did not exercise all 3 variants")
 

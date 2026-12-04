@@ -361,8 +361,8 @@ static func _hazard_active(hazards: Array, kind: String) -> bool:
 	for hazard_value in hazards:
 		var hazard: Dictionary = Dictionary(hazard_value)
 		var hazard_kind := String(hazard.get("kind", ""))
-		# "missa" (Missa do Ninho) e a habilidade MIASMA desde a v3 da Necrose.
-		if hazard_kind == kind or (kind == "overload_laser" and hazard_kind == "umbra_overload_laser") or (kind == "miasma" and hazard_kind == "missa"):
+		# "missa" (Missa do Ninho, v3) e "vigilia" (Vigilia das Velas, 03/12) sao a habilidade MIASMA da Necrose.
+		if hazard_kind == kind or (kind == "overload_laser" and hazard_kind == "umbra_overload_laser") or (kind == "miasma" and hazard_kind in ["missa", "vigilia"]):
 			return true
 	return false
 

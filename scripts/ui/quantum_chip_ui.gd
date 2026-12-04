@@ -68,7 +68,10 @@ static func draw(game: Node2D, viewport: Vector2) -> void:
 		game.draw_string(game.font, Vector2(tx, rect.position.y + 24), String(chip["name"]).to_upper(), HORIZONTAL_ALIGNMENT_LEFT, tw, 15, col)
 		game._draw_wrapped("+ " + String(chip["buff"]), Rect2(Vector2(tx, rect.position.y + 32), Vector2(tw, ch * 0.42)), 12, Color(0.72, 1.0, 0.7))
 		game._draw_wrapped("- " + String(chip["debuff"]), Rect2(Vector2(tx, rect.position.y + 32 + ch * 0.42), Vector2(tw, ch * 0.45)), 12, Color(1.0, 0.62, 0.6))
-		game.draw_string(game.font, Vector2(rect.end.x - 64, rect.position.y + 22), "LIGADO" if on else "DESLIGADO", HORIZONTAL_ALIGNMENT_RIGHT, 56, 11, col if on else Color(0.6, 0.62, 0.7))
+		var status: String = "LIGADO" if on else "DESLIGADO"
+		if RTQuantumChipController.activates_drop_mode(id):
+			status = "MODO DROP" if on else "MODO LOJA"
+		game.draw_string(game.font, Vector2(rect.end.x - 104, rect.position.y + 22), status, HORIZONTAL_ALIGNMENT_RIGHT, 96, 11, col if on else Color(0.6, 0.62, 0.7))
 		game.buttons["qchip_" + id] = rect
 	var by: float = panel.end.y - 52.0
 	var clear_r := Rect2(Vector2(panel.position.x + 18, by), Vector2(170, 40))
@@ -132,13 +135,23 @@ static func handle_key(game: Node2D, keycode: int) -> bool:
 		return true
 	var list: Array = entries()
 	if keycode >= KEY_1 and keycode < KEY_1 + list.size():
-		game._quantum_chips().toggle(String(list[keycode - KEY_1]["id"]))
+		var id: String = String(list[keycode - KEY_1]["id"])
+		game._quantum_chips().toggle(id)
 	return true
 
 
 ## Sorteia uma opcao desbloqueada da etapa atual (Manifestacao ou Espectro).
 static func pick_random_build(game: Node2D) -> void:
 	var aura_view: bool = game.manifest_select_stage == game.MANIFEST_STAGE_AURA
+	# Solo: R leva o foco ao slot ALEATORIA do carrossel (sorteio oculto).
+	if game._build_random_slot_enabled():
+		if aura_view:
+			game._set_selected_aura(game.BUILD_RANDOM_INDEX, true)
+			game.aura_scroll_pos = float(game._manifest_selection_slot_for_index(game.selected_aura, true))
+		else:
+			game._set_selected_manifestation(game.BUILD_RANDOM_INDEX, true)
+			game.manifest_scroll_pos = float(game._manifest_selection_slot_for_index(game.selected_manifestation, false))
+		return
 	var current: int = game.selected_aura if aura_view else game.selected_manifestation
 	var options: Array = []
 	for value in game._manifest_selection_visible_indices(aura_view):

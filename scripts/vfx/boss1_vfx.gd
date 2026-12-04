@@ -402,32 +402,6 @@ static func attack(canvas: CanvasItem, data: Dictionary, center: Vector2, target
 			else:
 				bubble(canvas, target, radius + sin(time * 8.0) * 2.0, time, color, low)
 			return true
-		"sand":
-			# Areia movedica: poco escuro, braços em espiral de graos escorrendo para o
-			# centro (ampulheta) e borda de areia pulsando.
-			var fade := clampf((float(data.get("duration", 4.2)) - age) / 0.4, 0.0, 1.0) * clampf(age / 0.25, 0.0, 1.0)
-			var r := 52.0
-			canvas.draw_circle(target, r + 6.0, Color(0.16, 0.09, 0.03, 0.4 * fade))
-			canvas.draw_circle(target, r, Color(0.08, 0.04, 0.015, 0.62 * fade))
-			canvas.draw_circle(target, r * 0.45, Color(0.02, 0.01, 0.0, 0.7 * fade))
-			var arms := 3 if low else 5
-			for arm in range(arms):
-				var pts := PackedVector2Array()
-				for k in range(13):
-					var u := float(k) / 12.0
-					var ang := float(arm) * TAU / float(arms) + time * 1.6 + u * 2.6
-					pts.append(target + Vector2.from_angle(ang) * lerpf(r * 0.98, r * 0.18, u))
-				canvas.draw_polyline(pts, Color(SAND, 0.55 * fade), 4.0, true)
-				canvas.draw_polyline(pts, Color(1.0, 0.9, 0.62, 0.65 * fade), 1.4, true)
-			for i in range(10 if low else 26):
-				var life := fposmod(time * 0.55 + float(i) * 0.618, 1.0)
-				var ang := float(i) * 2.39996 + time * 1.6 + life * 2.6
-				var pos := target + Vector2.from_angle(ang) * lerpf(r * 1.05, r * 0.12, life)
-				canvas.draw_rect(Rect2(pos - Vector2(1.5, 1.5), Vector2(3, 3)), Color(1.0, 0.88, 0.58, sin(life * PI) * 0.9 * fade))
-			var rim_pulse := 0.5 + 0.5 * sin(time * 5.0)
-			canvas.draw_arc(target, r + 2.0 + rim_pulse * 3.0, 0.0, TAU, 40, Color(INK, 0.6 * fade), 6.0, true)
-			canvas.draw_arc(target, r + 2.0 + rim_pulse * 3.0, 0.0, TAU, 40, Color(SAND, 0.75 * fade), 2.5, true)
-			return true
 		"rush":
 			rush(canvas, data, center, time, age, low)
 			return true

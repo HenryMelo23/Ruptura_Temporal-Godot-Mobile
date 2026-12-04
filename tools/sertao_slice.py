@@ -11,10 +11,9 @@ Entradas (copiadas pelo Codex sem alteracao):
   .agent_logs/codex_umbra/sertao_boss_a.png       1254x1254, 4x4
   .agent_logs/codex_umbra/sertao_boss_b.png       1254x627,  4x2
   .agent_logs/codex_umbra/sertao_terrain_atlas.png 1254x1254
-  .agent_logs/codex_umbra/arrive8_wide.jpg ... boss8_fragment.jpg
 
 Saidas: assets/sprites/sertao/<chave>_<n>.png (fundo transparente),
-assets/sprites/experimental/phase_ex8_terrain_atlas.png e assets/story/*.jpg.
+assets/sprites/experimental/phase_ex8_terrain_atlas.png.
 
 Cada grupo de quadros (uma linha da folha) e normalizado junto: a mesma escala e
 a mesma linha de base (pes) para todos os quadros do grupo, para a animacao nao
@@ -113,13 +112,6 @@ def slice_all():
         im = ImageEnhance.Brightness(im).enhance(0.86)
         im.save(os.path.join(ROOT, "assets", "sprites", "experimental", "phase_ex8_terrain_atlas.png"))
         print("ok atlas")
-    for story in ["arrive8_wide", "arrive8_react", "boss8_defeat", "boss8_fragment"]:
-        for ext in (".jpg", ".png"):
-            p = os.path.join(SRC, story + ext)
-            if os.path.exists(p):
-                Image.open(p).convert("RGB").resize((1280, 720), Image.LANCZOS).save(os.path.join(ROOT, "assets", "story", story + ".jpg"), quality=90)
-                print("ok", story)
-                break
 
 
 # ---------------------------------------------------------------- provisorios

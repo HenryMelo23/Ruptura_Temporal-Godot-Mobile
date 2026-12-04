@@ -20,7 +20,7 @@ const PHASES := {
 	9: {"label": "FASE EX9", "region": "CRIPTA DE SEDA", "map_key": "map_phase_ex9", "altar": "ALTAR DA MATRIARCA", "altar_uv": Vector2(0.5, 0.5)},
 	10: {"label": "FASE EX10", "region": "BAILAO DA DONA BOLETA", "map_key": "map_phase_ex10", "altar": "MICROFONE DA DONA BOLETA", "altar_uv": Vector2(0.5, 0.5)},
 }
-const ALTAR_INTERACTION_RADIUS := 118.0
+const ALTAR_INTERACTION_RADIUS := 177.0  # +50% (era 118): chamar o boss sem parar em runs dificeis.
 const ALTAR_HOLD_TIME := 1.15
 const ALTAR_DISCOVERY_RADIUS := 760.0
 const ALTAR_WORLD_MARGIN := Vector2(300.0, 250.0)
@@ -280,8 +280,10 @@ func boss_call_allowed() -> bool:
 	return not uses_definitive_world() or core.experimental_boss_altar_authorized or processing_remote_call
 
 
+## Botao de chamar boss removido do HUD (toque e desktop): o boss e chamado
+## pelo altar (ou pela tecla de atalho).
 func should_show_boss_button() -> bool:
-	return not uses_definitive_world()
+	return false
 
 
 func can_persist_run() -> bool:

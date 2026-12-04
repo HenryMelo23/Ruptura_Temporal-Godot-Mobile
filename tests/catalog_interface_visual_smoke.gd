@@ -65,16 +65,40 @@ func _run() -> void:
 		"umbra": "res://assets/sprites/umbra_v3/idle_01.png",
 		"matriarca_chaga": "res://assets/sprites/boss6_rework/boss6_idle_00.png",
 	}
-	for category in [1, 2]:
+	# Inimigos com sprite propria em jogo: o catalogo mostra a mesma textura.
+	var expected_enemy_art := {
+		"rebobinador": "rebobinador",
+		"devoto": "enemy_phase_3_devoto",
+		"guardiao": "enemy_phase_3_guardiao",
+		"cartografo_vazio": "enemy_phase_4_cartografo",
+		"eco_entropico": "enemy_phase_4_eco",
+	}
+	var item_sprites := 0
+	for category in [1, 2, 6]:
 		game._catalog_reset_tab(category)
 		for item in game._catalog_items():
+			# As artes por caminho carregam em thread: espera ficar pronta (como o jogo).
 			var portrait: Texture2D = UI.texture_for(game, item)
+			var waited := 0
+			while portrait == null and waited < 240 and UI.ArtLoader.pending(UI.art_path(item)):
+				await process_frame
+				waited += 1
+				portrait = UI.texture_for(game, item)
 			_check(portrait != null, "missing catalog art for " + String(item.get("id", "")))
 			var item_id: String = String(item.get("id", ""))
 			if expected_boss_art.has(item_id) and portrait != null:
 				_check(portrait.resource_path == expected_boss_art[item_id], "outdated boss art for " + item_id)
+			if expected_enemy_art.has(item_id) and portrait != null:
+				var runtime_frame: Texture2D = game._texture_frame(expected_enemy_art[item_id], 0)
+				_check(portrait == runtime_frame, "outdated enemy art for " + item_id)
+			if category == 6 and portrait != null:
+				var sprite_path: String = UI.ItemShowcase.texture_path(item)
+				if sprite_path != "":
+					item_sprites += 1
+					_check(portrait.resource_path == sprite_path, "catalog item still shows card art: " + item_id)
 			if String(item.get("id", "")) in ["sineiro_boreal", "suturador_ambar"] and portrait != null:
 				_check(portrait is AtlasTexture, "catalog displayed a full animation sheet")
+	_check(item_sprites >= 30, "catalog items without item sprites: %d" % item_sprites)
 	for viewport in [Vector2i(1280, 720), Vector2i(960, 540)]:
 		root.size = viewport
 		game.ui_platform_override = "desktop" if viewport.x == 1280 else "android"

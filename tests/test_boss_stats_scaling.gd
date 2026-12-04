@@ -36,7 +36,7 @@ func _run() -> void:
 	for phase in range(1, 8):
 		var hp: float = game._boss_hp_for_phase(phase)
 		var durability: float = game._boss_phase_durability_multiplier(phase)
-		var expected: float = float(base_by_phase[phase]) * durability
+		var expected: float = float(base_by_phase[phase]) * durability * preload("res://scripts/systems/bosses/boss_durability_curve.gd").hp_factor(game.time_alive, phase)
 		print("  - Phase %d Boss HP: %.1f (durability x%.2f)" % [phase, hp, durability])
 		assert(is_equal_approx(hp, expected), "Phase %d HP mismatch" % phase)
 		assert(durability >= 3.0, "Phase %d durability is not drastic" % phase)

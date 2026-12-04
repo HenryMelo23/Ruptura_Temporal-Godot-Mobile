@@ -40,6 +40,10 @@ func _run() -> void:
 	var clip_count := 0
 	await process_frame
 	DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_WINDOWED)
+	# Captura com janela: sem economia de CPU, sem teto de FPS e sem vsync.
+	OS.low_processor_usage_mode = false
+	Engine.max_fps = 0
+	DisplayServer.window_set_vsync_mode(DisplayServer.VSYNC_DISABLED)
 	root.size = FRAME_SIZE
 	root.content_scale_size = FRAME_SIZE
 	game.startup_thanks_done = true
@@ -138,20 +142,20 @@ func _setup_clip(index: int, key: String, kind: String) -> void:
 	game.attack_dragging = true
 	game.attack_drag_direction = Vector2.RIGHT
 	game.attack_lock_selecting = false
-	game.bullets.clear()
-	game.return_bullets.clear()
-	game.enemy_bullets.clear()
-	game.effects.clear()
-	game.gravitante_vfx_events.clear()
-	game.shockwaves.clear()
-	game.slashes.clear()
-	game.prisms.clear()
-	game.anchors.clear()
-	game.orbitals.clear()
-	game.seed_links.clear()
-	game.manifestation_secondaries.clear()
-	game.parasite_spit_zones.clear()
-	game.enemies.clear()
+	_clear_list("bullets")
+	_clear_list("return_bullets")
+	_clear_list("enemy_bullets")
+	_clear_list("effects")
+	_clear_list("gravitante_vfx_events")
+	_clear_list("shockwaves")
+	_clear_list("slashes")
+	_clear_list("prisms")
+	_clear_list("anchors")
+	_clear_list("orbitals")
+	_clear_list("seed_links")
+	_clear_list("manifestation_secondaries")
+	_clear_list("parasite_spit_zones")
+	_clear_list("enemies")
 	_spawn_preview_enemies()
 	_prepare_manifestation_context(key)
 	game.last_attack_time = -999.0
@@ -161,6 +165,14 @@ func _setup_clip(index: int, key: String, kind: String) -> void:
 		_prepare_skill_clip(key)
 	elif kind == "ultimate":
 		_prepare_ultimate_clip(key)
+
+
+## Listas que sairam do runtime em reworks nao quebram a captura.
+func _clear_list(field: String) -> void:
+	if field in game:
+		var value: Variant = game.get(field)
+		if value is Array or value is Dictionary:
+			value.clear()
 
 
 func _spawn_preview_enemies() -> void:

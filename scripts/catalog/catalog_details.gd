@@ -8,7 +8,7 @@ static func aura_details(name: String) -> Dictionary:
 				"funcao": "Controle e leitura. Recompensa ficar calma, parar por instantes e usar o tempo contra a fase.", 
 				"disparo": "Fique imovel para gerar Analise; use Teleporte para ativar Dilatacao.", 
 				"habilidade": "Dilatacao", 
-				"desc_hab": "Desacelera o mundo por 8s e cria Rebote por 3s.", 
+				"desc_hab": "Desacelera o mundo por 11s e cria Rebote por 6s.", 
 				"traco": "Controle, leitura e reposicionamento seguro.", 
 				"risco": "Perde valor se voce nunca para ou teleporta sem plano."
 			}
@@ -125,7 +125,7 @@ static func aura_details(name: String) -> Dictionary:
 				"funcao": "Pontos guardados viram Lastro: defesa e resistencia a impacto em troca de peso.", 
 				"disparo": "Quanto mais pontos em relacao ao custo da loja, maior o Lastro.", 
 				"habilidade": "Rompimento do Cofre", 
-				"desc_hab": "Ao comprar carta, suspende o peso, concede velocidade e escudo.", 
+				"desc_hab": "Ao comprar item, suspende o peso, concede velocidade e escudo.", 
 				"traco": "Economia defensiva, timing de compra e explosao curta apos gastar.", 
 				"risco": "Guardar muito pesa a movimentacao; fragmentos de TP nao dao pontos."
 			}
@@ -136,7 +136,7 @@ static func aura_details(name: String) -> Dictionary:
 				"habilidade": "Golpe de Oportunidade", 
 				"desc_hab": "O proximo dano direto recebe bonus, atrasa o inimigo e recupera parte de Q ou E.", 
 				"traco": "Precisao, leitura de telegraph e punicao de ataques inimigos.", 
-				"risco": "Dano de cartas, areas persistentes e aliados nao carregam Aberturas."
+				"risco": "Dano de itens, areas persistentes e aliados nao carregam Aberturas."
 			}
 	return {
 		"funcao": "Estado espectral em leitura.", 
@@ -156,7 +156,7 @@ static func manifestation_details(host: Node, key: String) -> Dictionary:
 				"disparo": "ATK: tiro eletrico reto. A passiva marca Sobrecarga apenas enquanto Eletrica esta ativa; a cada 4 tiros, sai um disparo mais forte que explode em area pequena.", 
 				"habilidade": "Q - Onda Cinetica", 
 				"desc_hab": "Empurra inimigos proximos, causa dano em area e abre espaco quando a tela fecha.", 
-				"traco": "E - Bobina de Tesla: recarga de 10s. Cria uma zona eletrica; inimigos dentro do raio tomam choque a cada 0,4s e ficam levemente atordoados.", 
+				"traco": "E - Bobina de Tesla: recarga de 25s. Cria uma zona eletrica; inimigos dentro do raio tomam choque a cada 0,4s e ficam levemente atordoados.", 
 				"risco": "E drena vida depois de 2 minutos. TP: vira eletricidade por 3s e causa 0,5% da vida maxima a cada 300ms nos alvos atravessados; so entao recarrega."
 			}
 		"lacerante":

@@ -65,7 +65,6 @@ func _run() -> void:
 
 	# ---------------- entrar
 	game._advance_to_phase(9)
-	game._story().queue.clear()
 	game.mode = "game"
 	_check(game.current_phase == 9, "nao entrou na fase 9")
 	_check(flow.phase_region_name(9) == "CRIPTA DE SEDA", "nome da regiao")
@@ -383,7 +382,7 @@ func _run() -> void:
 		if i == 60 * 30:
 			for e in b9.watchers():
 				e["hp"] = -1.0
-	for m in ["olhar", "rede", "ovos", "ceiling", "mil_olhos"]:
+	for m in ["olhar", "tear", "rede", "ovos", "escuta", "mil_olhos"]:
 		_check(modes.has(m), "chefe nunca usou: " + m)
 	_check(modes.has("pounce") or modes.has("pounce_warn"), "chefe nunca saltou")
 	_check(saw_blackout and b9.blackout_done, "apagao nao aconteceu")

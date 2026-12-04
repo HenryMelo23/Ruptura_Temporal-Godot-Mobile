@@ -3,466 +3,352 @@
         "id": "speed_boost",
         "nome": "Speed Boost",
         "subtitulo": "Vento Celeste",
-        "descricao_loja": "+6.5% velocidade de movimento.",
-        "icone": "Deck/Speed_boost1.png",
-        "frame_secundario": "Deck/Speed_boost2.png"
+        "descricao_loja": "+6.5% velocidade de movimento."
     },
     {
         "id": "porcao",
         "nome": "Porcao",
         "subtitulo": "Sopro Vital",
-        "descricao_loja": "Cura 45% da vida maxima; excesso aumenta vida maxima.",
-        "icone": "Deck/carta_por1.png",
-        "frame_secundario": "Deck/carta_por2.png"
+        "descricao_loja": "Cura 45% da vida maxima; excesso aumenta vida maxima."
     },
     {
         "id": "disparo_crescente",
         "nome": "Disparo crescente",
         "subtitulo": "Odio Canalizado",
-        "descricao_loja": "+10% do dano atual do auto attack.",
-        "icone": "Deck/carta_odio1.png",
-        "frame_secundario": "Deck/carta_odio2.png"
+        "descricao_loja": "+10% do dano atual do auto attack."
     },
     {
         "id": "tempestade",
         "nome": "Tempestade",
         "subtitulo": "Precisao Critica",
-        "descricao_loja": "+5 dano e +2% chance critica.",
-        "icone": "Deck/Carta_tempestade_crescente1.png",
-        "frame_secundario": "Deck/Carta_tempestade_crescente2.png"
+        "descricao_loja": "+5 dano e +2% chance critica."
     },
     {
         "id": "trembo",
         "nome": "Trembo",
         "subtitulo": "Reversao Temporal",
-        "descricao_loja": "Trembo é como seu anjo, ao chegar no quase morte ele doa sua propria vida teleportando você pra um lugar seguro e restaurando sua vida",
-        "icone": "Deck/carta_trem1.png",
-        "frame_secundario": "Deck/carta_trem2.png"
+        "descricao_loja": "Trembo é como seu anjo, ao chegar no quase morte ele doa sua propria vida teleportando você pra um lugar seguro e restaurando sua vida"
     },
     {
         "id": "roubo_de_vida",
         "nome": "Roubo de Vida",
         "subtitulo": "Hemofluxo",
-        "descricao_loja": "Projeteis curam uma fracao da vida perdida ao acertar.",
-        "icone": "Deck/Carta_roubo_vida1.png",
-        "frame_secundario": "Deck/Carta_roubo_vida2.png"
+        "descricao_loja": "Projeteis curam uma fracao da vida perdida ao acertar."
     },
     {
         "id": "speed_atack",
         "nome": "Speed Atack",
         "subtitulo": "Fluidez Letal",
-        "descricao_loja": "Reduz levemente o intervalo entre disparos.",
-        "icone": "Deck/carta_onda.png",
-        "frame_secundario": "Deck/carta_onda2.png"
+        "descricao_loja": "Reduz levemente o intervalo entre disparos."
     },
     {
         "id": "teleporte",
         "nome": "Teleporte",
         "subtitulo": "Salto Espacial",
-        "descricao_loja": "Reduz recarga do teleporte ate 0.5s.",
-        "icone": "Deck/carta_teleporte1.png",
-        "frame_secundario": "Deck/carta_teleporte2.png"
+        "descricao_loja": "Reduz recarga do teleporte ate 0.5s."
     },
     {
         "id": "petro",
         "nome": "Petro",
         "subtitulo": "Sentinela Leal",
-        "descricao_loja": "Invoca Petro com vida e resistencia proprias. Ele persegue, luta e evolui visualmente com novas copias.",
-        "icone": "Deck/carta_petro1.png",
-        "frame_secundario": "Deck/carta_petro2.png"
+        "descricao_loja": "Invoca Petro com vida e resistencia proprias. Ele persegue, luta e evolui visualmente com novas copias."
     },
     {
         "id": "defesa",
         "nome": "Defesa",
         "subtitulo": "Pele Cronal",
-        "descricao_loja": "+3.5 de resistencia, ate 50.",
-        "icone": "Deck/carta_defesa1.png",
-        "frame_secundario": "Deck/carta_defesa2.png"
+        "descricao_loja": "+3.5 de resistencia, ate 50."
     },
     {
         "id": "sorte",
         "nome": "Sorte",
         "subtitulo": "Anomalia Favoravel",
-        "descricao_loja": "+0.3% de sorte adicional por copia. A Sorte Temporal cresce devagar durante a run; esta carta continua exigida para liberar raras.",
-        "icone": "Deck/carta_sorte1.png",
-        "frame_secundario": "Deck/carta_sorte2.png"
+        "descricao_loja": "+0.3% de sorte adicional por copia. A Sorte Temporal cresce devagar durante a run; esta carta continua exigida para liberar raras."
     },
     {
         "id": "poison",
         "nome": "Poison",
         "subtitulo": "Toxina Temporal",
-        "descricao_loja": "Projeteis envenenam inimigos e boss com dano por tempo.",
-        "icone": "Deck/carta_poison1.png",
-        "frame_secundario": "Deck/carta_poison2.png"
+        "descricao_loja": "Projeteis envenenam inimigos e boss com dano por tempo."
     },
     {
         "id": "coletora",
         "nome": "Coletora",
         "subtitulo": "Foice do Tempo",
-        "descricao_loja": "Executa comuns abaixo do limite. Cada carta aumenta mais o limite comum e soma execucao extra contra boss.",
-        "icone": "Deck/carta_estalo1.png",
-        "frame_secundario": "Deck/carta_estalo2.png"
+        "descricao_loja": "Executa comuns abaixo do limite. Cada carta aumenta mais o limite comum e soma execucao extra contra boss."
     },
     {
         "id": "mercenaria",
         "nome": "Mercenaria",
         "subtitulo": "Contrato de Guerra",
-        "descricao_loja": "Cada abate paga o bonus atual. A cada 5, o contrato melhora; sofrer dano quebra a sequencia.",
-        "icone": "Deck/carta_mercenaria1.png",
-        "frame_secundario": "Deck/carta_mercenaria2.png"
+        "descricao_loja": "Cada abate paga o bonus atual. A cada 5, o contrato melhora; sofrer dano quebra a sequencia."
     },
     {
         "id": "devorador_destinos",
         "nome": "Devorador de Destinos",
         "subtitulo": "Devorador de Destinos",
-        "descricao_loja": "Marca o inimigo mais poderoso. Sua queda devora destinos ao redor, amedronta sobreviventes e protege Geovana.",
-        "icone": "Deck/carta-Devorador_de_Destinos1.png",
-        "frame_secundario": "Deck/carta-Devorador_de_Destinos2.png"
+        "descricao_loja": "Marca o inimigo mais poderoso. Sua queda devora destinos ao redor, amedronta sobreviventes e protege Geovana."
     },
     {
         "id": "escolha_adiada",
         "nome": "Escolha Adiada",
         "subtitulo": "Reserva Causal",
-        "descricao_loja": "Consumivel. Trava uma carta comum da loja no slot selecionado, preservando o preco atual ate comprar ou destravar.",
-        "icone": "Deck/carta-Escolha_Adiada1.png",
-        "frame_secundario": "Deck/carta-Escolha_Adiada2.png"
+        "descricao_loja": "Consumivel. Trava uma carta comum da loja no slot selecionado, preservando o preco atual ate comprar ou destravar."
     },
     {
         "id": "tregua_regenerativa",
         "nome": "Trégua Regenerativa",
         "subtitulo": "Paz Tecidual",
-        "descricao_loja": "Sem receber dano, regenera vida passivamente.",
-        "icone": "Deck/carta-Tr_guaRegenerativa1.png",
-        "frame_secundario": "Deck/carta-Tr_guaRegenerativa2.png"
+        "descricao_loja": "Sem receber dano, regenera vida passivamente."
     },
     {
         "id": "cinzas_escolha",
         "nome": "Cinzas da Escolha",
         "subtitulo": "Marca de Cinzas",
-        "descricao_loja": "Consumivel. Queima uma carta comum da loja. Quando essa carta voltar, ela vem chamuscada com um bonus unico acumulavel; o bonus so acaba ao comprar a carta marcada.",
-        "icone": "Deck/carta-CinzasdaEscolha1.png",
-        "frame_secundario": "Deck/carta-CinzasdaEscolha2.png"
+        "descricao_loja": "Consumivel. Queima uma carta comum da loja. Quando essa carta voltar, ela vem chamuscada com um bonus unico acumulavel; o bonus so acaba ao comprar a carta marcada."
     },
     {
         "id": "reserva_pulso",
         "nome": "Reserva de Pulso",
         "subtitulo": "Cura Guardada",
-        "descricao_loja": "Guarda cura excedente e a libera em situacao critica.",
-        "icone": "Deck/carta-ReservadePulso1.png",
-        "frame_secundario": "Deck/carta-ReservadePulso2.png"
+        "descricao_loja": "Guarda cura excedente e a libera em situacao critica."
     },
     {
         "id": "casulo_reativo",
         "nome": "Casulo Reativo",
         "subtitulo": "Defesa de Rajada",
-        "descricao_loja": "Ao sofrer rajada de dano, forma um casulo protetor.",
-        "icone": "Deck/carta-CasuloReativo1.png",
-        "frame_secundario": "Deck/carta-CasuloReativo2.png"
+        "descricao_loja": "Ao sofrer rajada de dano, forma um casulo protetor."
     },
     {
         "id": "passagem_intangivel",
         "nome": "Passagem Intangível",
         "subtitulo": "Fase Fantasma",
-        "descricao_loja": "Apos o teleporte, atravesse inimigos sem sofrer contato.",
-        "icone": "Deck/carta-PassagemIntang_vel1.png",
-        "frame_secundario": "Deck/carta-PassagemIntang_vel2.png"
+        "descricao_loja": "Apos o teleporte, atravesse inimigos sem sofrer contato."
     },
     {
         "id": "ancora_vital",
         "nome": "Âncora Vital",
         "subtitulo": "Selo de Retorno",
-        "descricao_loja": "Ao sofrer dano, cria uma ancora que devolve parte da vida.",
-        "icone": "Deck/carta-ncoraVital1.png",
-        "frame_secundario": "Deck/carta-ncoraVital2.png"
+        "descricao_loja": "Ao sofrer dano, cria uma ancora que devolve parte da vida."
     },
     {
         "id": "inercia_cronal",
         "nome": "Inercia Cronal",
         "subtitulo": "Corpo Ancorado",
-        "descricao_loja": "Reduz empurroes e controles hostis sofridos pelo jogador.",
-        "icone": "Deck/carta-InerciaCronal1.png",
-        "frame_secundario": "Deck/carta-InerciaCronal2.png"
+        "descricao_loja": "Reduz empurroes e controles hostis sofridos pelo jogador."
     },
     {
         "id": "leitura_instante",
         "nome": "Leitura do Instante",
         "subtitulo": "Previsao Clara",
-        "descricao_loja": "Aumenta a antecedencia visual de ataques inimigos e de chefes.",
-        "icone": "Deck/carta-LeituraInstante1.png",
-        "frame_secundario": "Deck/carta-LeituraInstante2.png"
+        "descricao_loja": "Aumenta a antecedencia visual de ataques inimigos e de chefes."
     },
     {
         "id": "margem_segura",
         "nome": "Margem Segura",
         "subtitulo": "Distancia Certa",
-        "descricao_loja": "Inimigos comuns surgem mais longe do jogador.",
-        "icone": "Deck/carta-MargenSegura1.png",
-        "frame_secundario": "Deck/carta-MargenSegura2.png"
+        "descricao_loja": "Inimigos comuns surgem mais longe do jogador."
     },
     {
         "id": "moeda_estavel",
         "nome": "Moeda Estavel",
         "subtitulo": "Economia Fixa",
-        "descricao_loja": "Reduz o aumento de preco das proximas compras da loja.",
-        "icone": "Deck/carta-MoedaEstavel1.png",
-        "frame_secundario": "Deck/carta-MoedaEstavel2.png"
+        "descricao_loja": "Reduz o aumento de preco das proximas compras da loja."
     },
     {
         "id": "orbita_coletora",
         "nome": "Orbita Coletora",
         "subtitulo": "Alcance Neutro",
-        "descricao_loja": "Aumenta o raio de coleta de moedas, cartas soltas e orbes neutros.",
-        "icone": "Deck/carta-OrbitaColetora1.png",
-        "frame_secundario": "Deck/carta-OrbitaColetora2.png"
+        "descricao_loja": "Aumenta o raio de coleta de moedas, cartas soltas e orbes neutros."
     },
     {
         "id": "pacto_possibilidades",
         "nome": "Pacto das Possibilidades",
         "subtitulo": "Primeira Oferta",
-        "descricao_loja": "Cartas comuns ainda nao compradas ficam mais baratas na loja.",
-        "icone": "Deck/carta-Pacto_das_Possibilidades1.png",
-        "frame_secundario": "Deck/carta-Pacto_das_Possibilidades2.png"
+        "descricao_loja": "Cartas comuns ainda nao compradas ficam mais baratas na loja."
     },
     {
         "id": "solo_consolidado",
         "nome": "Solo Consolidado",
         "subtitulo": "Chao Estavel",
-        "descricao_loja": "Reduz a duracao de perigos hostis persistentes no chao.",
-        "icone": "Deck/carta-SoloConsolidado1.png",
-        "frame_secundario": "Deck/carta-SoloConsolidado2.png"
+        "descricao_loja": "Reduz a duracao de perigos hostis persistentes no chao."
     },
     {
         "id": "horizonte_ruptura",
         "nome": "Horizonte de Ruptura",
         "subtitulo": "Linha Limite",
         "raridade": "incomum",
-        "descricao_loja": "+30 px de alcance e +2.5% de dano nos ataques basicos a distancia por copia, sem limite. Na Prismatica, os +30 px viram +3% de critico nos ricochetes.",
-        "icone": "Deck/carta-Horizonte_de_Ruptura1.png",
-        "frame_secundario": "Deck/carta-Horizonte_de_Ruptura2.png"
+        "descricao_loja": "+30 px de alcance e +2.5% de dano nos ataques basicos a distancia por copia, sem limite. Na Prismatica, os +30 px viram +3% de critico nos ricochetes."
     },
     {
         "id": "fragmentacao_reativa",
         "nome": "Fragmentacao Reativa",
         "subtitulo": "Estilhaco de Revide",
         "raridade": "incomum",
-        "descricao_loja": "Ao perder vida para um impacto, dispara fragmentos contra ate 4 inimigos em 150 px. Copias aumentam raio e dano sem limite.",
-        "icone": "Deck/carta-Fragmentacao_Reativa1.png",
-        "frame_secundario": "Deck/carta-Fragmentacao_Reativa2.png"
+        "descricao_loja": "Ao perder vida para um impacto, dispara fragmentos contra ate 4 inimigos em 150 px. Copias aumentam raio e dano sem limite."
     },
     {
         "id": "bastiao_inercial",
         "nome": "Bastiao Inercial",
         "subtitulo": "Armadura de Repouso",
         "raridade": "incomum",
-        "descricao_loja": "Apos 0.7s sem se mover, recebe +6 de armadura por copia; cada copia tambem concede +1.5% de velocidade.",
-        "icone": "Deck/carta-Bastiao_Inercial1.png",
-        "frame_secundario": "Deck/carta-Bastiao_Inercial2.png"
+        "descricao_loja": "Apos 0.7s sem se mover, recebe +6 de armadura por copia; cada copia tambem concede +1.5% de velocidade."
     },
     {
         "id": "rastro_de_retorno",
         "nome": "Rastro de Retorno",
         "subtitulo": "Vestigio Vivo",
         "raridade": "incomum",
-        "descricao_loja": "Deixa vestigios com mais frequencia. Retornar a eles concede um impulso forte e recupera parte relevante do teleporte.",
-        "icone": "Deck/carta-RastrodeRetorno1.png",
-        "frame_secundario": "Deck/carta-RastrodeRetorno2.png"
+        "descricao_loja": "Deixa vestigios com mais frequencia. Retornar a eles concede um impulso forte e recupera parte relevante do teleporte."
     },
     {
         "id": "municao_de_rebate",
         "nome": "Municao de Rebate",
         "subtitulo": "Fragmento Teimoso",
-        "descricao_loja": "Projeteis basicos que somem sem acertar podem gerar um fragmento que busca o alvo mais proximo.",
-        "icone": "Deck/carta-municaorebatente1.png",
-        "frame_secundario": "Deck/carta-municaorebatente2.png"
+        "descricao_loja": "Projeteis basicos que somem sem acertar podem gerar um fragmento que busca o alvo mais proximo."
     },
     {
         "id": "impulso_de_sobras",
         "nome": "Impulso de Sobras",
         "subtitulo": "Energia Guardada",
-        "descricao_loja": "Q, E ou teleporte prontos por tempo suficiente fortalecem os proximos ataques basicos.",
-        "icone": "Deck/carta-impulsodesobras1.png",
-        "frame_secundario": "Deck/carta-impulsodesobras2.png"
+        "descricao_loja": "Q, E ou teleporte prontos por tempo suficiente fortalecem os proximos ataques basicos."
     },
     {
         "id": "eco_de_impacto",
         "nome": "Eco de Impacto",
         "subtitulo": "Repeticao Brutal",
         "raridade": "incomum",
-        "descricao_loja": "Impactos sucessivos carregam um eco visivel que repete o ultimo dano e reverbera nos inimigos proximos.",
-        "icone": "Deck/carta-ecodeimpacto1.png",
-        "frame_secundario": "Deck/carta-ecodeimpacto2.png"
+        "descricao_loja": "Impactos sucessivos carregam um eco visivel que repete o ultimo dano e reverbera nos inimigos proximos."
     },
     {
         "id": "zona_de_descompressao",
         "nome": "Zona de Descompressao",
         "subtitulo": "Respiro de Cerco",
         "raridade": "incomum",
-        "descricao_loja": "Ficar cercado carrega rapidamente uma onda ampla que repele inimigos e aplica lentidao intensa.",
-        "icone": "Deck/carta-zonadedescompressao1.png",
-        "frame_secundario": "Deck/carta-zonadedescompressao2.png"
+        "descricao_loja": "Ficar cercado carrega rapidamente uma onda ampla que repele inimigos e aplica lentidao intensa."
     },
     {
         "id": "folego_de_perseguicao",
         "nome": "Folego de Perseguicao",
         "subtitulo": "Caca Persistente",
-        "descricao_loja": "Avancar contra um alvo distante acumula velocidade e fortalece o primeiro impacto ao alcanca-lo.",
-        "icone": "Deck/carta-folegodeperseguicao1.png",
-        "frame_secundario": "Deck/carta-folegodeperseguicao2.png"
+        "descricao_loja": "Avancar contra um alvo distante acumula velocidade e fortalece o primeiro impacto ao alcanca-lo."
     },
     {
         "id": "margem_de_erro",
         "nome": "Margem de Erro",
         "subtitulo": "Erro Parcelado",
-        "descricao_loja": "Depois de sofrer dano, o proximo impacto rapido tem parte adiada e pode ser reduzido com abates.",
-        "icone": "Deck/carta-margemdeerro1.png",
-        "frame_secundario": "Deck/carta-margemdeerro2.png"
+        "descricao_loja": "Depois de sofrer dano, o proximo impacto rapido tem parte adiada e pode ser reduzido com abates."
     },
     {
         "id": "ressonancia_de_alternancia",
         "nome": "Ressonancia de Alternancia",
         "subtitulo": "Kit Completo",
-        "descricao_loja": "Usar ataque, Q, E e teleporte em alternancia prepara um bonus para a proxima acao.",
-        "icone": "Deck/carta-ressonanciadealternancia1.png",
-        "frame_secundario": "Deck/carta-ressonanciadealternancia2.png"
+        "descricao_loja": "Usar ataque, Q, E e teleporte em alternancia prepara um bonus para a proxima acao."
     },
     {
         "id": "fratura_cronal",
         "nome": "Fratura Cronal",
         "subtitulo": "Fragilidade Temporal",
-        "descricao_loja": "Proximo acerto a cada 7s aplica Fragilidade por 4s.",
-        "icone": "Deck/carta-Fratura_Cronal1.png",
-        "frame_secundario": "Deck/carta-Fratura_Cronal2.png"
+        "descricao_loja": "Proximo acerto a cada 7s aplica Fragilidade por 4s."
     },
     {
         "id": "pulso_desestabilizador",
         "nome": "Pulso Desestabilizador",
         "subtitulo": "Explosao Instavel",
-        "descricao_loja": "Proximo acerto a cada 8s gera uma explosao no alvo.",
-        "icone": "Deck/carta-Pulso_Desestabilizador1.png",
-        "frame_secundario": "Deck/carta-Pulso_Desestabilizador2.png"
+        "descricao_loja": "Proximo acerto a cada 8s gera uma explosao no alvo."
     },
     {
         "id": "pressao_cerco",
         "nome": "Pressao de Cerco",
         "subtitulo": "Alvo Cercado",
-        "descricao_loja": "+dano em alvos cercados por 3 inimigos proximos.",
-        "icone": "Deck/carta-Press_o_de_Cerco1.png",
-        "frame_secundario": "Deck/carta-Press_o_de_Cerco2.png"
+        "descricao_loja": "+dano em alvos cercados por 3 inimigos proximos."
     },
     {
         "id": "choque_fontes",
         "nome": "Choque de Fontes",
         "subtitulo": "Interferencia Temporal",
-        "descricao_loja": "Fontes diferentes de dano no mesmo alvo provocam uma descarga.",
-        "icone": "Deck/carta-Choque_de_Fontes1.png",
-        "frame_secundario": "Deck/carta-Choque_de_Fontes2.png"
+        "descricao_loja": "Fontes diferentes de dano no mesmo alvo provocam uma descarga."
     },
     {
         "id": "ferrolho_ruptura",
         "nome": "Ferrolho de Ruptura",
         "subtitulo": "Prego Espacial",
         "raridade": "incomum",
-        "descricao_loja": "O proximo acerto direto a cada 8s fixa o alvo no espaco; elites e chefes sofrem controle reforcado.",
-        "icone": "Deck/carta-Ferrolho_de_Ruptura1.png",
-        "frame_secundario": "Deck/carta-Ferrolho_de_Ruptura2.png"
+        "descricao_loja": "O proximo acerto direto a cada 8s fixa o alvo no espaco; elites e chefes sofrem controle reforcado."
     },
     {
         "id": "limiar_colapso",
         "nome": "Limiar de Colapso",
         "subtitulo": "Ruptura Vital",
-        "descricao_loja": "Rompe inimigos ao cruzarem 70%, 40% e 15% de vida.",
-        "icone": "Deck/carta-Limiar_de_Colapso1.png",
-        "frame_secundario": "Deck/carta-Limiar_de_Colapso2.png"
+        "descricao_loja": "Rompe inimigos ao cruzarem 70%, 40% e 15% de vida."
     },
     {
         "id": "desvio_probabilidade",
         "nome": "Desvio de Probabilidade",
         "subtitulo": "Quase Acerto",
-        "descricao_loja": "Quase acertos hostis fortalecem o proximo golpe direto.",
-        "icone": "Deck/carta-Desvio_de_Probabilidade1.png",
-        "frame_secundario": "Deck/carta-Desvio_de_Probabilidade2.png"
+        "descricao_loja": "Quase acertos hostis fortalecem o proximo golpe direto."
     },
     {
         "id": "ponto_cego",
         "nome": "Ponto Cego",
         "subtitulo": "Ataque pelas Costas",
-        "descricao_loja": "Ataques por tras causam dano extra e desorientam.",
-        "icone": "Deck/carta-Ponto_Cego1.png",
-        "frame_secundario": "Deck/carta-Ponto_Cego2.png"
+        "descricao_loja": "Ataques por tras causam dano extra e desorientam."
     },
     {
         "id": "mandamento_ruptura",
         "nome": "Mandamento da Ruptura",
         "subtitulo": "Terceira Lei",
-        "descricao_loja": "A cada 3 habilidades, a terceira rompe seus limites.",
-        "icone": "Deck/carta-Mandamento_da_Ruptura1.png",
-        "frame_secundario": "Deck/carta-Mandamento_da_Ruptura2.png"
+        "descricao_loja": "A cada 3 habilidades, a terceira rompe seus limites."
     },
     {
         "id": "carta_zero",
         "nome": "Carta Zero",
         "subtitulo": "Origem Numerica",
-        "descricao_loja": "Amplifica todos os efeitos numericos das cartas comuns.",
-        "icone": "Deck/carta-Zero1.png",
-        "frame_secundario": "Deck/carta-Zero2.png"
+        "descricao_loja": "Amplifica todos os efeitos numericos das cartas comuns."
     },
     {
         "id": "necrocronismo",
         "nome": "Necrocronismo",
         "subtitulo": "Aliados Espectrais",
-        "descricao_loja": "Inimigos derrotados retornam temporariamente como aliados.",
-        "icone": "Deck/carta-Necrocronismo1.png",
-        "frame_secundario": "Deck/carta-Necrocronismo2.png"
+        "descricao_loja": "Inimigos derrotados retornam temporariamente como aliados."
     },
     {
         "id": "coracao_antimateria",
         "nome": "Coração de Antimatéria",
         "subtitulo": "Implosao Instavel",
-        "descricao_loja": "Dano carrega um coracao que implode no proximo acerto.",
-        "icone": "Deck/carta-Cora_o_de_Antimat_ria1.png",
-        "frame_secundario": "Deck/carta-Cora_o_de_Antimat_ria2.png"
+        "descricao_loja": "Dano carrega um coracao que implode no proximo acerto."
     },
     {
         "id": "cofre_excesso",
         "nome": "Cofre do Excesso",
         "subtitulo": "Reserva de Overkill",
-        "descricao_loja": "Armazena dano excedente e descarrega em alvos poderosos.",
-        "icone": "Deck/carta-Cofre_do_Excesso1.png",
-        "frame_secundario": "Deck/carta-Cofre_do_Excesso2.png"
+        "descricao_loja": "Armazena dano excedente e descarrega em alvos poderosos."
     },
     {
         "id": "tributo_da_dor",
         "nome": "Tributo da Dor",
         "subtitulo": "Ferida Rentável",
-        "descricao_loja": "Sempre que perder vida, recebe pontos. Começa em 1 ponto por impacto e cresce cada vez mais por cópia, sem limite.",
-        "icone": "Deck/carta-Tributo_da_Dor1.png",
-        "frame_secundario": "Deck/carta-Tributo_da_Dor2.png"
+        "descricao_loja": "Sempre que perder vida, recebe pontos. Começa em 1 ponto por impacto e cresce cada vez mais por cópia, sem limite."
     },
     {
         "id": "estilhaco_prismatico",
         "nome": "Estilhaço Prismático",
         "subtitulo": "Fortuna Lapidada",
         "raridade": "incomum",
-        "descricao_loja": "Abates podem condensar uma lasca grande de prisma. Cada cópia aumenta continuamente a chance e o valor; os pontos também acompanham o tempo da partida.",
-        "icone": "Deck/carta-Estilhaco_Prismatico1.png",
-        "frame_secundario": "Deck/carta-Estilhaco_Prismatico2.png"
+        "descricao_loja": "Abates podem condensar uma lasca grande de prisma. Cada cópia aumenta continuamente a chance e o valor; os pontos também acompanham o tempo da partida."
     },
     {
         "id": "critico_absoluto",
         "nome": "Crítico Absoluto",
         "subtitulo": "Dobra Letal",
         "raridade": "rara",
-        "descricao_loja": "Cada cópia aumenta em 100% o dano final dos acertos críticos, sem limite.",
-        "icone": "Deck/carta-Critico_Absoluto1.png",
-        "frame_secundario": "Deck/carta-Critico_Absoluto2.png"
+        "descricao_loja": "Cada cópia aumenta em 100% o dano final dos acertos críticos, sem limite."
     },
     {
         "id": "arquivo_impossivel",
         "nome": "Arquivo do Impossível",
         "subtitulo": "Cópia Sem Fim",
         "raridade": "lendaria",
-        "descricao_loja": "Ao adquirir qualquer carta não lendária, recebe uma cópia adicional dela por cópia deste Arquivo. As cópias gratuitas não reativam o Arquivo.",
-        "icone": "Deck/carta-Arquivo_do_Impossivel1.png",
-        "frame_secundario": "Deck/carta-Arquivo_do_Impossivel2.png"
+        "descricao_loja": "Ao adquirir qualquer carta não lendária, recebe uma cópia adicional dela por cópia deste Arquivo. As cópias gratuitas não reativam o Arquivo."
     }
 ]

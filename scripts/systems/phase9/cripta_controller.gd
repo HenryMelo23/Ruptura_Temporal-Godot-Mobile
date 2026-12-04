@@ -293,11 +293,11 @@ func cone_half() -> float:
 
 
 func cone_range() -> float:
-	return cone_range_for(sight_k) * grapple.vision_mult()
+	return cone_range_for(sight_k) * grapple.vision_mult() * core.enemy_manager.interference.cripta_vision_mult()
 
 
 func aura() -> float:
-	return aura_for(sight_k) * grapple.vision_mult()
+	return aura_for(sight_k) * grapple.vision_mult() * core.enemy_manager.interference.cripta_vision_mult()
 
 
 func add_sight() -> void:
@@ -530,7 +530,7 @@ func _update_lamps(delta: float) -> void:
 				lit += 1
 		else:
 			l["gap"] = maxf(0.0, float(l.get("gap", 0.0)) - delta)
-	var want: int = 2 if core._phase_elapsed_time() > 200.0 else 3
+	var want: int = core.enemy_manager.interference.cripta_lamp_want(2 if core._phase_elapsed_time() > 200.0 else 3)
 	if lit < want:
 		var options: Array = []
 		for l in lamps:
@@ -559,7 +559,8 @@ func _update_echoes(delta: float) -> void:
 		echo_timer = ECHO_EVERY
 		var pos: Vector2 = _dark_spot(380.0, 900.0)
 		if pos != Vector2.INF:
-			if core.rng.randf() < MIMIC_CHANCE and core._phase_elapsed_time() > 45.0:
+			# Com o boss chamado o mapa fica limpo: eco nao vira Mimica (27/11).
+			if not _boss_called() and core.rng.randf() < MIMIC_CHANCE and core._phase_elapsed_time() > 45.0:
 				core._spawn_enemy(MIMICA, pos)
 			else:
 				_echo_uid += 1
@@ -1002,6 +1003,8 @@ func _update_mimica(enemy: Dictionary, delta: float) -> void:
 
 func _update_olho(enemy: Dictionary, delta: float) -> void:
 	# Olho-vigia da Matriarca: flutua e olha para a Geovana (o chefe usa).
+	if enemy.has("b9_orbit"):
+		return  # no anel dos Mil Olhos quem move e o RTBoss9SilkSkills
 	var info := _info(enemy)
 	enemy["cr_anim"] = "walk"
 	var orbit: Vector2 = Vector2(info["dir"]).orthogonal() * float(enemy["strafe"])
@@ -1042,8 +1045,7 @@ func _update_miniboss_schedule() -> void:
 		return
 	miniboss_spawned = true
 	var pos: Vector2 = _dark_spot(420.0, 640.0)
-	if pos == Vector2.INF:
-		pos = core._spawn_point_on_edge()
+	pos = core._spawn_point_on_edge() if pos == Vector2.INF else RTOffscreenSpawnPolicy.resolve(core, pos, 34.0)
 	core._spawn_enemy(NOIVA, pos)
 	core._add_text("A NOIVA DE SEDA DESPERTOU", core.player_pos + Vector2(0, -120), Color(0.9, 0.85, 1.0), 2.4, 26)
 
@@ -1229,6 +1231,10 @@ func on_enemy_defeated(enemy: Dictionary) -> void:
 	core._grant_spectral_core(NOIVA_REWARD_CORES, pos, "miniboss_phase_9")
 	core._add_text("A NOIVA SE DESFEZ EM SEDA", pos + Vector2(0, -120), Color(0.9, 0.85, 1.0), 2.4, 26)
 	core._spawn_radial_particles(pos, Color(0.9, 0.9, 1.0), 40)
+
+
+func _boss_called() -> bool:
+	return bool(core.boss_active) or float(core.boss_call_timer) >= 0.0 or String(core.mode) == "boss_call"
 
 
 func clear_for_boss_call() -> void:

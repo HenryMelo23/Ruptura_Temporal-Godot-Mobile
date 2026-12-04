@@ -52,9 +52,7 @@ func _run() -> void:
 	game.startup_thanks_done = true
 	await process_frame
 	game._start_game()
-	game._story().queue.clear()
 	game._advance_to_phase(8)
-	game._story().queue.clear()
 	game.mode = "game"
 	game.player_hp_max = 99999
 	game.player_hp = 99999

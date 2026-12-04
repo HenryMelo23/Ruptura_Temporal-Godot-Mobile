@@ -192,7 +192,7 @@ static func short_text(host: Node, item: Dictionary) -> String:
 static func detail_title(kind: String) -> String:
 	match kind:
 		"card":
-			return "CARTA"
+			return "ITEM"
 		"manifestation":
 			return "MANIFESTACAO"
 		"spectrum":
@@ -340,14 +340,8 @@ static func item_texture(host: Node, item: Dictionary) -> Texture2D:
 			return null
 		if value is Texture2D:
 			return value
-	if item.has("icon"):
-		var card_texture = host._get_texture("card_" + String(item["name"]))
-		if card_texture is Texture2D:
-			return card_texture
-		if card_texture == null:
-			card_texture = host._safe_load_sprite_icon(String(item["icon"]), "res://assets/sprites/")
-			if card_texture is Texture2D:
-				return card_texture
+	if String(item.get("kind", "")) == "card":
+		return host._get_texture("card_" + String(item.get("name", "")))
 	return null
 
 

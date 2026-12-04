@@ -270,14 +270,15 @@ func _test_king() -> void:
 	_check(ctl.king_active() and game.last_secondary_time == game.time_alive, "king did not spawn / cooldown not consumed")
 	_check(int(b["seeds"]) == 0 and int(ctl.king["consumed"]) == 4, "host larvae were not consumed")
 	_check(is_equal_approx(float(ctl.king["life"]), 18.0), "duration != 14 + larvae")
-	_check(absf(ctl.king_damage_multiplier() - 1.82) < 0.001, "damage multiplier != 1.10 + 0.18*4")
+	var R := RTParasiticaController
+	_check(absf(ctl.king_damage_multiplier() - (R.KING_DMG_BASE + R.KING_DMG_PER_LARVA * 4.0)) < 0.001, "damage multiplier != base + per_larva*4")
 	_check(absf(ctl.king_interval() - 0.56) < 0.001, "interval != 0.72 - 0.04*4 (%.3f)" % ctl.king_interval())
 	_check(not bool(ctl.king["perfect"]), "4 larvae king is perfect")
 	# Escala com 1 e 5 larvas.
 	ctl.king["consumed"] = 1
-	_check(absf(ctl.king_damage_multiplier() - 1.28) < 0.001 and absf(ctl.king_interval() - 0.68) < 0.001, "1 larva scale")
+	_check(absf(ctl.king_damage_multiplier() - (R.KING_DMG_BASE + R.KING_DMG_PER_LARVA)) < 0.001 and absf(ctl.king_interval() - 0.68) < 0.001, "1 larva scale")
 	ctl.king["consumed"] = 5
-	_check(absf(ctl.king_damage_multiplier() - 2.0) < 0.001 and absf(ctl.king_interval() - 0.52) < 0.001, "5 larvae scale")
+	_check(absf(ctl.king_damage_multiplier() - (R.KING_DMG_BASE + R.KING_DMG_PER_LARVA * 5.0)) < 0.001 and absf(ctl.king_interval() - 0.52) < 0.001, "5 larvae scale")
 	ctl.clear_all()
 
 	# Rei Perfeito.
@@ -362,8 +363,11 @@ func _test_king() -> void:
 	var fed_b: int = int(ctl.king["fed"])
 	ctl._devour(boss_ref)
 	var lost: float = boss_before - game.boss_hp
-	# 6% da vida atual passa pelo _damage_boss (armadura/fases como qualquer dano).
-	_check(lost >= boss_before * 0.02, "boss devour did not deal the current-hp chunk (lost %.0f)" % lost)
+	# 2026-11-27: Devorar em chefe = golpe do Rei x (1 + DEVOUR_BIG_MULT), sem %
+	# da vida (antes 6% da vida atual). Passa pelo _damage_boss como qualquer dano.
+	var expected_cap: float = ctl.king_damage() * (1.0 + RTParasiticaController.DEVOUR_BIG_MULT)
+	_check(lost > 0.0 and lost <= expected_cap + 1.0, "boss devour outside king-hit multiple (lost %.0f cap %.0f)" % [lost, expected_cap])
+	_check(lost < boss_before * 0.01, "boss devour still scales with boss hp (lost %.0f)" % lost)
 	_check(game.boss_parasite_seeds == 0 and int(ctl.king["fed"]) == fed_b + 1, "boss devour consumed/fed")
 	var phase_keep: int = game.current_phase
 	game.current_phase = 1
@@ -376,12 +380,13 @@ func _test_king() -> void:
 	game.current_phase = phase_keep
 	game.boss_active = false
 
-	# Teto tecnico de extensao (10s) sem teto de dano.
+	# Teto de extensao (KING_FED_TIME_CAP) e teto de Alimentado (KING_FED_MAX).
 	var fed_time0: float = float(ctl.king["fed_time"])
 	for i in range(40):
 		ctl._add_fed(1)
-	_check(float(ctl.king["fed_time"]) <= 10.0 + 0.001 and float(ctl.king["fed_time"]) >= fed_time0, "fed extension passed 10s")
-	_check(ctl.king_damage_multiplier() > 5.0, "Alimentado damage has a low hidden cap")
+	_check(float(ctl.king["fed_time"]) <= RTParasiticaController.KING_FED_TIME_CAP + 0.001 and float(ctl.king["fed_time"]) >= fed_time0, "fed extension passed the cap")
+	var capped_mult: float = (RTParasiticaController.KING_DMG_BASE + RTParasiticaController.KING_DMG_PER_LARVA * float(ctl.king.get("consumed", 1))) * (1.0 + RTParasiticaController.KING_FED_DMG * float(RTParasiticaController.KING_FED_MAX))
+	_check(ctl.fed_stacks() == RTParasiticaController.KING_FED_MAX and is_equal_approx(ctl.king_damage_multiplier(), capped_mult), "Alimentado passed KING_FED_MAX (%.2f)" % ctl.king_damage_multiplier())
 	_check(ctl.king_interval() >= RTParasiticaController.KING_TECH_MIN_INTERVAL, "interval below technical min")
 
 	# Nova ativacao alimenta o rei existente (sem duplicar).

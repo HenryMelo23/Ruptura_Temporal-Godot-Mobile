@@ -66,8 +66,9 @@ static func _draw_tutorial_overlay(game: Node2D, viewport: Vector2, camera: Vect
 		return
 	if game._tutorial_practical_state():
 		game._draw_tutorial_practical_step(viewport, camera, t)
-		return
-	game._draw_tutorial_story_step(viewport, t)
+	else:
+		game._draw_tutorial_story_step(viewport, t)
+	game._tutorial_guide().draw_skip(game, viewport)
 
 
 static func _draw_tutorial_offer(game: Node2D, viewport: Vector2, t: float) -> void:
@@ -166,23 +167,6 @@ static func _draw_tutorial_context_button_hint(game: Node2D, t: float) -> void:
 	var head: PackedVector2Array = PackedVector2Array([arrow_tip, arrow_tip - dir * 22.0 + side * 10.0, arrow_tip - dir * 22.0 - side * 10.0])
 	game.draw_colored_polygon(head, Color(1.0, 0.82, 0.22, 0.9))
 	game._draw_centered(label, arrow_from + Vector2(0.0, -14.0), 16, Color(1.0, 0.88, 0.3, 0.96))
-
-
-static func _draw_dance_wheel(game: Node2D, viewport: Vector2) -> void:
-	if not game.dance_wheel_active:
-		return
-	var center: Vector2 = game.dance_wheel_start_pos
-	var radius: float = 85.0
-	game.draw_circle(center, radius, Color(0.08, 0.04, 0.12, 0.72))
-	game.draw_arc(center, radius, 0.0, TAU, 48, Color(0.9, 0.35, 1.0, 0.85), 3.0)
-	game.draw_arc(center, radius * 0.4, 0.0, TAU, 32, Color(0.7, 0.4, 0.9, 0.5), 1.5)
-	var emotes: Array = ["DANCA 💃", "FOGO 🔥", "VITORIA 🏆", "ESPECIAL ✨"]
-	for i in range(emotes.size()):
-		var angle: float = float(i) * (TAU / float(emotes.size())) - (PI * 0.5)
-		var item_pos: Vector2 = center + Vector2.from_angle(angle) * (radius * 0.65)
-		game.draw_circle(item_pos, 16.0, Color(0.3, 0.1, 0.4, 0.8))
-		game.draw_arc(item_pos, 16.0, 0.0, TAU, 24, Color(0.95, 0.5, 1.0, 0.9), 1.5)
-		game._draw_centered(emotes[i], item_pos, 11, Color.WHITE)
 
 
 static func _draw_custom_mouse_cursor(game: Node2D, _viewport: Vector2) -> void :
@@ -573,6 +557,8 @@ static func _draw_keyboard_settings(game: Node2D, viewport: Vector2) -> void :
 	for i in range(actions.size()):
 		var action = actions[i]
 		var value = "PRESSIONE TECLA/MOUSE..." if game.keyboard_mapping_action == action else game._format_key_binding_name(game.keyboard_bindings.get(action, game.INPUT_BIND_NONE))
+		if action == "attack" and game.keyboard_mapping_action != action and game._desktop_attack_uses_cursor():
+			value = game.KeyboardBindingDefaultsScript.cursor_label(value)
 		game._draw_gameplay_preference(game.settings_buttons[action], game._keyboard_action_title(action), game._keyboard_action_subtitle(action), value, game._keyboard_action_color(action), game.settings_selected == i)
 	game._draw_settings_card(game.settings_buttons["reset"], "RESTAURAR PADRAO", "restaurar os atalhos originais", Color(0.58, 0.82, 1.0), game.settings_selected == actions.size())
 	game._draw_settings_card(game.settings_buttons["back"], "VOLTAR", "retornar", Color(1.0, 0.26, 0.36), game.settings_selected == actions.size() + 1)
@@ -582,7 +568,8 @@ static func _draw_gameplay_settings(game: Node2D, viewport: Vector2) -> void :
 	game._draw_settings_shell(viewport, "Jogabilidade", "Ajuste os comandos, a mira e a leitura do combate.")
 	game.settings_buttons = game._gameplay_preferences_rects(viewport)
 	var analog_accent = Color(0.0, 1.0, 0.82) if game.analog_fixed else Color(1.0, 0.74, 0.22)
-	game._draw_gameplay_preference(game.settings_buttons["analog"], "ANALOGICO", "Origem do controle de movimento.", "FIXO" if game.analog_fixed else "DINAMICO", analog_accent, game.settings_selected == game._gameplay_preference_index("analog"))
+	if game.settings_buttons.has("analog"):
+		game._draw_gameplay_preference(game.settings_buttons["analog"], "ANALOGICO", "Origem do controle de movimento.", "FIXO" if game.analog_fixed else "DINAMICO", analog_accent, game.settings_selected == game._gameplay_preference_index("analog"))
 	game._draw_gameplay_preference(game.settings_buttons["target_priority"], "PRIORIDADE DO DISPARO", "Define o alvo escolhido pela mira automatica.", game._target_priority_label(), Color(1.0, 0.48, 0.74), game.settings_selected == game._gameplay_preference_index("target_priority"))
 	if game._uses_desktop_ui() and game.settings_buttons.has("desktop_aim"):
 		game._draw_gameplay_preference(game.settings_buttons["desktop_aim"], "MIRA DAS HABILIDADES", "Como Q/E usam o cursor no desktop.", game._desktop_aim_mode_label(), Color(0.42, 0.92, 1.0), game.settings_selected == game._gameplay_preference_index("desktop_aim"))
@@ -604,10 +591,14 @@ static func _draw_gameplay_settings(game: Node2D, viewport: Vector2) -> void :
 	game._draw_gameplay_preference(interface_panel, "TEXTOS DA INTERFACE", "Escala de textos da loja e manifestações.", "%d%%" % int(round(game.interface_text_scale * 100.0)), Color(0.62, 0.88, 1.0), game.settings_selected == game._gameplay_preference_index("interface_text"))
 	game._draw_small_rect_button(game._interface_text_minus_rect(interface_panel), "-", Color(0.04, 0.1, 0.16), Color(0.62, 0.88, 1.0))
 	game._draw_small_rect_button(game._interface_text_plus_rect(interface_panel), "+", Color(0.04, 0.1, 0.16), Color(0.62, 0.88, 1.0))
-	var bark_panel = game.settings_buttons["geovana_bark"]
-	game._draw_gameplay_preference(bark_panel, "BALÕES DE FALA", "Tamanho dos balões de fala durante a partida.", "%d%%" % int(round(game.geovana_bark_scale * 100.0)), Color(1.0, 0.82, 0.42), game.settings_selected == game._gameplay_preference_index("geovana_bark"))
-	game._draw_small_rect_button(game._interface_text_minus_rect(bark_panel), "-", Color(0.16, 0.11, 0.04), Color(1.0, 0.82, 0.42))
-	game._draw_small_rect_button(game._interface_text_plus_rect(bark_panel), "+", Color(0.16, 0.11, 0.04), Color(1.0, 0.82, 0.42))
+	if game.settings_buttons.has("dialogue_text"):
+		var dialogue_panel: Rect2 = game.settings_buttons["dialogue_text"]
+		var dialogue_accent := Color(0.85, 0.70, 0.34)
+		game._draw_gameplay_preference(dialogue_panel, "TEXTO DAS CONVERSAS", "Tamanho das falas do Mercador e da UMBRA.", RTDialogueTextScale.label(game), dialogue_accent, game.settings_selected == game._gameplay_preference_index("dialogue_text"))
+		game._draw_small_rect_button(game._interface_text_minus_rect(dialogue_panel), "-", Color(0.14, 0.1, 0.04), dialogue_accent)
+		game._draw_small_rect_button(game._interface_text_plus_rect(dialogue_panel), "+", Color(0.14, 0.1, 0.04), dialogue_accent)
+	var color_on: bool = game.ColorVisionFilterScript.shader_mode(game.color_vision_mode) > 0
+	game._draw_gameplay_preference(game.settings_buttons["color_vision"], "MODO DE COR", "Filtro para daltonismo ou alto contraste.", game.ColorVisionFilterScript.label(game.color_vision_mode), Color(1.0, 0.82, 0.42) if color_on else Color(0.48, 0.52, 0.58), game.settings_selected == game._gameplay_preference_index("color_vision"))
 	var fps_accent = Color(0.0, 1.0, 0.82) if game.show_fps_counter else Color(0.48, 0.52, 0.58)
 	game._draw_gameplay_preference(game.settings_buttons["fps"], "CONTADOR DE FPS", "Mostra desempenho no canto da tela.", "ON" if game.show_fps_counter else "OFF", fps_accent, game.settings_selected == game._gameplay_preference_index("fps"))
 	game._draw_toggle_switch(game._shop_mode_toggle_rect(game.settings_buttons["fps"]), game.show_fps_counter, fps_accent)
@@ -620,8 +611,9 @@ static func _draw_gameplay_settings(game: Node2D, viewport: Vector2) -> void :
 		cheat_value = "DIGITANDO..."
 	game._draw_gameplay_preference(game.settings_buttons["gameplay_cheat"], "CHEAT SECRETO", "Campo reservado para códigos de QA e dev.", cheat_value, cheat_accent, game.settings_selected == game._gameplay_preference_index("gameplay_cheat"))
 	var haptics_accent = Color(0.0, 1.0, 0.82) if game.haptics_enabled else Color(0.48, 0.52, 0.58)
-	game._draw_gameplay_preference(game.settings_buttons["haptics"], "VIBRACAO", "Feedback tatil dos impactos e habilidades.", "ON" if game.haptics_enabled else "OFF", haptics_accent, game.settings_selected == game._gameplay_preference_index("haptics"))
-	game._draw_toggle_switch(game._shop_mode_toggle_rect(game.settings_buttons["haptics"]), game.haptics_enabled, haptics_accent)
+	if game.settings_buttons.has("haptics"):
+		game._draw_gameplay_preference(game.settings_buttons["haptics"], "VIBRACAO", "Feedback tatil dos impactos e habilidades.", "ON" if game.haptics_enabled else "OFF", haptics_accent, game.settings_selected == game._gameplay_preference_index("haptics"))
+		game._draw_toggle_switch(game._shop_mode_toggle_rect(game.settings_buttons["haptics"]), game.haptics_enabled, haptics_accent)
 	if game.ui_platform_override_unlocked and game.settings_buttons.has("ui_platform_profile"):
 		game._draw_gameplay_preference(game.settings_buttons["ui_platform_profile"], "PERFIL DE INTERFACE", "Auto detecta %s; cheat libera Android/Desktop." % game._runtime_platform_name(), game._ui_platform_profile_label(), Color(1.0, 0.78, 0.22), game.settings_selected == game._gameplay_preference_index("ui_platform_profile"))
 	if game.QA_STREAMING_FEATURE_ENABLED and game.qa_streaming_unlocked and game.settings_buttons.has("qa_stream_quality"):
@@ -947,6 +939,8 @@ static func _draw_spectrum_reveal_fragments(game: Node2D, center_x: float, cente
 		var rect = Rect2(pos_x - card_w * scale * 0.5, center_y - card_h * scale * 0.5, card_w * scale, card_h * scale)
 		var manifest_idx: int = game._manifest_selection_index_for_slot(manifest_slot + diff, false)
 		var aura_idx: int = game._manifest_selection_index_for_slot(aura_slot + diff, true)
+		if manifest_idx < 0 or aura_idx < 0:
+			continue
 		var manifest_item: Dictionary = game.MANIFESTATIONS[manifest_idx]
 		var aura_item: Dictionary = game.AURAS[aura_idx]
 		var manifest_color = game._manifest_select_item_color(manifest_item, false)
@@ -1569,10 +1563,27 @@ static func _geovana_build_model(game: Node2D) -> Dictionary:
 			"unlocked": game._manifest_select_item_unlocked(index, aura_view),
 			"unread": game._content_is_unread("specter" if aura_view else "manifestation", key),
 		})
+	var random_enabled: bool = game._build_random_slot_enabled()
+	var random_view: String = game._build_random_view(aura_view)
+	var random_selected: bool = random_enabled and game._build_random_shown(random_view)
+	if random_enabled:
+		items.append(random_build_item(aura_view))
 	var selected_slot: int = maxi(0, game._manifest_selection_slot_for_index(selected, aura_view))
+	if random_selected:
+		selected_slot = items.size() - 1
 	var selected_entry: Dictionary = source[clampi(selected, 0, source.size() - 1)]
-	var unlocked: bool = game._manifest_select_item_unlocked(selected, aura_view)
+	var unlocked: bool = true if random_selected else game._manifest_select_item_unlocked(selected, aura_view)
 	var dossier: Dictionary = RTBuildChoiceDossier.spectrum(String(selected_entry.get("name", ""))) if aura_view else RTBuildChoiceDossier.manifestation(String(selected_entry.get("key", "")))
+	if random_selected:
+		dossier = random_build_dossier(aura_view)
+	var manifest_hidden: bool = bool(game.build_random_hidden.get("manifest", false))
+	var manifest_name: String = "???" if manifest_hidden else String(game.MANIFESTATIONS[game.selected_manifestation].get("name", "")).to_upper()
+	var keys: Dictionary = {"primary": "manifest_start", "back": "manifest_back", "preview": "manifest_preview", "pick_prefix": "build_pick_", "prev": "build_prev", "next": "build_next", "chips": "build_chips"}
+	if not random_enabled:
+		keys["random"] = "build_random"
+	var primary_label: String = ("INICIAR" if aura_view else "ESCOLHER ESPECTRO") if unlocked else "BLOQUEADO"
+	if random_selected:
+		primary_label = "SORTEAR E INICIAR" if aura_view else "SORTEAR E SEGUIR"
 	return {
 		"theme": "geovana",
 		"step": 1 if aura_view else 0,
@@ -1581,14 +1592,43 @@ static func _geovana_build_model(game: Node2D) -> Dictionary:
 		"target_scroll": float(game.aura_scroll_pos if aura_view else game.manifest_scroll_pos) if bool(game.manifest_is_dragging) else float(selected_slot),
 		"dossier": dossier,
 		"locked_text": game._manifest_select_unlock_objective_text(selected, aura_view, true),
-		"summary": ("MANIFESTAÇÃO: " + String(game.MANIFESTATIONS[game.selected_manifestation].get("name", "")).to_upper()) if aura_view else "",
-		"primary_label": ("INICIAR" if aura_view else "ESCOLHER ESPECTRO") if unlocked else "BLOQUEADO",
+		"summary": ("MANIFESTAÇÃO: " + manifest_name) if aura_view else "",
+		"primary_label": primary_label,
 		"primary_enabled": unlocked,
-		"preview_enabled": unlocked and not aura_view and game.manifest_select_stage == game.MANIFEST_STAGE_MANIFESTATION,
-		"hint": "A / D, ARRASTE OU TOQUE NUMA CARTA",
-		"keys": {"primary": "manifest_start", "back": "manifest_back", "preview": "manifest_preview", "pick_prefix": "build_pick_", "prev": "build_prev", "next": "build_next", "random": "build_random", "chips": "build_chips"},
+		"preview_enabled": unlocked and not random_selected and not aura_view and game.manifest_select_stage == game.MANIFEST_STAGE_MANIFESTATION,
+		"hint": "A / D, ARRASTE OU TOQUE NUM ITEM",
+		"keys": keys,
 		"chips_label": "CHIPS QUANTICOS (%d)" % game._quantum_chips().selected_count(),
 		"random_label": "ESPECTRO ALEATORIO" if aura_view else "MANIFESTACAO ALEATORIA",
+	}
+
+
+## Carta "ALEATORIA" do carrossel: sem arte, um "?" grande desenhado pela tela.
+static func random_build_item(second_step: bool, henry: bool = false) -> Dictionary:
+	var label: String = ("EFEITO ALEATÓRIO" if second_step else "MUTAÇÃO ALEATÓRIA") if henry else ("ESPECTRO ALEATÓRIO" if second_step else "MANIFESTAÇÃO ALEATÓRIA")
+	return {
+		"index": -7,
+		"key": "random",
+		"name": label,
+		"color": Color(1.0, 0.86, 0.32) if henry else Color(0.4, 0.95, 1.0),
+		"texture": null,
+		"unlocked": true,
+		"unread": false,
+		"random": true,
+	}
+
+
+static func random_build_dossier(second_step: bool, henry: bool = false) -> Dictionary:
+	var what: String = ("um efeito" if second_step else "uma mutação") if henry else ("um espectro desbloqueado" if second_step else "uma manifestação desbloqueada")
+	return {
+		"style": "Escolha às cegas",
+		"tagline": "Sorteia %s e segue direto." % what,
+		"rows": [
+			{"label": "SORTEIO", "title": "Sem revelar", "text": "Confirme e o jogo segue sem mostrar o que saiu."},
+			{"label": "PARTIDA", "title": "Descoberta", "text": "Você só descobre a escolha dentro da partida."},
+		],
+		"note": "Boa sorte. A Ruptura escolhe por você.",
+		"difficulty": 0,
 	}
 
 
@@ -1910,75 +1950,9 @@ static func _draw_effects(game: Node2D, camera: Vector2) -> void :
 			game.draw_circle(effect["pos"] - camera, float(effect["size"]) * alpha, color)
 
 
+## 27/11: o aviso de desbloqueio e so o som + o icone pequeno.
 static func _draw_unlock_notifications(game: Node2D, viewport: Vector2) -> void :
-	if game.unlock_notifications.is_empty():
-		return
-	var base_width: float = min(680.0, max(360.0, viewport.x * 0.58))
-	var panel_height: float = 88.0
-	var t: float = float(Time.get_ticks_msec()) * 0.001
-	for i in range(game.unlock_notifications.size()):
-		var notice: Dictionary = game.unlock_notifications[i]
-		var life: float = float(notice.get("life", 0.0))
-		var max_life: float = max(0.01, float(notice.get("max", game.UNLOCK_NOTIFICATION_LIFETIME)))
-		var age: float = float(notice.get("age", max_life - life))
-		var enter: float = smoothstep(0.0, game.UNLOCK_NOTIFICATION_ENTER_TIME, age)
-		var exit: float = smoothstep(0.0, game.UNLOCK_NOTIFICATION_EXIT_TIME, game.UNLOCK_NOTIFICATION_EXIT_TIME - life)
-		var visibility: float = clampf(enter * (1.0 - exit), 0.0, 1.0)
-		if visibility <= 0.01:
-			continue
-		var rect = Rect2(Vector2((viewport.x - base_width) * 0.5, lerpf(-panel_height - 24.0, 26.0 + float(i) * (panel_height + 10.0), visibility)), Vector2(base_width, panel_height))
-		var accent: Color = notice.get("accent", Color(0.12, 0.82, 1.0))
-		var alpha: float = visibility
-		var glow: Rect2 = rect.grow(10.0 + sin(t * 8.0 + float(i)) * 2.0)
-		game.draw_rect(glow, Color(accent.r, accent.g, accent.b, 0.045 * alpha), true)
-		game.draw_rect(rect, Color(0.006, 0.018, 0.034, 0.56 * alpha), true)
-		game.draw_rect(rect.grow(-4.0), Color(accent.r, accent.g, accent.b, 0.035 * alpha), true)
-		game.draw_rect(rect, Color(accent.r, accent.g, accent.b, 0.9 * alpha), false, 2.5)
-		game.draw_rect(rect.grow(-5.0), Color(0.72, 0.95, 1.0, 0.18 * alpha), false, 1.0)
-		var icon_rect = Rect2(rect.position + Vector2(16.0, 14.0), Vector2(60.0, 60.0))
-		game.draw_rect(icon_rect.grow(5.0), Color(0.0, 0.12, 0.18, 0.5 * alpha), true)
-		game.draw_rect(icon_rect.grow(5.0), Color(accent.r, accent.g, accent.b, 0.75 * alpha), false, 1.5)
-		var icon_texture: Texture2D = notice.get("icon", null)
-		game._draw_texture_contain(icon_texture, icon_rect, Color(1.0, 1.0, 1.0, alpha))
-		var text_x: float = icon_rect.end.x + 18.0
-		var title_color: Color = Color(0.58, 0.94, 1.0, 0.86 * alpha)
-		var name_color: Color = Color(1.0, 1.0, 1.0, alpha)
-		var challenge_color: Color = Color(0.24, 0.94, 1.0, 0.92 * alpha)
-		game.draw_string(game.font, Vector2(text_x, rect.position.y + 24.0), String(notice.get("title", "DESBLOQUEIO CONCLUIDO")), HORIZONTAL_ALIGNMENT_LEFT, rect.size.x - 110.0, game._readable_text_size(12), title_color)
-		game.draw_string(game.font, Vector2(text_x, rect.position.y + 51.0), String(notice.get("name", "NOVO ITEM")), HORIZONTAL_ALIGNMENT_LEFT, rect.size.x - 116.0, game._readable_text_size(21), name_color)
-		game.draw_string(game.font, Vector2(text_x, rect.position.y + 75.0), String(notice.get("challenge", "Desafio concluido")), HORIZONTAL_ALIGNMENT_LEFT, rect.size.x - 124.0, game._readable_text_size(13), challenge_color)
-		var tag_rect = Rect2(rect.end - Vector2(134.0, 29.0), Vector2(114.0, 18.0))
-		game.draw_rect(tag_rect, Color(0.0, 0.12, 0.2, 0.58 * alpha), true)
-		game.draw_rect(tag_rect, Color(0.58, 0.94, 1.0, 0.48 * alpha), false, 1.0)
-		game._draw_centered("NOVO", tag_rect.get_center() + Vector2(0.0, 4.0), game._readable_text_size(10), Color(0.76, 0.98, 1.0, alpha))
-		game._draw_unlock_electric_border(rect, accent, alpha, t + float(notice.get("seed", 0)) * 0.001)
-
-
-static func _draw_unlock_electric_border(game: Node2D, rect: Rect2, accent: Color, alpha: float, phase: float) -> void :
-	var points: Array = [
-		rect.position,
-		Vector2(rect.end.x, rect.position.y),
-		rect.end,
-		Vector2(rect.position.x, rect.end.y),
-		rect.position
-	]
-	for edge in range(4):
-		var a: Vector2 = points[edge]
-		var b: Vector2 = points[edge + 1]
-		var dir: Vector2 = (b - a).normalized()
-		var normal: Vector2 = Vector2(-dir.y, dir.x)
-		var last: Vector2 = a
-		var steps: int = 7
-		for s in range(1, steps + 1):
-			var ratio: float = float(s) / float(steps)
-			var jitter: float = sin(phase * 11.0 + float(edge * 19 + s * 7)) * 4.0
-			var p: Vector2 = a.lerp(b, ratio) + normal * jitter
-			var bolt_alpha: float = alpha * (0.22 + 0.34 * max(0.0, sin(phase * 7.0 + float(s + edge))))
-			game.draw_line(last, p, Color(0.46, 0.96, 1.0, bolt_alpha), 1.4)
-			if s % 3 == 0:
-				var branch: Vector2 = p + normal * (8.0 + abs(jitter)) + dir * sin(phase * 5.0 + s) * 12.0
-				game.draw_line(p, branch, Color(0.82, 0.98, 1.0, bolt_alpha * 0.72), 1.0)
-			last = p
+	RTUnlockFeedPresentation.draw_toasts(game, viewport)
 
 
 static func _draw_judicial_order_paper(game: Node2D, rect: Rect2, label: String, desc: String, progress_text: String, timer_text: String, compact: = false) -> void :
@@ -2310,7 +2284,7 @@ static func _draw_team_revival_world(game: Node2D, camera: Vector2) -> void:
 		game.draw_circle(pos, 4.2 + pulse * 1.6, core)
 	if game.revival_altars_active:
 		game._draw_team_revival_altar(game.revival_altar_life_pos - camera, Color(1.0, 0.18, 0.26), "VIDA", t)
-		game._draw_team_revival_altar(game.revival_altar_points_pos - camera, Color(0.08, 0.62, 1.0), "4 CARTAS", t + 1.4)
+		game._draw_team_revival_altar(game.revival_altar_points_pos - camera, Color(0.08, 0.62, 1.0), "4 ITENS", t + 1.4)
 		game._draw_revival_altar_talkbox(camera)
 
 
@@ -2443,7 +2417,7 @@ static func _draw_shop_mp_waiting_legacy(game: Node2D, viewport: Vector2) -> voi
 	game._draw_glitch_title("AGUARDANDO EQUIPE", Vector2(panel.get_center().x, panel.position.y + 52.0), 24, Color(0.0, 1.0, 0.82))
 	var detail = "VOCE JA TERMINOU SUAS COMPRAS"
 	if game._affordable_card_count() <= 0:
-		detail = "SEM PONTOS PARA NOVAS CARTAS"
+		detail = "SEM PONTOS PARA NOVOS ITENS"
 	game._draw_centered(detail, panel.get_center() + Vector2(0, 10), game._readable_text_size(17), Color(1.0, 0.86, 0.26))
 	game._draw_centered("PRONTOS %d/%d - A PARTIDA VOLTA COM TODA A EQUIPE" % [game.shop_mp_ready_count, game.shop_mp_expected_count], panel.get_center() + Vector2(0, 48), game._readable_text_size(13), Color(0.9, 0.96, 1.0, 0.92))
 
@@ -2501,7 +2475,7 @@ static func _draw_card_detail_panel(game: Node2D, card: Dictionary, rect: Rect2,
 	game.draw_rect(rect, Color(0.02, 0.025, 0.04, 0.92), true)
 	game.draw_rect(rect, Color(rarity_color.r, rarity_color.g, rarity_color.b, 0.78), false, 2)
 	game.draw_string(game.font, rect.position + Vector2(18, 26), CardCatalogDefinitions.display_name(card).to_upper(), HORIZONTAL_ALIGNMENT_LEFT, -1, 18 if compact else 22, color)
-	var count_text = "x%d NO DECK" % owned_count if owned_count > 0 else "AINDA NAO POSSUI"
+	var count_text = "x%d NO BOLSO" % owned_count if owned_count > 0 else "AINDA NAO POSSUI"
 	game.draw_string(game.font, rect.position + Vector2(18, 48), "%s | %s" % [game._card_rarity_label(card), count_text], HORIZONTAL_ALIGNMENT_LEFT, -1, 12, rarity_color)
 	game._draw_card_stat_chips(game._card_stat_chips(String(card["name"])), rect.position + Vector2(rect.size.x * 0.42, 17.0), rect.size.x * 0.54, color, 12)
 	var desc_y = 60.0 if compact else 72.0
@@ -2526,6 +2500,7 @@ static func _draw_end_overlay(game: Node2D, viewport: Vector2, title: String, co
 	game._draw_glitch_title(title, Vector2(viewport.x * 0.5, panel.position.y + 64.0), 36 if not portrait else 42, color)
 	var summary = Rect2(panel.position.x + 24.0, panel.position.y + 104.0, panel.size.x - 48.0, panel.size.y - 216.0)
 	game._draw_run_summary(summary, color, false)
+	RTUnlockFeedPresentation.draw_run_strip(game, Rect2(panel.position.x, panel.end.y + 10.0, panel.size.x, minf(76.0, viewport.y - panel.end.y - 18.0)), color)
 	if game.run_report_status != "":
 		game._draw_centered(game.run_report_status.to_upper(), Vector2(viewport.x * 0.5, panel.end.y - 92.0), 12, Color(0.74, 0.92, 1.0, 0.82))
 	var btn_w = 260.0 if not portrait else 340.0
@@ -2544,77 +2519,6 @@ static func _draw_end_overlay(game: Node2D, viewport: Vector2, title: String, co
 	game._draw_big_button(menu_rect, "MENU", Color(0.04, 0.13, 0.17, 0.92), Color(0.0, 1.0, 0.82))
 	game.buttons["end_ranking"] = ranking_rect
 	game.buttons["end_menu"] = menu_rect
-
-
-static func _draw_specter_upgrade(game: Node2D, viewport: Vector2) -> void:
-	game.buttons.erase("specter_upgrade_prev")
-	game.buttons.erase("specter_upgrade_next")
-	game.buttons.erase("specter_upgrade_confirm")
-	game.buttons.erase("specter_upgrade_continue")
-	var portrait = game._is_portrait(viewport)
-	game.draw_rect(Rect2(Vector2.ZERO, viewport), Color(0.0, 0.0, 0.0, 0.68), true)
-	var panel_w = viewport.x * (0.82 if not portrait else 0.9)
-	var panel_h = viewport.y * (0.68 if not portrait else 0.76)
-	var panel = Rect2(viewport.x * 0.5 - panel_w * 0.5, viewport.y * 0.5 - panel_h * 0.5, panel_w, panel_h)
-	game._draw_holo_panel(panel, Color(0.0, 1.0, 0.82), true, 0.86)
-	game._draw_glitch_title("UPGRADE DE ESPECTRO", Vector2(panel.get_center().x, panel.position.y + 44.0), 30 if not portrait else 24, Color(0.0, 1.0, 0.82))
-	game._draw_centered("SALDO: %d NUCLEOS  //  NESTA RUN: +%d" % [game.spectral_coins, game.spectral_coins_collected], Vector2(panel.get_center().x, panel.position.y + 78.0), 15 if not portrait else 12, Color(0.76, 0.94, 1.0, 0.92))
-
-	var key = game._current_specter_key()
-	var name = game._current_specter_name()
-	var level = game._specter_level(key)
-	var unlocked = game._spectrum_unlocked(game.specter_upgrade_selected_index)
-	var maxed = level >= game.AuraSystem.RUN_MAX_LEVEL
-	var cost = game._specter_upgrade_cost_for_key(key)
-	var accent = Color(0.0, 1.0, 0.82) if unlocked else Color(1.0, 0.22, 0.42)
-	var body_top = panel.position.y + 108.0
-	var icon_box = Rect2(panel.position.x + panel.size.x * 0.08, body_top + 18.0, panel.size.x * 0.26, panel.size.y * 0.42)
-	game.draw_rect(icon_box, Color(0.015, 0.026, 0.04, 0.88), true)
-	game.draw_rect(icon_box, Color(accent.r, accent.g, accent.b, 0.8), false, 2)
-	var aura_texture: Texture2D = game._get_texture("aura_" + key)
-	if aura_texture != null:
-		game._draw_texture_contain(aura_texture, icon_box.grow(-22.0), Color(1.0, 1.0, 1.0, 0.98 if unlocked else 0.28))
-	else:
-		game.draw_circle(icon_box.get_center(), min(icon_box.size.x, icon_box.size.y) * 0.24, Color(accent.r, accent.g, accent.b, 0.38))
-	game._draw_centered(name.to_upper() if unlocked else "???", Vector2(icon_box.get_center().x, icon_box.end.y + 28.0), 22 if not portrait else 17, accent)
-	game._draw_centered("NIVEL %d/%d" % [level, game.AuraSystem.RUN_MAX_LEVEL], Vector2(icon_box.get_center().x, icon_box.end.y + 56.0), 15, Color.WHITE)
-
-	var info = Rect2(panel.position.x + panel.size.x * 0.39, body_top + 18.0, panel.size.x * 0.53, panel.size.y * 0.43)
-	game.draw_rect(info, Color(0.01, 0.016, 0.028, 0.82), true)
-	game.draw_rect(info, Color(accent.r, accent.g, accent.b, 0.64), false, 2)
-	var headline = "PROXIMO NIVEL" if unlocked and not maxed else ("NIVEL MAXIMO" if maxed else "ESPECTRO BLOQUEADO")
-	game._draw_centered(headline, Vector2(info.get_center().x, info.position.y + 30.0), 18, accent)
-	var text_rect = Rect2(info.position + Vector2(24.0, 58.0), info.size - Vector2(48.0, 118.0))
-	var lines: Array = []
-	if not unlocked:
-		var rule: Dictionary = game._spectrum_unlock_rule(key)
-		lines.append("Desbloqueie este espectro antes de investir nucleos nele.")
-		if not rule.is_empty():
-			lines.append(game._spectrum_unlock_objective_text(key, true))
-	elif maxed:
-		lines.append("Este espectro ja atingiu o limite maximo da run.")
-	else:
-		lines = game._specter_upgrade_effect_lines()
-		lines.append("Custo do upgrade: %d nucleos." % cost)
-	game._draw_wrapped("\n".join(lines), text_rect, 14 if not portrait else 12, Color(0.86, 0.94, 1.0, 0.94))
-	var status_text = game.specter_upgrade_message
-	if status_text == "":
-		status_text = "Saldo suficiente." if game._specter_can_upgrade() else ("Colete mais nucleos instaveis nas proximas runs." if unlocked and not maxed else "")
-	game._draw_centered(status_text, Vector2(info.get_center().x, info.end.y - 34.0), 13 if not portrait else 11, Color(1.0, 0.86, 0.28, 0.96))
-
-	var nav_y = panel.end.y - 92.0
-	var nav_w = 76.0
-	game.buttons["specter_upgrade_prev"] = Rect2(panel.position.x + 28.0, nav_y, nav_w, 46.0)
-	game.buttons["specter_upgrade_next"] = Rect2(panel.end.x - 28.0 - nav_w, nav_y, nav_w, 46.0)
-	var confirm_w: float = min(300.0, panel.size.x * 0.34)
-	var continue_w: float = min(260.0, panel.size.x * 0.28)
-	game.buttons["specter_upgrade_confirm"] = Rect2(panel.get_center().x - confirm_w - 8.0, nav_y, confirm_w, 46.0)
-	game.buttons["specter_upgrade_continue"] = Rect2(panel.get_center().x + 8.0, nav_y, continue_w, 46.0)
-	game._draw_big_button(game.buttons["specter_upgrade_prev"], "<", Color(0.02, 0.08, 0.12, 0.88), Color(0.5, 0.94, 1.0))
-	game._draw_big_button(game.buttons["specter_upgrade_next"], ">", Color(0.02, 0.08, 0.12, 0.88), Color(0.5, 0.94, 1.0))
-	var confirm_label = "EVOLUIR (%d)" % cost if unlocked and not maxed else "INDISPONIVEL"
-	game._draw_big_button(game.buttons["specter_upgrade_confirm"], confirm_label, Color(0.02, 0.16, 0.14, 0.88) if game._specter_can_upgrade() else Color(0.09, 0.09, 0.11, 0.72), Color(0.0, 1.0, 0.82) if game._specter_can_upgrade() else Color(0.42, 0.48, 0.54))
-	game._draw_big_button(game.buttons["specter_upgrade_continue"], "CONTINUAR", Color(0.12, 0.04, 0.08, 0.88), Color(1.0, 0.24, 0.42))
 
 
 static func _draw_game_over_overlay(game: Node2D, viewport: Vector2) -> void :
@@ -2662,6 +2566,8 @@ static func _draw_game_over_overlay(game: Node2D, viewport: Vector2) -> void :
 	game._draw_run_summary(summary, Color(1.0, 0.12, 0.28), true)
 	if game.run_report_status != "":
 		game._draw_centered(game.run_report_status.to_upper(), Vector2(center.x, summary.end.y + 22.0), 12, Color(0.82, 0.92, 1.0, 0.8))
+	var go_strip_h: float = 76.0 if not game._is_portrait(viewport) else 84.0
+	RTUnlockFeedPresentation.draw_run_strip(game, Rect2(summary.position.x, viewport.y - go_strip_h - 16.0, summary.size.x, go_strip_h), Color(1.0, 0.12, 0.28))
 
 	var retry_label = "TENTAR NOVAMENTE %d/%d" % [game.retry_charges_used + 1, game.RUN_RETRY_MAX_CHARGES] if game._retry_available() else "NOVA RUN"
 	var labels = [
@@ -2749,7 +2655,7 @@ static func _draw_run_summary(game: Node2D, area: Rect2, accent: Color, lost: bo
 		["DANO INIMIGOS", str(int(round(game.run_damage_to_enemies)))],
 		["PONTOS GANHOS", game._format_points(game.run_points_earned)],
 		["PONTOS GASTOS", game._format_points(game.run_points_spent)],
-		["CARTAS", str(game._deck_total_cards())],
+		["ITENS", str(game._deck_total_cards())],
 		["FASE DA QUEDA" if lost else "FASE CONCLUIDA", str(game.current_phase)]
 	]
 	var knowledge: Dictionary = game.umbra_run_knowledge if not game.umbra_run_knowledge.is_empty() else game.umbra_memory_controller.knowledge_report(game)
@@ -3204,8 +3110,12 @@ static func _draw_lobby_online_host(game: Node2D, viewport: Vector2) -> void :
 	game.buttons["lobby_mode"] = Rect2(panel.end.x - 268.0, panel.position.y + 62.0, 234.0, 38.0)
 	game.buttons["lobby_chips"] = Rect2(panel.position.x + 34.0, panel.position.y + 62.0, 226.0, 38.0)
 	game._draw_big_button(game.buttons["lobby_chips"], "CHIPS DA EQUIPE (%d)" % game._quantum_chips().selected_count(), Color(0.19, 0.09, 0.3, 0.78), Color(0.78, 0.6, 1.0))
-	var mode_accent := Color(1.0, 0.68, 0.18) if game.selected_run_mode == game.RUN_MODE_DROP else Color(0.18, 0.86, 0.78)
-	game._draw_big_button(game.buttons["lobby_mode"], "MODO: " + game.selected_run_mode.to_upper(), Color(mode_accent.r, mode_accent.g, mode_accent.b, 0.12), mode_accent)
+	# So informa: o modo Drop vem do chip Corruptor Mercantil da equipe.
+	var lobby_drop: bool = game._quantum_chips().selected_run_mode() == game.RUN_MODE_DROP
+	var mode_accent := Color(1.0, 0.68, 0.18) if lobby_drop else Color(0.18, 0.86, 0.78)
+	game.draw_rect(game.buttons["lobby_mode"], Color(mode_accent.r, mode_accent.g, mode_accent.b, 0.08), true)
+	game.draw_rect(game.buttons["lobby_mode"], Color(mode_accent.r, mode_accent.g, mode_accent.b, 0.5), false, 1.2)
+	game._draw_centered("MODO DROP (CORRUPTOR)" if lobby_drop else "MODO LOJA", game.buttons["lobby_mode"].get_center() + Vector2(0.0, 5.0), 13, mode_accent)
 
 	var roster_rect = Rect2(panel.position.x + 34.0, panel.position.y + 112.0, panel.size.x - 68.0, panel.size.y - 226.0)
 	game._draw_online_lobby_roster(roster_rect, accent)
@@ -3220,13 +3130,11 @@ static func _draw_lobby_online_host(game: Node2D, viewport: Vector2) -> void :
 	game.buttons["lobby_cancel"] = Rect2(panel.end.x - panel.size.x * 0.32 - 34.0, panel.end.y - 66.0, panel.size.x * 0.32, 46.0)
 
 	var can_start = game.online_lobby_connected_count >= game.ONLINE_MIN_PLAYERS and client_ready
-	var start_color = Color(1.0, 1.0, 1.0) if (game.is_gamepad_active and game.lobby_host_selected == 0 and not game.run_mode_popup_open) else (Color(0.0, 1.0, 0.82) if can_start else Color(0.5, 0.5, 0.5))
+	var start_color = Color(1.0, 1.0, 1.0) if (game.is_gamepad_active and game.lobby_host_selected == 0) else (Color(0.0, 1.0, 0.82) if can_start else Color(0.5, 0.5, 0.5))
 	game._draw_big_button(game.buttons["lobby_start"], "ESCOLHER HABILIDADES", Color(0.1, 0.1, 0.1, 0.9), start_color)
-	game._draw_big_button(game.buttons["lobby_cancel"], "CANCELAR", Color(0.1, 0.05, 0.05, 0.9), Color(1.0, 1.0, 1.0) if (game.is_gamepad_active and game.lobby_host_selected == 2 and not game.run_mode_popup_open) else Color(1.0, 0.2, 0.2))
-	if game.is_gamepad_active and game.lobby_host_selected == 1 and not game.run_mode_popup_open:
-		game.draw_rect(game.buttons["lobby_mode"].grow(3.0), Color.WHITE, false, 2.0)
-	if game.run_mode_popup_open:
-		_draw_run_mode_popup(game, viewport)
+	game._draw_big_button(game.buttons["lobby_cancel"], "CANCELAR", Color(0.1, 0.05, 0.05, 0.9), Color(1.0, 1.0, 1.0) if (game.is_gamepad_active and game.lobby_host_selected == 2) else Color(1.0, 0.2, 0.2))
+	if game.is_gamepad_active and game.lobby_host_selected == 1:
+		game.draw_rect(game.buttons["lobby_chips"].grow(3.0), Color.WHITE, false, 2.0)
 	RTQuantumChipUI.draw(game, viewport)
 
 
@@ -3271,25 +3179,3 @@ static func _draw_lobby_online_client(game: Node2D, viewport: Vector2) -> void :
 	game._draw_big_button(game.buttons["lobby_ready"], ready_text, ready_bg, ready_border if not game.online_local_spectator else Color(0.45, 0.62, 0.7))
 	game._draw_big_button(game.buttons["lobby_spectator"], spectator_text, Color(0.04, 0.12, 0.18, 0.9), Color.WHITE if (game.is_gamepad_active and game.lobby_client_selected == 1) else Color(0.35, 0.85, 1.0))
 	game._draw_big_button(game.buttons["lobby_cancel"], "SAIR", Color(0.1, 0.05, 0.05, 0.9), Color.WHITE if (game.is_gamepad_active and game.lobby_client_selected == 2) else Color(1.0, 0.2, 0.2))
-
-
-static func _draw_run_mode_popup(game: Node2D, viewport: Vector2) -> void:
-	game.draw_rect(Rect2(Vector2.ZERO, viewport), Color(0.0, 0.0, 0.0, 0.62), true)
-	var popup := Rect2(viewport * 0.5 - Vector2(230.0, 112.0), Vector2(460.0, 224.0))
-	game.draw_rect(popup, Color(0.012, 0.025, 0.035, 0.98), true)
-	game.draw_rect(popup, Color(0.62, 0.82, 0.9, 0.76), false, 2.0)
-	game._draw_centered("MODO DA JORNADA", popup.position + Vector2(230.0, 38.0), 21, Color.WHITE)
-	game._draw_centered("Somente o host pode alterar", popup.position + Vector2(230.0, 64.0), 12, Color(0.68, 0.8, 0.86))
-	game.buttons["lobby_mode_shop"] = Rect2(popup.position + Vector2(28.0, 88.0), Vector2(194.0, 92.0))
-	game.buttons["lobby_mode_drop"] = Rect2(popup.position + Vector2(238.0, 88.0), Vector2(194.0, 92.0))
-	_draw_run_mode_choice(game, game.buttons["lobby_mode_shop"], "LOJA", "Cartas compradas\nnas pausas", game.run_mode_popup_selection == 0, Color(0.18, 0.86, 0.78))
-	_draw_run_mode_choice(game, game.buttons["lobby_mode_drop"], "DROP", "Inimigos podem\ndropar cartas", game.run_mode_popup_selection == 1, Color(1.0, 0.68, 0.18))
-
-
-static func _draw_run_mode_choice(game: Node2D, rect: Rect2, title: String, subtitle: String, selected: bool, accent: Color) -> void:
-	game.draw_rect(rect, Color(accent.r, accent.g, accent.b, 0.2 if selected else 0.06), true)
-	game.draw_rect(rect, Color(accent.r, accent.g, accent.b, 1.0 if selected else 0.4), false, 3.0 if selected else 1.0)
-	game._draw_centered(title, rect.position + Vector2(rect.size.x * 0.5, 28.0), 19, Color.WHITE)
-	var lines := subtitle.split("\n")
-	for index in range(lines.size()):
-		game._draw_centered(String(lines[index]), rect.position + Vector2(rect.size.x * 0.5, 57.0 + index * 17.0), 11, Color(accent.r, accent.g, accent.b, 0.92))

@@ -27,7 +27,9 @@ func _new_mass(at: Vector2) -> Dictionary:
 	game.boss5_ability_cooldowns["MIASMA"] = 0.0
 	game.boss5_authoritative_decision = {}
 	game.player_pos = at
-	game._spawn_umbra_action("MIASMA")
+	# 03/12: a acao MIASMA agora cria a Vigilia das Velas (tests/boss_body_dec03_smoke.gd).
+	# A Missa do Ninho continua no codigo e e testada direto.
+	game.phase5_hazards.append(RTUmbraNecroseMass.create(game, at, game.rng))
 	var h: Dictionary = RTUmbraNecroseMass.active(game)
 	return h
 
@@ -53,11 +55,9 @@ func _run() -> void:
 	await process_frame
 	game.startup_thanks_done = true
 	game._start_game()
-	game._story().queue.clear()
 	game._advance_to_phase(5)
-	game._story().queue.clear()
 	game.mode = "game"
-	game._story().seen[RTUmbraIntro.SEEN_KEY] = true
+	game._umbra_intro().seen[RTUmbraIntro.SEEN_KEY] = true
 	var intro: RTUmbraIntro = game._umbra_intro()
 	intro.start()
 	intro.skip()

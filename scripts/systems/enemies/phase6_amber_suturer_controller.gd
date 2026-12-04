@@ -22,10 +22,11 @@ const RESPAWN_MIN_TIME := 120.0
 const RESPAWN_MAX_TIME := 150.0
 const MAX_LIFETIME := INF
 const ENTRY_TIME := 1.0
-const OBSERVE_TIME := 2.1
+# Lote 03/12: pausa entre habilidades 2,1 -> 2,9 s e sutura de cristal 60 -> 85 s.
+const OBSERVE_TIME := 2.9
 const TELEGRAPH_TIME := 1.5
 const ACTIVE_TIME := 18.0
-const CRYSTAL_SUTURE_COOLDOWN := 60.0
+const CRYSTAL_SUTURE_COOLDOWN := 85.0
 const REPOSITION_TIME := 1.15
 const NEEDLE_TELEGRAPH_TIME := 0.85
 const NEEDLE_RECOVERY_TIME := 0.72
@@ -40,7 +41,6 @@ const HOOK_SPEED_MULT := 2.58
 const HOOK_DAMAGE_MAX_HP_RATIO := 0.067
 const HOOK_DAMAGE_FAR_SCALE := 0.62
 const MAX_STOLEN_CARDS := 2
-const REWARD_CARD_COUNT := 1
 const REWARD_BASE_POINTS := 420
 const HISTORY_SAMPLE_INTERVAL := 0.12
 const HISTORY_WINDOW := 2.8
@@ -60,13 +60,17 @@ const ACTIVE_STRAFE_MULT := 0.34
 const RECOVERY_STRAFE_MULT := 0.72
 const EVASION_HP_RATIO := 0.07
 const EVASION_COOLDOWN := 2.4
-const ARMOR_BASE_REDUCTION := 0.72
-const ARMOR_REDUCTION_PER_CRYSTAL := 0.17
+# Lote 03/12: armadura 72% -> 55%; cada cristal quebrado tira 14 pontos (4 quebrados = 0%).
+const ARMOR_BASE_REDUCTION := 0.55
+const ARMOR_REDUCTION_PER_CRYSTAL := 0.14
 const ARMOR_BREAK_CAP := 4
 const CROSSFIRE_TRIGGER_REMAINING := 12.5
 const REPAIR_TRIGGER_REMAINING := 6.0
 const REPAIR_MAX_HP_PER_NODE := 0.025
 const REPAIR_MAX_HP_RATIO := 0.10
+# Lote 03/12: vida solo max(3200, base x16) -> max(2400, base x12) (-25%).
+const SOLO_HP_FLOOR := 2400.0
+const SOLO_HP_BASE_MULT := 12.0
 
 const STEALABLE_CARD_IDS: Array[String] = [
 	"Speed Boost",
@@ -213,7 +217,7 @@ func spawn_now() -> Dictionary:
 		return existing
 	# Perto do jogador (fora da tela): no mapa grande a borda ficava longe demais.
 	var spawn_angle: float = game.rng.randf_range(0.0, TAU)
-	var spawn_pos: Vector2 = (game.player_pos + Vector2.from_angle(spawn_angle) * 620.0).clamp(Vector2(100.0, 90.0), game.WORLD_SIZE - Vector2(100.0, 90.0))
+	var spawn_pos: Vector2 = RTOffscreenSpawnPolicy.resolve(game, (game.player_pos + Vector2.from_angle(spawn_angle) * 620.0).clamp(Vector2(100.0, 90.0), game.WORLD_SIZE - Vector2(100.0, 90.0)), 34.0)
 	var previous_count: int = game.enemies.size()
 	game._spawn_enemy(TYPE_ID, spawn_pos)
 	if game.enemies.size() <= previous_count:
@@ -221,7 +225,7 @@ func spawn_now() -> Dictionary:
 	var enemy: Dictionary = game.enemies.back()
 	var party_size := clampi(game._active_run_player_count(), 1, 3)
 	var hp_multiplier := hp_multiplier_for_party(party_size)
-	var solo_hp := maxf(3200.0, game.enemy_base_hp * 16.0)
+	var solo_hp := maxf(SOLO_HP_FLOOR, game.enemy_base_hp * SOLO_HP_BASE_MULT)
 	var hp := solo_hp * hp_multiplier
 	var encounter_id := "suturador_%d_%d" % [int(game._phase_elapsed_time() * 1000.0), int(enemy.get("uid", previous_count + 1))]
 	enemy["type"] = TYPE_ID
@@ -720,7 +724,7 @@ func _steal_card_from_peer(peer_id: int) -> Dictionary:
 		if int(counts.get(card_id, 0)) > 0:
 			eligible.append(card_id)
 	if eligible.is_empty():
-		game.event_alert_text = "ARPÃO PRENDEU — NENHUMA CARTA ROUBADA"
+		game.event_alert_text = "ARPÃO PRENDEU — NENHUM ITEM ROUBADO"
 		game.event_alert_timer = 1.2
 		return {}
 	var card_id := eligible[game.rng.randi_range(0, eligible.size() - 1)]
@@ -741,7 +745,7 @@ func _steal_card_from_peer(peer_id: int) -> Dictionary:
 	}
 	stolen_cards.append(entry)
 	game.amber_suturer_state["stolen_cards"] = stolen_cards
-	game.event_alert_text = "CARTA ROUBADA: %s" % display_name.to_upper()
+	game.event_alert_text = "ITEM ROUBADO: %s" % display_name.to_upper()
 	game.event_alert_timer = 2.2
 	_emit_visual_event("card_steal", {
 		"pos": Vector2(active_enemy().get("pos", game.player_pos)),
@@ -764,10 +768,10 @@ func apply_remote_card_change(card_id: String, restore: bool, encounter_id: Stri
 			return
 		restore_local_card(card_id)
 		_remember_remote_card_change(change_key, "restored")
-		game._add_text("CARTA DEVOLVIDA: %s" % String(card.get("nick", card.get("name", card_id))).to_upper(), game.player_pos + Vector2(-110.0, -112.0), Color(0.54, 1.0, 0.72), 1.45, 19)
+		game._add_text("ITEM DEVOLVIDO: %s" % String(card.get("nick", card.get("name", card_id))).to_upper(), game.player_pos + Vector2(-110.0, -112.0), Color(0.54, 1.0, 0.72), 1.45, 19)
 	elif previous_state == "" and game._consume_card_count(card_id, 1):
 		_remember_remote_card_change(change_key, "stolen")
-		game.event_alert_text = "CARTA ROUBADA: %s" % CardCatalogDefinitions.display_name(card_id).to_upper()
+		game.event_alert_text = "ITEM ROUBADO: %s" % CardCatalogDefinitions.display_name(card_id).to_upper()
 		game.event_alert_timer = 2.2
 
 
@@ -1071,8 +1075,10 @@ func _drop_defeat_rewards(pos: Vector2) -> void:
 			"suturer_returned": true,
 			"suturer_encounter_id": String(game.amber_suturer_state.get("encounter_id", "")),
 		})
-	game._spawn_random_card_drops(pos, REWARD_CARD_COUNT, 0)
-	game._add_text("%d CARTAS + ROUBADAS DEVOLVIDAS" % REWARD_CARD_COUNT, pos + Vector2(-150.0, -144.0), Color(1.0, 0.86, 0.32), 1.65, 20)
+	# Inimigo Supremo: so pontos (as roubadas voltam porque sao do jogador).
+	RTSupremeEnemyRewards.grant(game, "suturador", pos, "%s:supreme_points" % String(game.amber_suturer_state.get("encounter_id", "")))
+	if not stolen_cards.is_empty():
+		game._add_text("ITENS ROUBADOS DEVOLVIDOS", pos + Vector2(-150.0, -144.0), Color(1.0, 0.86, 0.32), 1.65, 20)
 	game.amber_suturer_state["stolen_cards"] = []
 
 

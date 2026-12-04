@@ -230,10 +230,13 @@ static func _active_attack_state(game: Node2D) -> String:
 				return STATE_RAIN
 			"tide", "tide_combo":
 				return STATE_TIDE
-			"sand":
+			"buried_pincer":
 				return STATE_SAND
 			"rush", "rush_combo", "pincer_tenaz":
 				return STATE_PINCER
+	# Pinca Enterrada: garras cravadas na areia logo depois de lancar.
+	if game.early_boss_controller.buried_pincer.casting():
+		return STATE_SAND
 	for attack_index in range(game.boss_attacks.size() - 1, -1, -1):
 		var attack: Dictionary = game.boss_attacks[attack_index]
 		var kind := String(attack.get("kind", ""))
@@ -260,9 +263,6 @@ static func _active_attack_state(game: Node2D) -> String:
 			"boiling_bubbles":
 				if age <= 0.96:
 					return STATE_RAIN
-			"sand":
-				if age <= 0.86:
-					return STATE_SAND
 			"tide":
 				if age <= 0.86:
 					return STATE_TIDE
@@ -301,14 +301,16 @@ static func _matching_attack_age(game: Node2D, state: String) -> float:
 	if not windup.is_empty():
 		var choice := String(windup.get("choice", ""))
 		var elapsed := maxf(0.0, float(windup.get("duration", 0.0)) - float(windup.get("remaining", 0.0)))
-		if (state == STATE_BUBBLE and choice in ["bubble", "pressure_bubbles", "pressure_barrage", "bubble_combo"]) or (state == STATE_RAIN and choice == "rain") or (state == STATE_SAND and choice == "sand") or (state == STATE_TIDE and choice in ["tide", "tide_combo"]):
+		if (state == STATE_BUBBLE and choice in ["bubble", "pressure_bubbles", "pressure_barrage", "bubble_combo"]) or (state == STATE_RAIN and choice == "rain") or (state == STATE_SAND and choice == "buried_pincer") or (state == STATE_TIDE and choice in ["tide", "tide_combo"]):
 			return elapsed
+	if state == STATE_SAND and game.early_boss_controller.buried_pincer.casting():
+		return float(game.early_boss_controller.buried_pincer.cast_age)
 	for index in range(game.boss_attacks.size() - 1, -1, -1):
 		var attack: Dictionary = game.boss_attacks[index]
 		if float(attack.get("age", 0.0)) < 0.0:
 			continue
 		var kind := String(attack.get("kind", ""))
-		if (state == STATE_BUBBLE and kind in ["bubble", "pressure_bubbles"]) or (state == STATE_RAIN and kind == "boiling_bubbles") or (state == STATE_SAND and kind == "sand") or (state == STATE_TIDE and kind in ["tide", "boss1_whirlpool"]):
+		if (state == STATE_BUBBLE and kind in ["bubble", "pressure_bubbles"]) or (state == STATE_RAIN and kind == "boiling_bubbles") or (state == STATE_TIDE and kind in ["tide", "boss1_whirlpool"]):
 			return float(attack.get("age", 0.0))
 	return 0.0
 

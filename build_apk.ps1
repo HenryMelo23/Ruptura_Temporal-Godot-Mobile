@@ -66,20 +66,14 @@ function Resolve-GodotExe {
 function Get-VersionCode {
 	param([string]$VersionName)
 
-	$match = [regex]::Match($VersionName, '^(\d+)\.(\d+)\.(\d+)([A-Za-z]?)$')
-	if (-not $match.Success) {
-		return 1
+	$stateScript = Join-Path (Join-Path $ProjectRoot "scripts") "main_runtime_state.gd"
+	$content = Get-Content -LiteralPath $stateScript -Raw
+	$versionMatch = [regex]::Match($content, 'const\s+GAME_VERSION\s*(?::\s*[^=]+)?=\s*"([^"]+)"')
+	$codeMatch = [regex]::Match($content, 'const\s+GAME_VERSION_CODE\s*(?::\s*[^=]+)?=\s*(\d+)')
+	if (-not $versionMatch.Success -or -not $codeMatch.Success -or $versionMatch.Groups[1].Value -ne $VersionName) {
+		throw "GAME_VERSION e GAME_VERSION_CODE precisam corresponder a versao $VersionName."
 	}
-	$major = [int]$match.Groups[1].Value
-	$minor = [int]$match.Groups[2].Value
-	$patch = [int]$match.Groups[3].Value
-	$suffix = $match.Groups[4].Value
-	$baseCode = ($major * 100) + ($minor * 10) + $patch
-	if ($suffix) {
-		$suffixCode = [int][char]($suffix.ToLowerInvariant()) - [int][char]'a' + 1
-		return ($baseCode * 100) + $suffixCode
-	}
-	return ($baseCode * 100)
+	return [int]$codeMatch.Groups[1].Value
 }
 
 function Update-AndroidPreset {

@@ -163,7 +163,8 @@ func _run() -> void:
 	_check(game.current_phase == 3, "resume did not restore phase")
 	_check(game.score == 987, "resume did not restore score")
 	_check(game.player_pos == Vector2(555, 444), "resume did not restore player position")
-	_check(game.selected_run_mode == game.RUN_MODE_DROP, "resume did not restore Drop journey mode")
+	# 02/12: o Drop so volta com o chip Corruptor ativo; save antigo com Drop vira Loja.
+	_check(game.selected_run_mode == game.RUN_MODE_SHOP, "resume kept Drop without the Corruptor chip")
 	_check(game._card_count_by_id(game.CARD_TREGUA_ID) == 2, "resume did not restore Trégua copies")
 	_check(is_equal_approx(game.tregua_regenerativa_timer, 4.25), "resume did not restore Trégua timer")
 	_check(is_equal_approx(game._tregua_regen_per_second(), expected_tregua_regen), "legacy Cinzas state changed Trégua regeneration after resume")
