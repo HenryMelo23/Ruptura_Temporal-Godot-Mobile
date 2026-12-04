@@ -39,7 +39,8 @@ func _run() -> void:
 	for _spawn in range(12):
 		var spawn_pos: Vector2 = game._spawn_point_on_edge()
 		var spawn_distance: float = spawn_pos.distance_to(game.player_pos)
-		assert(spawn_distance >= 500.0 and spawn_distance <= 900.0)
+		# Lote 03/12: spawn sempre fora da tela (borda da camera + margem), ate ~1020 px.
+		assert(spawn_distance >= 500.0 and spawn_distance <= 1100.0 and RTOffscreenSpawnPolicy.is_offscreen(game, spawn_pos))
 	var interrupted_fields: Array = game.save_controller._interrupted_run_field_names()
 	assert("experimental_boss_altar_pos" in interrupted_fields)
 	assert("experimental_boss_altar_discovered" in interrupted_fields)

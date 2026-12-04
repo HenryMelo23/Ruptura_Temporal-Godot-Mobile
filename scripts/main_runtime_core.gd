@@ -141,6 +141,7 @@ func _ready() -> void :
 	perf_ready_started_ms = Time.get_ticks_msec()
 	var args: Array = OS.get_cmdline_args()
 	args.append_array(OS.get_cmdline_user_args())
+	test_audio_disabled = "--test-disable-audio" in args
 	_ensure_runtime_controllers_bound()
 	add_child(enemy_manager)
 	enemy_manager.bind_game(self)
@@ -466,6 +467,8 @@ func _cleanup_runtime_resources() -> void :
 		var telemetry_system := get_node_or_null("/root/TelemetrySystem")
 		if telemetry_system != null:
 			telemetry_system.unbind_game(self)
+	if enemy_manager != null and enemy_manager.interference != null:
+		enemy_manager.interference.unbind_game()
 	save_controller.shutdown()
 	save_controller.configure(null)
 	phase_flow_controller.configure(null)
@@ -6625,7 +6628,7 @@ func _update_projectile_travel_sfx(bullet: Dictionary, delta: float) -> void :
 		_play_sfx("eletrica_travel", 0.018, 0.34 if kind == "eletrica" else 0.46, 1.0)
 
 func _play_music(name: String) -> void :
-	if not is_inside_tree():
+	if test_audio_disabled or not is_inside_tree():
 		return
 	var audio_manager = get_node_or_null("/root/AudioManager")
 	if audio_manager == null:
@@ -6908,7 +6911,7 @@ func _on_music_finished() -> void :
 
 
 func _replay_current_music(name: String, fade_in: = false) -> void :
-	if music_player == null or not _ensure_audio_loaded(name):
+	if test_audio_disabled or music_player == null or not _ensure_audio_loaded(name):
 		return
 	music_player.stream = audio_streams[name]
 	music_player.stream_paused = false
@@ -10387,6 +10390,7 @@ func _update_game(delta: float) -> void :
 	if _is_world_authority() and boss_active and not sealed:
 		_update_boss(delta * AuraSystem.world_multiplier(aura_state))
 		_update_boss_poison(delta)
+		boss_heal_supply.update(self, delta)
 	elif _is_world_replica() and current_phase == 2 and boss2_ultimate_wind_active > 0.0 and not sealed:
 		boss2_ultimate_wind_active = max(0.0, boss2_ultimate_wind_active - delta)
 		_apply_boss2_wind_force(delta)
@@ -15215,7 +15219,7 @@ func _sanguessuga_solitary_score(candidate: Vector2, origin: Vector2, ignore_uid
 
 func _spawn_point_for_type(kind: String) -> Vector2:
 	if kind == ENEMY_CHRONAL_LEECH:
-		return _sanguessuga_spawn_point()
+		return RTOffscreenSpawnPolicy.resolve(self, _sanguessuga_spawn_point())
 	if kind == ENEMY_CURATER:
 		var margin = 28.0
 		var corners = [
@@ -15224,7 +15228,7 @@ func _spawn_point_for_type(kind: String) -> Vector2:
 			Vector2(margin, WORLD_SIZE.y - margin),
 			Vector2(WORLD_SIZE.x - margin, WORLD_SIZE.y - margin)
 		]
-		return (corners[rng.randi_range(0, corners.size() - 1)] + Vector2(rng.randf_range(-12, 36), rng.randf_range(-12, 36))).clamp(Vector2(40, 40), WORLD_SIZE - Vector2(40, 40))
+		return RTOffscreenSpawnPolicy.resolve(self, (corners[rng.randi_range(0, corners.size() - 1)] + Vector2(rng.randf_range(-12, 36), rng.randf_range(-12, 36))).clamp(Vector2(40, 40), WORLD_SIZE - Vector2(40, 40)))
 	var required_player_distance: = 340.0 + _safe_spawn_distance_bonus()
 	var best = _spawn_point_on_edge()
 	var best_distance: = best.distance_to(player_pos)
@@ -15247,17 +15251,7 @@ func _spawn_point_for_type(kind: String) -> Vector2:
 
 
 func _spawn_point_on_edge() -> Vector2:
-	if experimental_phase_controller.uses_definitive_world():
-		return experimental_phase_controller.enemy_spawn_point()
-	match rng.randi_range(0, 3):
-		0:
-			return Vector2(40, rng.randf_range(40, WORLD_SIZE.y - 40))
-		1:
-			return Vector2(WORLD_SIZE.x - 40, rng.randf_range(40, WORLD_SIZE.y - 40))
-		2:
-			return Vector2(rng.randf_range(40, WORLD_SIZE.x - 40), 40)
-		_:
-			return Vector2(rng.randf_range(40, WORLD_SIZE.x - 40), WORLD_SIZE.y - 40)
+	return RTOffscreenSpawnPolicy.edge_point(self)
 
 
 
@@ -17439,7 +17433,7 @@ func _update_larapio_lunge(enemy: Dictionary, delta: float, target_pos: Vector2,
 		enemy["larapio_lunge_windup"] = windup
 		if windup <= 0.0:
 			enemy["larapio_lunge"] = LARAPIO_LUNGE_TIME
-			_play_sfx("boss1_dash", 0.012, 0.5, 1.35)
+			get_node("/root/AudioManager").play_sfx_at("boss1_dash", Vector2(enemy.get("pos", player_pos)), 0.012, 0.5, 1.35)
 		return
 	var lunge := float(enemy.get("larapio_lunge", 0.0))
 	if lunge > 0.0:
@@ -17604,7 +17598,7 @@ func _play_larapio_sfx(enemy: Dictionary, name: String, volume: = 0.7, pitch: = 
 	if not force and float(enemy.get("larapio_laugh_gate", 0.0)) > 0.0:
 		return
 	enemy["larapio_laugh_gate"] = 0.42
-	_play_sfx(name, 0.035, volume, pitch)
+	get_node("/root/AudioManager").play_sfx_at(name, Vector2(enemy.get("pos", player_pos)), 0.035, volume, pitch)
 
 
 func _update_larapio_navigation(enemy: Dictionary, delta: float) -> void :
@@ -19355,7 +19349,7 @@ func _kill_enemy(enemy: Dictionary) -> void :
 			_heal_player(heal, "curater", true)
 			_add_text("CURATER +%d" % heal, player_pos + Vector2(0, -78), Color(0.28, 1.0, 0.45), 1.0, 20)
 	if enemy["type"] == ENEMY_LARAPIO:
-		_play_sfx("Larapio-Dead.mp3", 0.025, 0.82, 1.0)
+		get_node("/root/AudioManager").play_sfx_at("Larapio-Dead.mp3", kill_pos, 0.025, 0.82, 1.0)
 		var clean_kill: = int(enemy.get("stolen", 0)) <= 0
 		RTSupremeEnemyRewards.grant(self, "larapio_clean" if clean_kill else "larapio", kill_pos, _next_score_event_id())
 		_schedule_next_larapio_spawn()
@@ -30387,7 +30381,7 @@ func _update_estase_reparadora(delta: float) -> void :
 		return
 	estase_reparadora_timer += delta
 	var was_active: = estase_reparadora_active
-	estase_reparadora_active = estase_reparadora_timer >= 5.0
+	estase_reparadora_active = estase_reparadora_timer >= ESTASE_REPARADORA_STILL_TIME
 	if estase_reparadora_active and not was_active:
 		estase_reparadora_pulse = 0.85
 		common_card_effects.append({"kind": "estase", "pos": player_pos, "life": 0.82, "max": 0.82, "radius": _estase_radius(), "color": Color(0.52, 1.0, 0.86)})
@@ -34091,6 +34085,9 @@ func _draw() -> void :
 		"dna_fusion":
 			_draw_game(viewport)
 			_merchant_dimension().fusion_screen.draw(self, viewport)
+		"merchant_stats":
+			_draw_game(viewport)
+			RTMerchantWorkshopServicesPresentation.draw_stats_board(self, viewport)
 		"umbra_intro":
 			_draw_game(viewport)
 			RTUmbraIntroPresentation.draw_overlay(self, viewport)
@@ -34137,7 +34134,7 @@ func _draw() -> void :
 func _should_show_os_mouse() -> bool:
 	if not _uses_desktop_ui():
 		return true
-	if mode in ["menu", "nick_setup", "progress_profile", "settings", "settings_gamepad", "settings_keys", "settings_gameplay", "settings_audio", "settings_graphics", "settings_data", "multiplayer_menu", "online_create_room", "online_find_room", "lobby_online_host", "lobby_online_client", "multiplayer_preload", "catalog", "character_select", "mutation_select", "effect_select", "mutation_select_mp", "effect_select_mp", "manifest", "manifest_mp", "manifest_evolution", "manifest_evolution_waiting", "run_choice", "corruptor_shop", "dna_fusion", "shop", "paused", "pause_deck", "edit_layout", "specter_upgrade", "death_slow", "retry_return", "game_over", "victory"]:
+	if mode in ["menu", "nick_setup", "progress_profile", "settings", "settings_gamepad", "settings_keys", "settings_gameplay", "settings_audio", "settings_graphics", "settings_data", "multiplayer_menu", "online_create_room", "online_find_room", "lobby_online_host", "lobby_online_client", "multiplayer_preload", "catalog", "character_select", "mutation_select", "effect_select", "mutation_select_mp", "effect_select_mp", "manifest", "manifest_mp", "manifest_evolution", "manifest_evolution_waiting", "run_choice", "corruptor_shop", "dna_fusion", "merchant_stats", "shop", "paused", "pause_deck", "edit_layout", "specter_upgrade", "death_slow", "retry_return", "game_over", "victory"]:
 		return true
 	if _shop_mp_request_visible() or _boss_mp_request_visible() or _phase_mp_request_visible() or _pause_mp_request_visible() or app_update_popup_visible:
 		return true
@@ -37996,6 +37993,8 @@ func _unhandled_input(event: InputEvent) -> void :
 		return
 	if mode == RTBossDnaFusionScreen.MODE and _merchant_dimension().fusion_screen.handle_input(event):
 		return
+	if mode == RTMerchantStatsBoard.MODE and _merchant_dimension().stats_board.handle_input(event):
+		return
 	if (mode == "manifest" or (mode == "lobby_online_host" and (RTQuantumChipUI.open or (event is InputEventKey and event.pressed and event.keycode == KEY_C)))) and _handle_quantum_chip_input(event):
 		return
 	_update_button_layout(viewport)
@@ -41781,8 +41780,13 @@ func _send_online_room_heartbeat(reason: String = "interval") -> void :
 func _on_online_heartbeat_completed(result: int, response_code: int, _headers: PackedStringArray, body: PackedByteArray) -> void :
 	online_heartbeat_in_flight = false
 	var response_text: = body.get_string_from_utf8()
-	var payload = JSON.parse_string(response_text)
-	var ok: = result == HTTPRequest.RESULT_SUCCESS and response_code >= 200 and response_code < 300 and typeof(payload) == TYPE_DICTIONARY
+	var payload: Dictionary = {}
+	var transport_ok: = result == HTTPRequest.RESULT_SUCCESS and response_code >= 200 and response_code < 300
+	if transport_ok and not response_text.strip_edges().is_empty():
+		var parsed = JSON.parse_string(response_text)
+		if typeof(parsed) == TYPE_DICTIONARY:
+			payload = parsed
+	var ok: = transport_ok and not payload.is_empty()
 	if ok:
 		online_heartbeat_last_ok_ms = Time.get_ticks_msec()
 		online_heartbeat_fail_count = 0

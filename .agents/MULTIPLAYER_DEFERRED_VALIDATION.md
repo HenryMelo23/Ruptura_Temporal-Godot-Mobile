@@ -1526,3 +1526,28 @@ Solo validado por `tests/boss_body_dec03_smoke.gd` (mais as regressões dos chef
   - qualquer alvo de `_combat_targets` pega a luz e entrega; validar a entrega por um jogador remoto (posição de `net_players_by_peer`) e a fuga da UMBRA atrás dele;
   - EXPOSTA e o multiplicador de dano são locais (meta do core): só valem para o jogador local da autoridade. O cliente que deixar a luz apagar não fica exposto;
   - o dano das outras fontes ×0,5 durante a vigília entra em `_damage_boss` antes do pedido de dano do cliente.
+
+## 2026-12-03 — oficina do Mercador: orbes pagos, balança de atributos e cofre de empréstimo
+Solo validado por `tests/merchant_workshop_services_smoke.gd` (mais as regressões do balcão, da oficina, da fenda e dos chips). Pendências de multiplayer:
+- **Cofre de empréstimo** (`scripts/systems/shop/merchant_loan.gd`): **bloqueado em sala multiplayer** (`borrow_block_reason() == "multiplayer"`; o Mercador diz que fiado é olho no olho). Motivos:
+  - `score` de cada jogador é reconciliado pela autoridade (`_rpc_request_score_delta`): crédito e quitação diretos no `core.score` precisariam de evento próprio para não ser desfeitos na réplica;
+  - o calote tira itens com `_consume_card_count`, que sincroniza o deck (`_sync_deck_network`), mas a cena da surra (posição do Mercador, `player_stun_timer`) é local.
+  - Para liberar: crédito/quitação por RPC com id de evento, dívida por peer no snapshot da oficina, cena do calote como evento visual replicado e a regra do tempo coletivo pausando enquanto qualquer jogador apanha.
+- **Barril de orbes** (`merchant_vitality_barrel.gd`): local de cada jogador (bolso e cura próprios, sem rede). Validar que `_heal_player` na réplica não é sobrescrito pelo snapshot de vida da autoridade e que o débito de pontos no cliente não volta no próximo `_rpc_add_score`.
+- **Balança/tabela** (`merchant_stats_board.gd`, modo `merchant_stats`): leitura local. Com o modo aberto o mundo do jogador local para; conferir que o relógio coletivo da fenda continua para os outros e que o modo fecha se a fenda colapsar com a tabela aberta (`leave()` não conhece o modo novo; hoje o jogador fica no modo até tocar).
+
+## 2026-12-03 — lote de gameplay: spawns fora da tela, orbes na luta, som 3D, altar, catálogo
+Solo validado por `tests/gameplay_batch_dec03_smoke.gd` (mais as regressões listadas no relatório do lote). Pendências de multiplayer:
+- **Spawns fora da tela** (`scripts/systems/enemies/offscreen_spawn_policy.gd`, `RTOffscreenSpawnPolicy`):
+  - na autoridade, o teste de "fora da tela" usa a câmera local mais um retângulo nominal de 1366×768 em volta de cada alvo de `_combat_targets`, porque o servidor não sabe o tamanho real da tela de cada cliente;
+  - validar com o cliente em tela mais larga (21:9, tablet), no servidor dedicado (viewport headless) e no co-op local (`local_coop.camera_active`);
+  - com 3 jogadores espalhados, o anel pode não ter ponto livre: aí cai no candidato "mais fora" (pode nascer na borda da tela de alguém).
+- **Orbes de cura na luta** (`scripts/systems/bosses/boss_heal_supply.gd`, gancho logo depois de `_update_boss_poison`):
+  - só a autoridade sorteia; o orbe sai pelo `_spawn_gameplay_orb` normal (RPC `_rpc_gameplay_orb_spawned` com a flag `boss_supply`). Validar que a flag chega ao cliente (seta de borda verde em `RTHealOrbPresentation.draw_overlay`) e que a coleta remota cura quem pegou;
+  - o portão de HP usa `hp`/`hp_max` de `net_players_by_peer`: conferir que os campos estão atualizados durante a luta;
+  - o limite é por luta e por sala (5 no total), não por jogador.
+- **Som 3D** (`AudioManager.play_sfx_at`): risadas, bote e morte do Larápio, abertura, pulso de localização e colapso da Fenda.
+  - Na réplica, só tocam os sons que a réplica já disparava. O pulso de localização da Fenda roda em `_update_active`, que o cliente não executa, então o cliente não ouve o pulso. Para ele ouvir, é preciso calcular o pulso localmente no ramo da réplica de `RTMerchantRiftController.update`.
+- **Alcance do altar** (177 px): `_living_presence(ALTAR_INTERACTION_RADIUS)` usa a mesma constante. Validar a contagem de presença com dois jogadores na borda do anel novo.
+- **Evoluir espectro pelo catálogo** (`scripts/catalog/catalog_specter_upgrade.gd`): só existe no menu (catálogo fora da run) e usa `_confirm_specter_upgrade`, que enfileira o mesmo evento `specter_upgrade` do PlayerProgressSync. Validar a reconciliação no servidor de progresso com dois aparelhos na mesma conta: comprar no catálogo de um e na tela de fim de partida do outro.
+- **Estase 1,5 s:** a cura aos aliados segue pelo relay existente (`estase_ally_heal_*`). Validar a frequência maior de ativação no relay.

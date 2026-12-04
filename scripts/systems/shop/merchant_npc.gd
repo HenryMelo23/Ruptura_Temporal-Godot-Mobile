@@ -217,6 +217,7 @@ const CHOICE_MISSION := "mission"
 const CHOICE_ACCEPT := "accept"
 const CHOICE_DECLINE := "decline"
 const CHOICE_DONATE := "donate"
+const CHOICE_PAY_DEBT := "pay_debt"
 const TOPIC_RUPTURE := "rupture"
 const TOPIC_ABOUT := "about"
 const TOPIC_BACK := "back"
@@ -245,6 +246,10 @@ func _menu_line(text: String, mood: String = "animado") -> Dictionary:
 		{"label": "COMPRAR", "id": CHOICE_BUY},
 		{"label": "PERGUNTAR", "id": CHOICE_ASK},
 	]
+	# Conta aberta no cofre: pagar direto no balcao (so aparece devendo).
+	var loan: RTMerchantLoan = core._merchant_dimension().loan
+	if loan.can_pay():
+		choices.insert(0, {"label": "PAGAR DÍVIDA · %s" % String(core._format_points(loan.due)), "id": CHOICE_PAY_DEBT})
 	# Encomendas so com a porta no prumo nesta run.
 	if mission_done:
 		choices.append({"label": "ENTREGAR ENCOMENDA" if missions.ready_to_turn_in() else "ENCOMENDAS", "id": CHOICE_MISSION})
@@ -260,6 +265,10 @@ func _on_menu_choice(id: String) -> void:
 			_buy()
 		CHOICE_MISSION:
 			_mission_talk()
+		CHOICE_PAY_DEBT:
+			var loan: RTMerchantLoan = core._merchant_dimension().loan
+			if loan.pay():
+				core._dialogue().start([_menu_line(loan._paid_text())], _on_menu_choice)
 		CHOICE_ASK:
 			core._dialogue().start([{"who": "mercador", "text": "Pergunta. Velho adora pergunta: é a única hora que alguém escuta a gente inteiro.", "mood": "animado", "choices": [
 				{"label": "IMPULSO, FRAGMENTO E COLAPSO", "id": TOPIC_RUPTURE},
@@ -359,6 +368,14 @@ func _on_mission_choice(id: String) -> void:
 		_:
 			_pending_offer.clear()
 			core._dialogue().start([_menu_line("Sem pressa. A encomenda espera. Eu é que não.")], _on_menu_choice)
+
+
+## COMPRAR com divida de outra visita: ele explica e devolve o menu.
+func refuse_for_debt(loan: RTMerchantLoan) -> void:
+	var text: String = "Primeiro a conta, querida. Você me deve %s e o balcão só abre quitado." % String(core._format_points(loan.due))
+	if not loan.can_pay():
+		text += " Falta %s." % String(core._format_points(loan.due - int(core.score)))
+	core._dialogue().start([_menu_line(text, "preocupado")], _on_menu_choice)
 
 
 func _buy() -> void:

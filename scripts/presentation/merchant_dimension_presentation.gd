@@ -75,6 +75,7 @@ static func draw_world(game: Node2D, camera: Vector2) -> void:
 	_draw_workshop(game, camera, t)
 	RTBossDnaPresentation.draw_machine_world(game, camera)
 	_draw_merchant(game, camera, t, dim)
+	RTMerchantWorkshopServicesPresentation.draw_world(game, camera)
 
 
 static func _draw_floor(game: Node2D, camera: Vector2, t: float) -> void:
@@ -299,7 +300,8 @@ static func _draw_workshop(game: Node2D, camera: Vector2, t: float) -> void:
 
 
 static func _draw_merchant(game: Node2D, camera: Vector2, t: float, dim: RTMerchantDimension) -> void:
-	var at: Vector2 = RTMerchantDimension.MERCHANT_POS - camera
+	# Na cena do calote ele sai do balcao e vai ate ela.
+	var at: Vector2 = RTMerchantDimension.MERCHANT_POS + RTMerchantWorkshopServicesPresentation.beat_offset(dim.loan) - camera
 	var npc: RTMerchantNpc = game._merchant_npc()
 	var pose: String = _merchant_pose(game, npc, t)
 	var loop: String = _merchant_loop(game, npc)
@@ -308,6 +310,10 @@ static func _draw_merchant(game: Node2D, camera: Vector2, t: float, dim: RTMerch
 	# a altura dele em pe e 1/LOOP_BOX_H da imagem e os pes ficam a
 	# LOOP_FOOT_PAD da base.
 	var looped: bool = tex != null
+	var beat_tex: Texture2D = RTMerchantWorkshopServicesPresentation.beat_frame(dim.loan)
+	if beat_tex != null:
+		tex = beat_tex
+		looped = true
 	if tex == null:
 		tex = art(pose)
 	if tex == null:
@@ -316,8 +322,11 @@ static func _draw_merchant(game: Node2D, camera: Vector2, t: float, dim: RTMerch
 		var s: Vector2 = tex.get_size()
 		var scale: float = (118.0 * LOOP_BOX_H if looped else 118.0) / maxf(1.0, s.y)
 		var pad: float = s.y * LOOP_FOOT_PAD / LOOP_BOX_H if looped else 0.0
-		# Cambaleio do esbarrao (fisica da oficina): gira em torno do pe.
-		game.draw_set_transform(at, dim.physics.merchant_lean, Vector2(scale, scale))
+		# Cambaleio do esbarrao (fisica da oficina): gira em torno do pe. No
+		# calote o corpo pula/espelha por cima da sombra (beat_pose).
+		var beat_pose: Dictionary = RTMerchantWorkshopServicesPresentation.beat_pose(dim.loan)
+		RTMerchantWorkshopServicesPresentation.draw_beat_shadow(game, at, dim.loan)
+		game.draw_set_transform(at - Vector2(0.0, float(beat_pose["lift"])), dim.physics.merchant_lean + RTMerchantWorkshopServicesPresentation.beat_lean(dim.loan), Vector2(scale * float(beat_pose["sx"]), scale * float(beat_pose["sy"])))
 		game.draw_texture(tex, Vector2(-s.x * 0.5, -s.y + pad))
 		game.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 	else:
@@ -327,7 +336,7 @@ static func _draw_merchant(game: Node2D, camera: Vector2, t: float, dim: RTMerch
 	var speech_y: float = maxf(at.y - 138.0, HUD_BAND + 76.0)
 	if npc.bubble != "":
 		_draw_bubble(game, Vector2(at.x, speech_y), npc.bubble, clampf(npc.bubble_timer, 0.0, 1.0))
-	elif not game._dialogue().busy():
+	elif not game._dialogue().busy() and not dim.loan.busy():
 		var hint: String = "CHEGUE NO BALCÃO PARA COMPRAR OU PERGUNTAR" if game.player_pos.distance_to(RTMerchantDimension.MERCHANT_POS) > RTMerchantDimension.TALK_RADIUS else ""
 		if hint != "":
 			game._draw_centered(hint, Vector2(at.x, speech_y - 10.0), 13, Color(0.7, 0.78, 0.9, 0.7))

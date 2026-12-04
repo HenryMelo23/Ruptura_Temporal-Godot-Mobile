@@ -522,7 +522,7 @@ func card_stat_chips(card_name: String) -> Array:
 		"Limiar de Ruina":
 			return [">90% VIDA", "+DANO"]
 		"Estase Reparadora":
-			return ["5s PARADO", "CURA ALIADOS", "+RAIO"]
+			return ["1,5s PARADO", "CURA ALIADOS", "+RAIO"]
 		"Manto de Impulso":
 			return ["Q/E/TP", "+ESCUDO"]
 		"Recusa do Dano":

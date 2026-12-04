@@ -424,7 +424,7 @@ static func _draw_card_mechanic_huds(game: Node2D, viewport: Vector2, anchor: Re
 	if game._support_card_count(game.CARD_ESTASE_ID) > 0:
 		var rect = Rect2(origin.x, y, width, 38.0)
 		game._draw_combat_panel(rect, Color(0.52, 1.0, 0.86), 0.52)
-		var ratio = 1.0 if game.estase_reparadora_active else clampf(game.estase_reparadora_timer / 5.0, 0.0, 1.0)
+		var ratio = 1.0 if game.estase_reparadora_active else clampf(game.estase_reparadora_timer / game.ESTASE_REPARADORA_STILL_TIME, 0.0, 1.0)
 		game.draw_string(game.font, rect.position + Vector2(10, 17), "ESTASE", HORIZONTAL_ALIGNMENT_LEFT, -1, 12, Color(0.66, 1.0, 0.9))
 		game.draw_string(game.font, rect.position + Vector2(width - 84, 17), "ATIVA" if game.estase_reparadora_active else "%.0f%%" % (ratio * 100.0), HORIZONTAL_ALIGNMENT_RIGHT, 76, 11, Color.WHITE)
 		game.draw_rect(Rect2(rect.position + Vector2(10, 29), Vector2(width - 20, 5)), Color(0.04, 0.1, 0.09, 0.8), true)

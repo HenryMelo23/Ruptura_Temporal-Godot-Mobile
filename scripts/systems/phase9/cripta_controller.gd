@@ -1045,8 +1045,7 @@ func _update_miniboss_schedule() -> void:
 		return
 	miniboss_spawned = true
 	var pos: Vector2 = _dark_spot(420.0, 640.0)
-	if pos == Vector2.INF:
-		pos = core._spawn_point_on_edge()
+	pos = core._spawn_point_on_edge() if pos == Vector2.INF else RTOffscreenSpawnPolicy.resolve(core, pos, 34.0)
 	core._spawn_enemy(NOIVA, pos)
 	core._add_text("A NOIVA DE SEDA DESPERTOU", core.player_pos + Vector2(0, -120), Color(0.9, 0.85, 1.0), 2.4, 26)
 

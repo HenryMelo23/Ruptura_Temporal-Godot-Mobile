@@ -55,6 +55,8 @@ static func _draw_altar(game: Node2D, camera: Vector2, viewport: Vector2) -> voi
 		_draw_discovered_altar_path(game, camera, viewport, world_pos, t)
 	if game.experimental_phase_controller.altar_visible_on_screen(camera, viewport):
 		game.draw_arc(center, 92.0 + pulse * 4.0, 0.0, TAU, 80, Color(ALTAR_CYAN, 0.34 + pulse * 0.22), 3.0, true)
+		# Alcance real de invocacao (+50%): anel tenue para o jogador saber ate onde vale.
+		game.draw_arc(center, RTExperimentalPhaseController.ALTAR_INTERACTION_RADIUS, 0.0, TAU, 96, Color(ALTAR_CYAN, 0.10 + pulse * 0.08), 2.0, true)
 		if game.experimental_boss_altar_near and not game._arauto_active():
 			game.draw_arc(center, 72.0, -t * 0.62, -t * 0.62 + TAU * game.experimental_phase_controller.altar_progress(), 64, Color(ALTAR_AMBER, 0.88), 5.0, true)
 		game._draw_centered(game.experimental_phase_controller.altar_label(), center + Vector2(0.0, -128.0), 18, Color(0.92, 1.0, 0.98))

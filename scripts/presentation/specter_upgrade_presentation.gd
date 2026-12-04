@@ -48,6 +48,11 @@ func begin(game: Node) -> void:
 func update(game: Node, delta: float) -> void:
 	if String(game.mode) != "specter_upgrade":
 		return
+	tick(game, delta)
+
+
+## Avanca contagens/nivel/estouro sem checar o modo (o catalogo reaproveita).
+func tick(game: Node, delta: float) -> void:
 	_sync(game)
 	age += delta
 	coins_elapsed += delta

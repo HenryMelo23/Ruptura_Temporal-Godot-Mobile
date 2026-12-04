@@ -22,10 +22,11 @@ const RESPAWN_MIN_TIME := 120.0
 const RESPAWN_MAX_TIME := 150.0
 const MAX_LIFETIME := INF
 const ENTRY_TIME := 1.0
-const OBSERVE_TIME := 2.1
+# Lote 03/12: pausa entre habilidades 2,1 -> 2,9 s e sutura de cristal 60 -> 85 s.
+const OBSERVE_TIME := 2.9
 const TELEGRAPH_TIME := 1.5
 const ACTIVE_TIME := 18.0
-const CRYSTAL_SUTURE_COOLDOWN := 60.0
+const CRYSTAL_SUTURE_COOLDOWN := 85.0
 const REPOSITION_TIME := 1.15
 const NEEDLE_TELEGRAPH_TIME := 0.85
 const NEEDLE_RECOVERY_TIME := 0.72
@@ -59,13 +60,17 @@ const ACTIVE_STRAFE_MULT := 0.34
 const RECOVERY_STRAFE_MULT := 0.72
 const EVASION_HP_RATIO := 0.07
 const EVASION_COOLDOWN := 2.4
-const ARMOR_BASE_REDUCTION := 0.72
-const ARMOR_REDUCTION_PER_CRYSTAL := 0.17
+# Lote 03/12: armadura 72% -> 55%; cada cristal quebrado tira 14 pontos (4 quebrados = 0%).
+const ARMOR_BASE_REDUCTION := 0.55
+const ARMOR_REDUCTION_PER_CRYSTAL := 0.14
 const ARMOR_BREAK_CAP := 4
 const CROSSFIRE_TRIGGER_REMAINING := 12.5
 const REPAIR_TRIGGER_REMAINING := 6.0
 const REPAIR_MAX_HP_PER_NODE := 0.025
 const REPAIR_MAX_HP_RATIO := 0.10
+# Lote 03/12: vida solo max(3200, base x16) -> max(2400, base x12) (-25%).
+const SOLO_HP_FLOOR := 2400.0
+const SOLO_HP_BASE_MULT := 12.0
 
 const STEALABLE_CARD_IDS: Array[String] = [
 	"Speed Boost",
@@ -212,7 +217,7 @@ func spawn_now() -> Dictionary:
 		return existing
 	# Perto do jogador (fora da tela): no mapa grande a borda ficava longe demais.
 	var spawn_angle: float = game.rng.randf_range(0.0, TAU)
-	var spawn_pos: Vector2 = (game.player_pos + Vector2.from_angle(spawn_angle) * 620.0).clamp(Vector2(100.0, 90.0), game.WORLD_SIZE - Vector2(100.0, 90.0))
+	var spawn_pos: Vector2 = RTOffscreenSpawnPolicy.resolve(game, (game.player_pos + Vector2.from_angle(spawn_angle) * 620.0).clamp(Vector2(100.0, 90.0), game.WORLD_SIZE - Vector2(100.0, 90.0)), 34.0)
 	var previous_count: int = game.enemies.size()
 	game._spawn_enemy(TYPE_ID, spawn_pos)
 	if game.enemies.size() <= previous_count:
@@ -220,7 +225,7 @@ func spawn_now() -> Dictionary:
 	var enemy: Dictionary = game.enemies.back()
 	var party_size := clampi(game._active_run_player_count(), 1, 3)
 	var hp_multiplier := hp_multiplier_for_party(party_size)
-	var solo_hp := maxf(3200.0, game.enemy_base_hp * 16.0)
+	var solo_hp := maxf(SOLO_HP_FLOOR, game.enemy_base_hp * SOLO_HP_BASE_MULT)
 	var hp := solo_hp * hp_multiplier
 	var encounter_id := "suturador_%d_%d" % [int(game._phase_elapsed_time() * 1000.0), int(enemy.get("uid", previous_count + 1))]
 	enemy["type"] = TYPE_ID

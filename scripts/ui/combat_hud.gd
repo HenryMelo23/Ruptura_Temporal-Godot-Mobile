@@ -233,9 +233,16 @@ func stats_panel(host: Node2D, rect: Rect2, alpha: float) -> void:
 	var gem := rect.position + Vector2(24.0, 30.0)
 	host.draw_circle(gem, 13.0, Color(CYAN, 0.16 * alpha))
 	stud(host, gem, 9.0, Color(CYAN, alpha), Color(0.08, 0.35, 0.36))
-	number(host, display_points(host, host.score), Vector2(x + 26.0, top + 40.0), 26, Color(CREAM, alpha))
-	text(host, "PONTOS", Vector2(right - 52.0, top + 16.0), 10, Color(PLUM_MUTED, alpha), 52.0)
-	var affordable: int = host._affordable_card_count() if not host._is_drop_game_mode() else 0
+	# Divida no cofre do Mercador: saldo liquido, negativo e vermelho ate juntar.
+	var loan: RTMerchantLoan = host._merchant_dimension().loan
+	var in_debt: bool = loan.has_debt()
+	var shown: int = loan.hud_balance() if in_debt else int(host.score)
+	var points_color: Color = CREAM
+	if in_debt:
+		points_color = Color(1.0, 0.3, 0.3) if shown < 0 else Color(1.0, 0.82, 0.3)
+	number(host, display_points(host, shown), Vector2(x + 26.0, top + 40.0), 26, Color(points_color, alpha))
+	text(host, "DÍVIDA" if in_debt else "PONTOS", Vector2(right - 52.0, top + 16.0), 10, Color(Color(1.0, 0.42, 0.4) if in_debt else PLUM_MUTED, alpha), 52.0)
+	var affordable: int = host._affordable_card_count() if not host._is_drop_game_mode() and not in_debt else 0
 	if affordable > 0:
 		var badge := Rect2(right - 84.0, top + 22.0, 84.0, 22.0)
 		var shine: float = 0.82 + 0.18 * sin(clock * 3.0)
@@ -248,6 +255,10 @@ func stats_panel(host: Node2D, rect: Rect2, alpha: float) -> void:
 
 ## Linha de baixo do painel de pontos: situacao da loja (fenda / drop).
 func _shop_status_line(host: Node2D, area: Rect2, alpha: float) -> void:
+	var loan: RTMerchantLoan = host._merchant_dimension().loan
+	if loan.has_debt():
+		text(host, "DEVE %s AO MERCADOR" % String(host._format_points(loan.due)), area.position + Vector2(0.0, 11.0), 10, Color(1.0, 0.45, 0.42, alpha), area.size.x)
+		return
 	if host._is_drop_game_mode():
 		text(host, "MODO DROP  ·  ITENS DOS INIMIGOS", area.position + Vector2(0.0, 11.0), 10, Color(GOLD, alpha), area.size.x)
 		return

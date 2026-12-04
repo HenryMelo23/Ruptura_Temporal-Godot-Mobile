@@ -352,7 +352,8 @@ func _prepare_phase9_fixture() -> void:
 	game.boss9_controller.mode = "olhar"
 	game.boss9_controller.anim = "gaze"
 	game.boss9_controller.stage = 2
-	game.boss9_controller.beam_angle = 1.2
+	game.boss9_controller.sk.farol_base = 1.2
+	game.boss9_controller.sk.farol_base2 = 1.2 + PI / 8.0
 	game.net_world_sync_last_ms = 0
 	game.net_world_visual_sync_last_ms = 0
 

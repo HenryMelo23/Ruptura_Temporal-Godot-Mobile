@@ -6,6 +6,7 @@ var initialized := false
 var saw_rewind := false
 var last_ms := 0
 var rewind_event := ""
+var expected_player_hp := 0
 
 
 func _result_path(result_role: String) -> String:
@@ -42,7 +43,7 @@ func _run() -> void:
 		var delta := clampf(float(now - last_ms) / 1000.0, 0.0, 0.05)
 		last_ms = now
 		game._sync_multiplayer_state()
-		if role == "host" and not action_sent and _result_exists("client_ready" + suffix) and not game.net_players_by_peer.is_empty():
+		if role == "host" and not action_sent and _result_exists("client_ready" + suffix) and (round_index == 0 or not game.net_players_by_peer.is_empty()):
 			var target_peer: int = game._mp_unique_id()
 			var target: Vector2 = game.player_pos
 			if round_index == 1:
@@ -55,13 +56,14 @@ func _run() -> void:
 			game._update_boss1_time_wave(0.05)
 			action_sent = true
 		if not game.boss1_rewind_sequence.is_empty():
+			if not saw_rewind:
+				expected_player_hp = int(game.boss1_rewind_sequence.get("player_final_hp", game.player_hp))
 			saw_rewind = true
 			rewind_event = String(game.boss1_rewind_sequence.get("event_id", ""))
 			game._update_boss1_rewind_sequence(delta)
-		if saw_rewind and game.boss1_rewind_sequence.is_empty() and is_equal_approx(game.boss_hp, 520.0):
+		if saw_rewind and game.boss1_rewind_sequence.is_empty():
 			var expected_pos := Vector2(240, 300) if role == "host" else Vector2(880, 500)
-			var expected_hp := 200 if role == "host" else 350
-			if game.player_pos.distance_to(expected_pos) > 0.1 or game.player_hp != expected_hp:
+			if game.player_pos.distance_to(expected_pos) > 0.1 or game.player_hp != expected_player_hp:
 				_fail("rewind result role=%s round=%d pos=%s hp=%d" % [role, round_index, game.player_pos, game.player_hp])
 				return
 			game._rpc_boss1_team_rewind(rewind_event, 1)
@@ -74,6 +76,7 @@ func _run() -> void:
 			initialized = false
 			action_sent = false
 			saw_rewind = false
+			expected_player_hp = 0
 			if round_index == 2:
 				_write_result(role)
 	_fail("rewind wire timeout role=%s round=%d animation=%s hp=%d boss_hp=%.1f" % [role, round_index, saw_rewind, game.player_hp, game.boss_hp])

@@ -1110,7 +1110,7 @@ const MUSIC_PAUSE_FADE_TIME: = 3.0
 const MUSIC_CROSSFADE_TIME: = 5.0
 const PHASE_MUSIC_DIR: = "res://Sounds"
 const LARAPIO_SPAWN_TIME: = 180.0
-const LARAPIO_PORTAL_TIME: = 10.0
+const LARAPIO_PORTAL_TIME: = 16.0
 const LARAPIO_PORTAL_HIT_PAUSE: = 2.0
 const LARAPIO_STEAL_RADIUS: = 72.0
 const LARAPIO_STEAL_RATIO: = 0.6
@@ -1824,7 +1824,7 @@ const CARDS: = [
 	{"id": "intervalo_fraturado", "name": "Intervalo Fraturado", "nick": "Recarga Fraturada", "desc": "Reduz o tempo de recarga da Hab1 e da Ultimate. A reducao da Ultimate e menor.", "color": Color(0.58, 0.84, 1.0)},
 	{"id": "nucleo_revigorante", "name": "Nucleo Revigorante", "nick": "Orbe Revigorado", "desc": "As orbes de cura encontradas no mapa restauram mais vida.", "color": Color(0.44, 1.0, 0.62)},
 	{"id": "limiar_de_ruina", "name": "Limiar de Ruina", "nick": "Primeira Fenda", "desc": "Causa dano adicional a inimigos que estejam acima de 90% da vida maxima.", "color": Color(1.0, 0.45, 0.22)},
-	{"id": "estase_reparadora", "name": "Estase Reparadora", "nick": "Quietude Tecidual", "desc": "Apos permanecer imovel por 5 segundos, cria um campo que cura voce e aliados. Copias aumentam cura e raio sem limite.", "color": Color(0.52, 1.0, 0.86)},
+	{"id": "estase_reparadora", "name": "Estase Reparadora", "nick": "Quietude Tecidual", "desc": "Apos permanecer imovel por 1,5 segundo, cria um campo que cura voce e aliados. Copias aumentam cura e raio sem limite.", "color": Color(0.52, 1.0, 0.86)},
 	{"id": "manto_de_impulso", "name": "Manto de Impulso", "nick": "Defesa em Movimento", "desc": "Usar Hab1, Ultimate ou teleporte concede um escudo temporario. Copias fortalecem o escudo sem limite.", "color": Color(0.3, 0.88, 1.0)},
 	{"id": "recusa_do_dano", "name": "Recusa do Dano", "nick": "Negacao Instintiva", "desc": "Cada dano que atravessaria ate sua vida tem uma chance de ser completamente bloqueado. A chance escala sem limite de copias.", "color": Color(0.66, 0.82, 1.0)},
 	{"id": "carrasco_de_colossos", "name": "Carrasco de Colossos", "nick": "Golpe de Ruina", "desc": "Dano direto do jogador recebe um aumento consideravel contra chefes. Copias ampliam o bonus sem limite.", "color": Color(1.0, 0.42, 0.22)},
@@ -3002,6 +3002,7 @@ var casulo_reativo_timer: = 0.0
 var casulo_reativo_cooldown: = 0.0
 var passagem_intangivel_timer: = 0.0
 var ancora_vital_state: Dictionary = {}
+const ESTASE_REPARADORA_STILL_TIME: = 1.5
 var estase_reparadora_timer: = 0.0
 var estase_reparadora_tick: = 0.0
 var estase_reparadora_pause: = 0.0
@@ -3909,6 +3910,8 @@ var boss1_stop_audio_player = null
 var prismatica_ultimate_audio_player = null
 ## Prismatica: 2,5 s invulneravel depois da Coroa Espectral (02/12).
 var prismatica_post_ult_guard := RTPrismaticaPostUltGuard.new()
+## Orbes de cura que caem fora da tela na luta contra o boss (03/12).
+var boss_heal_supply := RTBossHealSupply.new()
 var nevasca_audio_player = null
 var boss1_walk_previous_pos = Vector2.ZERO
 var boss1_stop_music_duck_active: = false

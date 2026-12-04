@@ -166,7 +166,8 @@ func _run() -> void:
 	var hb: RTBoss9Controller = host.boss9_controller
 	hb.mode = "olhar"
 	hb.anim = "gaze"
-	hb.beam_angle = 1.2
+	hb.sk.farol_base = 1.2
+	hb.sk.farol_base2 = 1.2 + PI / 8.0
 	hb.stage = 2
 	hb.blackout = 5.0
 	hb.eggs = [{"pos": Vector2(700, 700), "t": 0.3, "fall": 1.0}]
@@ -174,13 +175,13 @@ func _run() -> void:
 	_sync()
 	var rb: RTBoss9Controller = replica.boss9_controller
 	_check(rb.mode == "olhar" and rb.anim == "gaze" and rb.stage == 2, "modo do chefe nao chegou")
-	_check(is_equal_approx(rb.beam_angle, 1.2) and rb.eggs.size() == 1 and is_equal_approx(rb.height, 140.0), "feixes/ovos/altura nao chegaram")
+	_check(is_equal_approx(rb.sk.farol_base, 1.2) and rb.eggs.size() == 1 and is_equal_approx(rb.height, 140.0), "farol/ovos/altura nao chegaram")
 	rc._replica_blackout = false
 	rc.scare_cd = 0.0
 	replica.boss_active = true
 	rc.update_replica(1.0 / 30.0)
 	_check(rc._replica_blackout and String(rc.scare.get("kind", "")) == "matriarca", "replica nao sentiu o apagao")
-	_check(rb.beam_angle > 1.2, "feixe nao gira entre pacotes")
+	_check(is_equal_approx(rb.sk.farol_base, 1.2), "replica girou o farol sem pacote da autoridade")
 	# espreita: o aviso chega com o alvo certo
 	hb.mode = "ambush_warn"
 	hb.t = 0.1
@@ -189,8 +190,12 @@ func _run() -> void:
 	_check(rb.mode == "ambush_warn" and rb.ambush_peer == 2, "aviso da espreita nao chegou com o alvo")
 	# feixe acerta o jogador remoto (autoridade decide)
 	host.boss_pos = Vector2(1500, 600)
-	hb.beam_angle = (remote_pos - hb.eye_pos()).angle()
-	_check(not hb._viewer_in_beam().is_empty() and int(hb._viewer_in_beam()["peer_id"]) == 2, "feixe nao enxerga o jogador remoto")
+	hb.stage = 1
+	for pillar in hc.pillars:
+		pillar["pos"] = Vector2(-5000, -5000)
+	hb.sk.farol_base = (remote_pos - hb.eye_pos()).angle()
+	var beam_target: Dictionary = hb._viewer_in_beam()
+	_check(hb.pos_in_beam(remote_pos) and not beam_target.is_empty() and int(beam_target["peer_id"]) == 2, "feixe nao enxerga o jogador remoto")
 
 	# ---------------- rota do ciclo igual para todos
 	var action: String = host._phase_flow()._farm_action_with_route()

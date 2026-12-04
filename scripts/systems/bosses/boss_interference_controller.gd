@@ -111,6 +111,14 @@ func bind_game(p_game: Node) -> void:
 	rewards.bind(p_game, self)
 
 
+func unbind_game() -> void:
+	# Break the RefCounted controller <-> rewards cycle when Main leaves the tree.
+	# Dedicated multiplayer smokes create and destroy several runtimes in one
+	# process, so leaving this pair bound kept both scripts/resources alive.
+	rewards.bind(null, null)
+	game = null
+
+
 func reset() -> void:
 	active = false
 	paused = false

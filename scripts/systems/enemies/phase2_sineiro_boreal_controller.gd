@@ -515,7 +515,7 @@ func _spawn_point_near_player() -> Vector2:
 		best = candidate
 		if candidate.distance_to(game.player_pos) >= SPAWN_DISTANCE * 0.8:
 			break
-	return best
+	return RTOffscreenSpawnPolicy.resolve(game, best)
 
 
 func _begin_ring_attack(enemy: Dictionary) -> void:

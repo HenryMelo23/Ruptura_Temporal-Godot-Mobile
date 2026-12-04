@@ -444,7 +444,8 @@ static func draw_detail(host: Node, viewport: Vector2) -> void:
 	host._draw_ui_text(host._catalog_display_title(item), Vector2(art.position.x, y + 28.0), 24, TEXT, art.size.x)
 	if not locked:
 		host._draw_ui_text(String(item.get("subtitle", "")), Vector2(art.position.x, y + 50.0), 12, Color(color, 0.9), art.size.x)
-	draw_echoes(host, item, viewport, color)
+	if not RTCatalogSpecterUpgrade.draw(host, item, viewport):
+		draw_echoes(host, item, viewport, color)
 	button(host, back_detail_rect(viewport), "←  Voltar aos registros")
 	var pos_text := "%d / %d" % [clampi(int(host.catalog_selected), 0, items.size() - 1) + 1, items.size()]
 	host._draw_ui_text(pos_text, Vector2(nav_rect(viewport, "prev").position.x - 12.0 - host.menu_ui_font.get_string_size(pos_text, HORIZONTAL_ALIGNMENT_LEFT, -1, 12).x, viewport.y - 28.0), 12, MUTED)
@@ -523,6 +524,7 @@ static func sync(host: Node, delta: float) -> void:
 			_inertia(host, delta)
 		return
 	var item := _current(host)
+	RTCatalogSpecterUpgrade.sync(host, item, delta)
 	if item.is_empty():
 		if is_instance_valid(host.catalog_detail_text):
 			host.catalog_detail_text.hide()
@@ -604,6 +606,7 @@ static func _open_index(host: Node, i: int) -> void:
 
 static func handle_touch(host: Node, pos: Vector2, viewport: Vector2) -> void:
 	if host.catalog_detail_open:
+		if RTCatalogSpecterUpgrade.handle_touch(host, _current(host), pos): return
 		for related_id in host.catalog_related_buttons.keys():
 			if Rect2(host.catalog_related_buttons[related_id]).has_point(pos):
 				host._catalog_open_related(String(related_id))

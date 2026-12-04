@@ -86,6 +86,11 @@ var physics := RTMerchantWorkshopPhysics.new()
 var dna := RTBossDnaController.new()
 var machine := RTBossDnaMachine.new()
 var fusion_screen := RTBossDnaFusionScreen.new()
+## Servicos da oficina (03/12): cofre de emprestimo, barril de orbes de vida
+## e a balanca com a tabela de atributos.
+var loan := RTMerchantLoan.new()
+var vitality := RTMerchantVitalityBarrel.new()
+var stats_board := RTMerchantStatsBoard.new()
 
 
 func configure(runtime_core: Node) -> void:
@@ -93,6 +98,9 @@ func configure(runtime_core: Node) -> void:
 	dna.configure(runtime_core)
 	machine.configure(runtime_core)
 	fusion_screen.configure(runtime_core)
+	loan.configure(runtime_core)
+	vitality.configure(runtime_core)
+	stats_board.configure(runtime_core)
 
 
 ## ------------------------------------------- guarda do mundo da fase
@@ -142,7 +150,7 @@ func stable() -> bool:
 func clock_running() -> bool:
 	if not active or core == null or stable() or collapsing > 0.0:
 		return false
-	if core._dialogue().busy() or core._rift_transition().busy_in_dimension():
+	if core._dialogue().busy() or core._rift_transition().busy_in_dimension() or loan.busy():
 		return false
 	return true
 
@@ -227,6 +235,8 @@ func reset_run() -> void:
 	frozen_run_seconds = 0.0
 	dna_bonus = 0.0
 	dna.reset_run()
+	loan.reset_run()
+	vitality.reset_run()
 
 
 ## Relogio da partida (tempo de run sem a oficina): HUD, relatorio e escalada.
@@ -291,6 +301,7 @@ func enter() -> bool:
 		["dna_machine", RTBossDnaMachine.POS + Vector2(0.0, -20.0), RTBossDnaMachine.SOLID_RADIUS],
 	], WORLD_SIZE, MERCHANT_POS)
 	machine.on_dimension_entered()
+	loan.on_dimension_entered()
 	active = true
 	entry_age = 0.0
 	# Multiplayer skips narrative: the first approach must open the counter
@@ -399,7 +410,7 @@ func update(delta: float) -> void:
 	# O cronometro corre com a fenda instavel, inclusive com a loja aberta:
 	# escolher carta tambem gasta o tempo dela. Qualquer conversa com o
 	# Mercador (historia, perguntas e o proprio menu do balcao) pausa.
-	if not stable() and not core._dialogue().busy():
+	if not stable() and not core._dialogue().busy() and not loan.busy():
 		# Dilatacao da Racional (e qualquer aura que desacelere o mundo)
 		# tambem segura o relogio da fenda.
 		timer += delta * AuraSystem.world_multiplier(core.aura_state)
@@ -419,7 +430,8 @@ func update(delta: float) -> void:
 				leave(false)
 		return
 	machine.update(entry_age)
-	if core.mode != "game" or core._dialogue().busy():
+	_update_services(delta)
+	if core.mode != "game" or core._dialogue().busy() or loan.busy():
 		return
 	var dist: float = core.player_pos.distance_to(MERCHANT_POS)
 	if dist > TALK_RADIUS * 1.35:
@@ -492,9 +504,21 @@ func _begin_collapse() -> void:
 	core._vibrate(420, 0.9)
 
 
+## Cofre, barril e balanca: a cobranca da divida vem antes de tudo.
+func _update_services(delta: float) -> void:
+	vitality.update(delta)
+	loan.update(delta)
+	if not loan.busy():
+		stats_board.update()
+
+
 ## Abre a loja antiga na bancada do Mercador.
 func _open_counter() -> void:
 	if core.mode == "shop" or core.mode == "shop_opening":
+		return
+	# Divida de visita anterior: o balcao so vende depois de quitar.
+	if loan.blocks_shop():
+		core._merchant_npc().refuse_for_debt(loan)
 		return
 	if multiplayer_room() and core._corruptor_shop().can_open():
 		core._corruptor_shop().open()
@@ -503,7 +527,7 @@ func _open_counter() -> void:
 
 
 func save_state() -> Dictionary:
-	return {"active": active, "timer": timer, "limit": limit, "confiscated": confiscated, "talked": talked_this_visit, "collapses": collapses, "rift_entries": core._rift_transition().entries if core != null else 0, "npc_run": core._merchant_npc().run_state() if core != null else {}, "dna": dna.save_state(), "frozen_run": frozen_run_seconds, "dna_bonus": dna_bonus}
+	return {"active": active, "timer": timer, "limit": limit, "confiscated": confiscated, "talked": talked_this_visit, "collapses": collapses, "rift_entries": core._rift_transition().entries if core != null else 0, "npc_run": core._merchant_npc().run_state() if core != null else {}, "dna": dna.save_state(), "frozen_run": frozen_run_seconds, "dna_bonus": dna_bonus, "loan": loan.save_state(), "orbs": vitality.save_state()}
 
 
 func load_state(data: Dictionary) -> void:
@@ -515,6 +539,8 @@ func load_state(data: Dictionary) -> void:
 	frozen_run_seconds = float(data.get("frozen_run", 0.0))
 	dna_bonus = float(data.get("dna_bonus", 0.0))
 	dna.load_state(Dictionary(data.get("dna", {})))
+	loan.load_state(Dictionary(data.get("loan", {})))
+	vitality.load_state(Dictionary(data.get("orbs", {})))
 	if core != null:
 		core._rift_transition().load_state({"entries": int(data.get("rift_entries", 0))})
 		core._merchant_npc().load_run_state(Dictionary(data.get("npc_run", {})))
