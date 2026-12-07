@@ -51,7 +51,7 @@ func _run() -> void:
 	_check(game._spectrum_key(game.selected_aura) == "impulsiva", "legacy_hidden_specter_not_normalized")
 
 	var catalog_tabs: Array = game._catalog_all_items_by_tab()
-	var catalog_specter_keys: Array[String] = _keys(catalog_tabs[5])
+	var catalog_specter_keys: Array[String] = _keys(catalog_tabs[4])
 	for key in EXPECTED_HIDDEN_SPECTERS:
 		_check(not catalog_specter_keys.has(key), "hidden_specter_in_catalog=" + key)
 

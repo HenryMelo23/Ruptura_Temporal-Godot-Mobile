@@ -59,15 +59,10 @@ func _run() -> void:
 			await capture("long_" + field)
 		game.shop_cards[2] = game.CARDS[9].duplicate(true)
 		game.shop_selected = 0
-		game._reserve_shop_card(0)
-		assert(game._shop_slot_locked(0))
-		game.shop_presentation.update(0.18)
-		await capture("reserve")
-		game.shop_presentation.update(1.0)
-		var locked_id: String = game._card_id(game.shop_cards[0])
+		# A reserva de vaga saiu da loja; o botao nao pode mais aparecer.
+		assert(not game._can_toggle_shop_reserve(0), "reserve button came back")
 		game._reroll_shop()
 		game.shop_presentation.update(0.28)
-		assert(game._card_id(game.shop_cards[0]) == locked_id)
 		var rolls: int = game.shop_rerolls
 		game._reroll_shop()
 		assert(game.shop_rerolls == rolls, "double reroll consumed another charge")

@@ -233,6 +233,9 @@ func open_menu(dimension) -> void:
 	if not narrative_enabled():
 		_buy()
 		return
+	# Marco de 4 fases: a proposta do bau raro vem antes do menu (1x/visita).
+	if dimension != null and dimension.chest.propose():
+		return
 	var openers: Array[String] = [
 		"E aí, querida? Vai levar alguma coisa ou vai só alugar o meu ouvido?",
 		"Balcão aberto! Pergunta é de graça. Por enquanto.",
@@ -253,6 +256,9 @@ func _menu_line(text: String, mood: String = "animado") -> Dictionary:
 	# Encomendas so com a porta no prumo nesta run.
 	if mission_done:
 		choices.append({"label": "ENTREGAR ENCOMENDA" if missions.ready_to_turn_in() else "ENCOMENDAS", "id": CHOICE_MISSION})
+	var chest: RTMerchantRareChest = core._merchant_dimension().chest
+	if chest.available():
+		choices.append(chest.menu_choice())
 	choices.append({"label": "NADA AGORA", "id": CHOICE_LEAVE})
 	# Nenhuma conversa com o Mercador gasta o tempo da fenda (menu incluido):
 	# so a loja aberta e andar pela oficina gastam.
@@ -265,6 +271,8 @@ func _on_menu_choice(id: String) -> void:
 			_buy()
 		CHOICE_MISSION:
 			_mission_talk()
+		RTMerchantRareChest.CHOICE_MENU:
+			core._merchant_dimension().chest.reopen_offer()
 		CHOICE_PAY_DEBT:
 			var loan: RTMerchantLoan = core._merchant_dimension().loan
 			if loan.pay():

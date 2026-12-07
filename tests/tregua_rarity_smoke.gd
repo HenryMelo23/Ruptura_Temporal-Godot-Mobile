@@ -51,7 +51,7 @@ func _run() -> void:
 	var tregua: Dictionary = game._find_card_by_id(game.CARD_TREGUA_ID)
 	_check(not tregua.is_empty(), "Trégua was not registered")
 	_check(String(tregua.get("id", "")) == "tregua_regenerativa", "card id changed")
-	_check(String(tregua.get("desc", "")) == "Sem receber dano, regenera vida passivamente.", "functional text changed")
+	_check(String(tregua.get("desc", "")).begins_with("Após 5,7 s sem receber dano, regenera 0,3% da vida máxima por segundo."), "functional text changed")
 	_check(preload("res://scripts/presentation/item_showcase.gd").texture_path(tregua).begins_with("res://assets/sprites/items/"), "item sprite missing")
 	_check(game._card_rarity_key(tregua) == game.CARD_RARITY_RARE, "rarity key is not rare")
 	_check(game._is_rare_card(tregua) and not game._is_common_card(tregua), "rare/common classifiers conflict")

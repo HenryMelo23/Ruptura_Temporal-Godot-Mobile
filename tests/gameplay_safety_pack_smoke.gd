@@ -40,9 +40,12 @@ func _run() -> void:
 	game.boss2_ultimate_timer = 20.0
 	game.boss2_ultimate_wind_active = 0.0
 	game.boss2_ultimate_spit_timer = 4.0
+	# A nevasca esconde o boss pela distancia ao centro da ultimate (nevoa
+	# alem do raio seguro), nao mais pelo vento.
+	game.boss2_ultimate_center = game.boss_pos + Vector2(game.BOSS2_ULTIMATE_SAFE_RADIUS + 200.0, 0.0)
 	_check(game._nearest_target() == Vector2.ZERO, "automatic aim revealed boss2 inside the blizzard")
-	game.boss2_ultimate_wind_active = 1.0
-	_check(game._nearest_target() == game.boss_pos, "automatic aim ignored boss2 while visibly attacking")
+	game.boss2_ultimate_center = game.boss_pos
+	_check(game._nearest_target() == game.boss_pos, "automatic aim ignored boss2 inside the safe circle")
 
 	game.current_phase = 3
 	game.boss2_ultimate_timer = 0.0
@@ -54,9 +57,12 @@ func _run() -> void:
 	_check(game._nearest_target() == game.boss_pos, "automatic aim did not return after miasma")
 
 	game.current_phase = 1
-	for manifestation in ["eletrica", "lacerante", "prismatica", "parasitica", "gravitante"]:
+	for manifestation in ["eletrica", "prismatica", "parasitica", "gravitante"]:
 		game.manifestation_key = manifestation
 		_check(is_equal_approx(game._auto_attack_range(), game.RangedAttackRange.BASE_RANGE), "automatic aim did not use the shared 420px range for " + manifestation)
+	# A Lacerante corta de perto: alcance proprio (260 + bonus de alcance).
+	game.manifestation_key = "lacerante"
+	_check(game._auto_attack_range() >= 260.0 and game._auto_attack_range() < game.RangedAttackRange.BASE_RANGE + 200.0, "lacerante melee reach out of bounds")
 	game.manifestation_key = "eletrica"
 	game.boss_pos = game.player_pos + Vector2(game.RangedAttackRange.BASE_RANGE - 1.0, 0.0)
 	_check(game._nearest_target() == game.boss_pos, "automatic aim rejected a target inside the shared range")

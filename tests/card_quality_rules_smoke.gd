@@ -52,7 +52,9 @@ func _run() -> void:
 	_check(report.find("Fratura Cronal x2") >= 0, "webhook report did not include new card id count")
 	var projection: Array = game._card_projection_lines(fratura)
 	_check(projection.size() == 2 and String(projection[0]).find("Sem comprar agora") >= 0 and String(projection[1]).find("Apos comprar") >= 0, "card projection lines were incomplete")
-	_check(game._catalog_detail_description(fratura).find("Sem comprar agora") >= 0, "catalog card detail did not include current state")
+	# Catalogo mostra so a descricao; a projecao de compra fica na loja (04/12).
+	_check(game._catalog_detail_description(fratura) == String(fratura.get("desc", "")), "catalog card detail must show only the item description")
+	_check(game._catalog_detail_mechanics(fratura).find(game._card_effect_snapshot(fratura, 1)) < 0, "catalog card detail repeated the effect snapshot")
 	var damage_card: Dictionary = game._find_card_by_id("Disparo crescente")
 	_check(not damage_card.is_empty(), "damage card was not found")
 	game.cards_bought["Disparo crescente"] = 1

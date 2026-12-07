@@ -12,11 +12,14 @@ const Boss4AnimationPresentation = preload("res://scripts/presentation/boss4_ani
 var player_shove: RTPlayerShoveController = preload("res://scripts/systems/player/player_shove_controller.gd").new()
 var necrocronism: RTNecrocronismController = preload("res://scripts/systems/cards/necrocronism_controller.gd").new()
 var gravitante: RTGravitanteController = preload("res://scripts/systems/manifestations/gravitante_controller.gd").new()
+var acorrentada: RTAcorrentadaController = preload("res://scripts/systems/manifestations/acorrentada_controller.gd").new()
 var lacerante_execution: RTLaceranteExecutionController = preload("res://scripts/systems/manifestations/lacerante_execution_controller.gd").new()
 var fossil_pustule_tether: RTFossilPustuleTether = preload("res://scripts/systems/enemies/fossil_pustule_tether.gd").new()
 var boss_body_physics: RefCounted = preload("res://scripts/systems/bosses/boss_body_physics.gd").new()
 var boss3_clone_burst: RefCounted = preload("res://scripts/systems/bosses/boss3_clone_burst.gd").new()
 var unlock_feed: RTUnlockFeed = preload("res://scripts/systems/progression/unlock_feed.gd").new()
+var unlock_challenges: RefCounted = preload("res://scripts/systems/progression/unlock_challenge_tracker.gd").new()
+var spectrum_onboarding: RefCounted = SpectrumOnboarding.new()
 
 
 func _lacerante_exec() -> RTLaceranteExecutionController:
@@ -29,6 +32,12 @@ func _gravitante() -> RTGravitanteController:
 	if gravitante.core != self:
 		gravitante.configure(self)
 	return gravitante
+
+
+func _acorrentada() -> RTAcorrentadaController:
+	if acorrentada.core != self:
+		acorrentada.configure(self)
+	return acorrentada
 
 
 ## Empurrao/puxao de impacto: desloca o jogador ao longo de alguns quadros (sem teleporte).
@@ -1898,7 +1907,7 @@ func _confirm_specter_upgrade() -> void:
 		_apply_aura_events(AuraSystem.apply_run_upgrade(aura_state, new_level))
 	_save_card_unlocks()
 	_rt_adopt_current_state("specter_upgrade")
-	specter_upgrade_message = "%s // %s" % [_current_specter_name().to_upper(), AuraSystem.progression_unlock_message(key, new_level)]
+	specter_upgrade_message = "%s // %s" % [AuraSystem.display_name(_current_specter_name()).to_upper(), AuraSystem.progression_unlock_message(key, new_level)]
 	_play_sfx("notion.mp3", 0.04, 0.62, 1.0)
 
 
@@ -2011,12 +2020,12 @@ func _card_unlock_challenge_text(card_id: String) -> String:
 
 func _manifestation_unlock_challenge_text(key: String) -> String:
 	var rule: = _manifestation_unlock_rule(key)
-	return String(rule.get("challenge", "Desafio concluido"))
+	return DimensionNames.fill(String(rule.get("challenge", "Desafio concluido")))
 
 
 func _spectrum_unlock_challenge_text(key: String) -> String:
 	var rule: = _spectrum_unlock_rule(key)
-	return String(rule.get("challenge", "Desafio concluido"))
+	return DimensionNames.fill(String(rule.get("challenge", "Desafio concluido")))
 
 
 func _format_card_unlock_time(seconds: int) -> String:
@@ -2492,12 +2501,15 @@ func _sanitize_player_nickname(raw_text: String) -> String:
 		var is_number: = code >= 48 and code <= 57
 		var is_upper: = code >= 65 and code <= 90
 		var is_lower: = code >= 97 and code <= 122
+		var is_portuguese_letter: = ch in ["Á", "À", "Â", "Ã", "É", "Ê", "Í", "Ó", "Ô", "Õ", "Ú", "Ü", "Ç", "á", "à", "â", "ã", "é", "ê", "í", "ó", "ô", "õ", "ú", "ü", "ç"]
 		var is_safe_symbol: = ch in [" ", "_", "-", "."]
-		if is_number or is_upper or is_lower or is_safe_symbol:
+		if is_number or is_upper or is_lower or is_portuguese_letter or is_safe_symbol:
 			allowed += ch
 	allowed = allowed.strip_edges()
 	while allowed.contains("  "):
 		allowed = allowed.replace("  ", " ")
+	if allowed.to_upper() == "LEO XIV" or allowed.to_upper() == "LEÃO XIV":
+		allowed = "LEÃO XIV"
 	return allowed.substr(0, 18)
 
 
@@ -3140,6 +3152,7 @@ func _run_behavior_report() -> Dictionary:
 func _track_player_damage(amount: int, source: String) -> void :
 	if amount <= 0:
 		return
+	unlock_challenges.on_player_damaged()
 	if current_phase == 5 and umbra_mind != null:
 		umbra_mind.note_player_damage(source)
 	var meta: = _damage_source_report(source)
@@ -7305,6 +7318,7 @@ func _start_game(clear_interrupted_save: = true) -> void :
 	score_total = 0
 	unlock_notifications.clear()
 	unlock_feed.reset_run()
+	unlock_challenges.reset_run()
 	_reset_tutorial_state()
 	_ensure_card_unlock_defaults()
 	card_unlock_runtime_accumulator = 0.0
@@ -7345,7 +7359,7 @@ func _start_game(clear_interrupted_save: = true) -> void :
 		if not _manifestation_unlocked(selected_manifestation):
 			_set_selected_manifestation(0, false)
 		if not _spectrum_unlocked(selected_aura):
-			_set_selected_aura(1, false)
+			_set_selected_aura(maxi(1, SpectrumOnboarding.first_unlocked_index(self)), false)
 		manifestation_key = MANIFESTATIONS[selected_manifestation]["key"]
 	_reset_manifest_evolution_state()
 	if clear_interrupted_save:
@@ -7355,6 +7369,8 @@ func _start_game(clear_interrupted_save: = true) -> void :
 	if active_character_key == CHARACTER_HENRY:
 		aura_state = AuraSystem.create("Racional", 1)
 		aura_state["name"] = String(HENRY_EFFECTS[selected_effect].get("name", "Incandescência"))
+	elif spectrum_onboarding.take_skip() or not _spectrum_unlocked(selected_aura):
+		aura_state = SpectrumOnboarding.empty_aura_state(AuraSystem)
 	else:
 		aura_state = AuraSystem.create(String(AURAS[selected_aura]["name"]), _specter_level(_spectrum_key(selected_aura)))
 	aura_state["last_pos"] = PLAYER_START
@@ -7627,6 +7643,7 @@ func _start_game(clear_interrupted_save: = true) -> void :
 	prisms.clear()
 	orbitals.clear()
 	gravitante.reset()
+	acorrentada.reset()
 	gravitante_vfx_events.clear()
 	seed_links.clear()
 
@@ -8751,6 +8768,7 @@ func _reset_boss2_state() -> void :
 	boss2_ultimate_blizzard_exposure = 0.0
 	boss2_ultimate_hit_gate = 0.0
 	boss2_ultimate_used = false
+	_boss2_skills().reset()
 	boss2_hunt_sequence = 0
 	boss2_hunt_last_target_peer_id = 0
 	boss2_hunt_target_grace.clear()
@@ -8832,6 +8850,7 @@ func _clear_spectator_local_combat_state() -> void :
 	prisms.clear()
 	orbitals.clear()
 	gravitante.reset()
+	acorrentada.reset()
 	gravitante_vfx_events.clear()
 	parasite_spit_zones.clear()
 	manifestation_secondaries.clear()
@@ -9837,8 +9856,9 @@ func _process(delta: float) -> void :
 
 	RTFrameProfiler.mark("p_services_menus_net")
 	_dimension_rupture().update(delta)
+	_manifest_entry().update(delta)
 	if mode == "game":
-		_update_game(delta)
+		_update_game(delta * _acorrentada().world_time_scale(delta))
 		RTFrameProfiler.begin()
 	elif mode == "phase_transition":
 		_update_phase_transition(delta)
@@ -9854,6 +9874,8 @@ func _process(delta: float) -> void :
 		_update_boss_call(delta)
 	elif mode == RTUmbraIntro.MODE:
 		_umbra_intro().update(delta)
+	elif mode == RTMerchantRareChest.MODE:
+		_merchant_dimension().chest.update(delta)
 	elif mode == "pause_countdown":
 		_update_pause_countdown(delta)
 	elif mode == "shop":
@@ -10282,12 +10304,12 @@ func _update_game(delta: float) -> void :
 		if player_stun_timer <= 0.0 and not player_locked:
 			_update_apolo_phase5_exhibition(delta)
 			var move = _read_move()
-			if lacerante_preparing:
+			if lacerante_preparing or _acorrentada().locks_movement():
 				move = Vector2.ZERO
 			move = _apply_ice_slip(move, delta)
 			if move.length() > 0.05:
 				last_facing = move.normalized()
-				var desired_pos: Vector2 = player_pos + last_facing * player_speed * runtime_event_director.move_speed_multiplier() * _boss_pacts().move_multiplier() * _parasitica().move_multiplier() * phase4_instability_pulse_controller.player_move_speed_multiplier() * _environment_player_slow_mult() * _miasma_eel_slow_multiplier() * _pustule_spit_slow_multiplier() * _boss6_miasma_slow_multiplier() * _boss6_carnage_slow_multiplier() * _boss6_fossil_echo_slow_multiplier() * _sanguessuga_slow_multiplier() * _new_common_speed_multiplier() * reactive_survival_card_controller.movement_speed_multiplier() * henry_colossus_ability_controller.move_speed_multiplier() * AuraSystem.speed_multiplier(aura_state) * _ice_slip_speed_mult() * delta
+				var desired_pos: Vector2 = player_pos + last_facing * player_speed * runtime_event_director.move_speed_multiplier() * _boss_pacts().move_multiplier() * _parasitica().move_multiplier() * _acorrentada().move_speed_multiplier() * phase4_instability_pulse_controller.player_move_speed_multiplier() * _environment_player_slow_mult() * _miasma_eel_slow_multiplier() * _pustule_spit_slow_multiplier() * _boss6_miasma_slow_multiplier() * _boss6_carnage_slow_multiplier() * _boss6_fossil_echo_slow_multiplier() * _sanguessuga_slow_multiplier() * _new_common_speed_multiplier() * reactive_survival_card_controller.movement_speed_multiplier() * henry_colossus_ability_controller.move_speed_multiplier() * AuraSystem.speed_multiplier(aura_state) * _ice_slip_speed_mult() * delta
 				player_pos = _resolve_phase2_fire_wall_movement(player_pos, desired_pos)
 			_update_eletrica_recoil(delta)
 		player_pos = _clamp_player_world(player_pos)
@@ -10376,6 +10398,7 @@ func _update_game(delta: float) -> void :
 	RTFrameProfiler.mark("u_enemy_bullets")
 	_update_orbitals(delta)
 	_gravitante().update(delta)
+	_acorrentada().update(delta)
 	_lacerante_exec().update(delta)
 	_update_remote_lacerante_executions(delta)
 	_update_trembo(delta)
@@ -10688,11 +10711,14 @@ func _sanguinaria_handle_enemy_kill(enemy: Dictionary) -> void:
 		_ensure_sanguinaria_hunt(true)
 		return
 	var killed_uid := int(enemy.get("uid", -2))
+	# So a presa conta: abater outros inimigos da horda nao pune nem premia.
+	if killed_uid != hunted_uid:
+		return
 	var source := String(enemy.get("killed_by_source", ""))
 	var category := String(enemy.get("killed_by_category", ""))
 	var rule := String(aura_state.get("blood_hunt_rule", ""))
 	var quadrant := int(aura_state.get("blood_hunt_quadrant", -1))
-	var correct := killed_uid == hunted_uid and _sanguinaria_source_matches(rule, quadrant, enemy, source, category)
+	var correct := _sanguinaria_source_matches(rule, quadrant, enemy, source, category)
 	if correct:
 		aura_state["blood_combo"] = int(aura_state.get("blood_combo", 0)) + 1
 		aura_state["blood_grace"] = 0.0
@@ -10717,7 +10743,7 @@ func _sanguinaria_handle_enemy_kill(enemy: Dictionary) -> void:
 		screen_shake_strength = maxf(screen_shake_strength, 8.0)
 		damage_flash_timer = maxf(damage_flash_timer, 0.24)
 		_vibrate(180, 0.65)
-		_spectre_toast("FURIA  10s", ["Alvo errado: mate a nova presa do jeito pedido", "ou o combo x%d e os bonus somem" % int(aura_state.get("blood_combo", 0))], Color(1.0, 0.08, 0.12), "warn")
+		_spectre_toast("FURIA  10s", ["Abate fora da regra: mate a nova presa do jeito pedido", "ou o combo x%d e os bonus somem" % int(aura_state.get("blood_combo", 0))], Color(1.0, 0.08, 0.12), "warn")
 		_ensure_sanguinaria_hunt(true)
 
 
@@ -11239,6 +11265,9 @@ func _try_attack() -> void :
 	if _player_silenced():
 		_show_silenced_feedback()
 		return
+	if manifestation_key == "acorrentada":
+		_acorrentada().try_attack()
+		return
 	if manifestation_key == "lacerante":
 		if lacerante_preparing:
 			return
@@ -11348,6 +11377,8 @@ func _update_lacerante_prepare(delta: float) -> void :
 
 
 func _try_arm_lacerante_empower() -> bool:
+	if manifestation_key == "acorrentada" and not _secondary_player_locked() and not _player_silenced():
+		return _acorrentada().press_parry()
 	if manifestation_key != "lacerante" or _secondary_player_locked():
 		return false
 	if lacerante_empowered_ready:
@@ -11898,6 +11929,8 @@ func _use_skill(target_world = null) -> void :
 			visual_target = player_pos
 		"gravitante":
 			_trigger_gravitante_mark_collision()
+		"acorrentada":
+			visual_target = _acorrentada().cast_skill(target_world)
 		"prismatica":
 			var prism_pos = Vector2(target_world) if target_world is Vector2 else player_pos
 			prisms.append({
@@ -12261,7 +12294,7 @@ func _player_invulnerable() -> bool:
 	# Teleporte nao da imunidade: so a execucao da Lacerante protege enquanto
 	# corta alvos atravessados (a Descarga da Eletrica deixou de proteger).
 	var tp_invulnerable: = tp_effects.any( func(effect): return float(effect.get("life", 0.0)) > 0.0 and String(effect.get("kind", "")) == "lacerante" and not (effect.get("targets", []) as Array).is_empty())
-	return run_retry_invulnerability_timer > 0.0 or trembo_invulnerability > 0.0 or mandamento_invulnerability > 0.0 or henry_incendiary_ability_controller.is_spin_invulnerable() or henry_colossus_ability_controller.is_leap_invulnerable() or _boss3_miasma_qte_active() or not _active_lacerante_secondary().is_empty() or not _active_prismatica_secondary().is_empty() or prismatica_post_ult_guard.active(time_alive) or tp_invulnerable or lacerante_execution.is_protected()
+	return acorrentada.invulnerable() or run_retry_invulnerability_timer > 0.0 or trembo_invulnerability > 0.0 or mandamento_invulnerability > 0.0 or henry_incendiary_ability_controller.is_spin_invulnerable() or henry_colossus_ability_controller.is_leap_invulnerable() or _boss3_miasma_qte_active() or not _active_lacerante_secondary().is_empty() or not _active_prismatica_secondary().is_empty() or prismatica_post_ult_guard.active(time_alive) or tp_invulnerable or lacerante_execution.is_protected()
 
 
 func _damage_source_is_boss_ultimate(source: String) -> bool:
@@ -12271,6 +12304,7 @@ func _damage_source_is_boss_ultimate(source: String) -> bool:
 		"boss1_wave",
 		"boss2_ultimate_blizzard",
 		"boss2_ice_pillar",
+		"boss2_shield_pillar",
 		"boss2_flash_freeze",
 		"boss3_miasma_link",
 		"singularidade",
@@ -12333,6 +12367,7 @@ func _network_skill_visual_duration() -> float:
 		"parasitica": return RTParasiticaController.SYM_DURATION
 		"prismatica": return 6.2
 		"gravitante": return 0.8
+		"acorrentada": return 0.6
 	return 0.75
 
 
@@ -12343,6 +12378,7 @@ func _network_secondary_visual_duration() -> float:
 		"parasitica": return RTParasiticaController.KING_BASE_DURATION + 5.0
 		"gravitante": return SECONDARY_GRAVITANTE_DURATION
 		"eletrica": return SECONDARY_ELETRICA_DURATION
+		"acorrentada": return RTAcorrentadaController.ULT_DURATION
 	return 1.0
 
 
@@ -12423,6 +12459,9 @@ func _use_secondary_skill(target_world = null) -> void :
 		"gravitante":
 			last_secondary_time = time_alive
 			_spawn_secondary_gravitante(target_world)
+		"acorrentada":
+			last_secondary_time = time_alive
+			_acorrentada().begin_ultimate()
 		_:
 			ability_activated = false
 			_add_text("2A HABILIDADE EM PREPARO", player_pos + Vector2(0, -110), Color(1.0, 0.82, 0.32), 0.9, 18)
@@ -12915,6 +12954,9 @@ func _execute_teleport(target_world: Vector2) -> void :
 		_track_behavior_dash(origin, spin_target)
 		_send_network_ability_visual(NET_ABILITY_TELEPORT, origin, spin_target, HENRY_SPIN_DURATION + henry_incendiary_ability_controller.TRAIL_LIFE, HENRY_SPIN_DURATION)
 		_tutorial_note_action("dash")
+		return
+	if manifestation_key == "acorrentada" and _acorrentada().enabled():
+		_acorrentada().begin_jump(target_world) # TP vira Pulo (RTAcorrentadaJump)
 		return
 	_interrupt_folego()
 	_apply_aura_events(AuraSystem.on_dash(aura_state, {"origin_pos": origin, "target_pos": target_world, "player_pos": player_pos}))
@@ -14716,7 +14758,8 @@ func _update_arauto_card_drops(delta: float) -> void :
 		var mystery: bool = bool(drop.get("mystery", false))
 		if not mystery and not _request_card_drop_texture(card):
 			var texture_key := "card_" + String(card.get("name", ""))
-			if RuntimeAssetController.registered_texture_failed(texture_key):
+			# Carta vazia/sem nome nunca tera textura: descarta em vez de esperar.
+			if card.is_empty() or String(card.get("name", "")) == "" or RuntimeAssetController.registered_texture_failed(texture_key):
 				drop["life"] = 0.0
 			continue
 		drop["age"] = float(drop.get("age", 0.0)) + delta
@@ -18924,6 +18967,7 @@ func _damage_boss(amount: float, source: String, apply_aura_multiplier: = true, 
 			_confirm_card_unlock_progress_for_active_players("boss_kills", 1.0, false)
 		else:
 			_add_card_unlock_progress("boss_kills", 1.0)
+		unlock_challenges.on_boss_defeated(self, current_phase)
 		if current_phase == 3 and _boss3_miasma_active():
 			_end_boss3_miasma(true)
 		_finish_boss_timer(current_phase)
@@ -19304,6 +19348,7 @@ func _kill_enemy(enemy: Dictionary) -> void :
 	_player_run_level_controller().grant_confirmed_enemy(enemy)
 	_maybe_grant_enemy_spectral_core(enemy, kill_pos)
 	_add_card_unlock_progress("enemy_kills", 1.0, int(enemy.get("killed_by_peer_id", _mp_unique_id())))
+	unlock_challenges.on_enemy_killed(self, enemy)
 	shop_rift_controller.on_enemy_killed(enemy)
 	_merchant_dimension().dna.on_enemy_killed()
 	item_owners.on_enemy_killed(enemy)
@@ -19561,6 +19606,7 @@ func _update_enemy_bullets(delta: float) -> void :
 			bullet["dir"] = comet_dir
 		bullet["pos"] += bullet["dir"] * 210.0 * slow_mult * float(bullet.get("speed_mult", 1.0)) * AuraSystem.world_multiplier(aura_state) * delta
 		bullet["life"] = float(bullet["life"]) - delta
+		RTBoss1Reach.cull_bubble(bullet, WORLD_SIZE)
 		bullet["phase"] = float(bullet.get("phase", 0.0)) + delta * 9.0
 		if bullet_type == "boss7_dive_fireball":
 			_update_boss7_dive_fireball_projectile(bullet, previous_bullet_pos)
@@ -19590,6 +19636,7 @@ func _update_enemy_bullets(delta: float) -> void :
 			local_player_hit = RTUmbraHitbox.body_hits_swept(player_pos, RTUmbraHitbox.plasma_head(previous_bullet_pos, plasma_dir), RTUmbraHitbox.plasma_head(Vector2(bullet["pos"]), plasma_dir), bullet_hit_radius)
 		if bullet_type == "suturer_hook" and int(bullet.get("target_peer_id", _mp_unique_id())) != _mp_unique_id():
 			local_player_hit = false
+		unlock_challenges.observe_bullet(self, bullet, previous_bullet_pos, bullet_hit_radius, local_player_hit)
 		if local_player_hit:
 			bullet["probability_near_miss_registered"] = true
 			bullet_type = String(bullet.get("type", "projetador"))
@@ -19603,7 +19650,7 @@ func _update_enemy_bullets(delta: float) -> void :
 				_increase_umbra_cadence(0.09)
 			if bullet_type == "pyro_wall_seed":
 				_add_phase2_fire_wall_tile(Vector2(bullet["pos"]))
-			elif current_phase == 2 and bullet_type != "sineiro_shard":
+			elif current_phase == 2 and bullet_type != "sineiro_shard" and not Boss2FrostSkills.bullet_skips_projectile_freeze(bullet_type):
 				_apply_phase2_projectile_freeze()
 			elif bullet_type == "miasma_cheese_spit":
 				player_stun_timer = max(player_stun_timer, _hostile_control_duration(0.9))
@@ -26263,12 +26310,13 @@ func _launch_boss2_attack() -> void :
 func _update_boss2_state(delta: float) -> void :
 	if boss_hp <= 0.0:
 		return
+	_boss2_skills().tick(delta)
 	match boss2_state:
 		BOSS2_STATE_IDLE:
 			_boss2_update_idle(delta)
 		BOSS2_STATE_REPOSITION:
 			_boss2_update_reposition(delta)
-		BOSS2_STATE_FREEZING_BREATH, BOSS2_STATE_SPIN_SPIT_UP, BOSS2_STATE_GLACIAL_STOMP, BOSS2_STATE_ICE_PRISON, BOSS2_STATE_CRYSTAL_SHIELD, BOSS2_STATE_DOUBLE_BLIZZARD, BOSS2_STATE_FLASH_FREEZE, BOSS2_STATE_HUNT_MARK:
+		BOSS2_STATE_FREEZING_BREATH, BOSS2_STATE_SPIN_SPIT_UP, BOSS2_STATE_GLACIAL_STOMP, BOSS2_STATE_ICE_PRISON, BOSS2_STATE_CRYSTAL_SHIELD, BOSS2_STATE_DOUBLE_BLIZZARD, BOSS2_STATE_FLASH_FREEZE, BOSS2_STATE_HUNT_MARK, Boss2FrostSkills.STATE_ICICLES, Boss2FrostSkills.STATE_TOBOGGAN:
 			boss2_action_timer -= delta
 			if boss2_action_timer <= 0.0:
 				_boss2_finish_action()
@@ -26291,6 +26339,7 @@ func _boss2_update_idle(delta: float) -> void :
 
 
 var boss2_motion: RTBoss2MotionController = null
+var boss2_skills: Boss2FrostSkills = null
 var boss7_motion: RTBoss7MotionController = null
 
 
@@ -26361,6 +26410,17 @@ func _umbra_intro() -> RTUmbraIntro:
 		umbra_intro_controller = RTUmbraIntro.new()
 		umbra_intro_controller.configure(self)
 	return umbra_intro_controller
+
+
+## Cena de entrada da Geovana (entre a escolha e o mapa, modo "manifest_entry").
+var manifest_entry_controller: RTManifestEntry = null
+
+
+func _manifest_entry() -> RTManifestEntry:
+	if manifest_entry_controller == null:
+		manifest_entry_controller = RTManifestEntry.new()
+		manifest_entry_controller.configure(self)
+	return manifest_entry_controller
 
 
 ## Profecia do espectro Profetica (owner: RTPropheticRewind).
@@ -26537,6 +26597,13 @@ func _effective_desktop_teleport_mode() -> String:
 	return _tutorial_guide().effective_teleport_mode()
 
 
+func _boss2_skills() -> Boss2FrostSkills:
+	if boss2_skills == null:
+		boss2_skills = Boss2FrostSkills.new()
+		boss2_skills.bind_game(self)
+	return boss2_skills
+
+
 func _boss2_motion() -> RTBoss2MotionController:
 	if boss2_motion == null:
 		boss2_motion = RTBoss2MotionController.new()
@@ -26618,6 +26685,7 @@ func _boss2_pick_weighted_attack() -> String:
 		options = [["freezing_breath", 20.0], ["spin_spit_up", 20.0], ["ice_prison", 13.0], ["flash_freeze", 20.0], ["double_blizzard", 17.0], ["glacial_stomp", 7.0], ["crystal_shield", 3.0]]
 	if _boss2_hunt_can_start():
 		options.append(["hunt_mark", (12.0 if pct > 0.4 else 15.0) + 3.0 * float(_boss_party_hazard_bonus(2))])
+	options.append_array(_boss2_skills().rotation_options(pct))
 	var total: = 0.0
 	for option in options:
 		var weight: = float(option[1])
@@ -26662,6 +26730,8 @@ func _boss2_start_attack(action: String) -> void :
 			_boss2_start_flash_freeze()
 		"hunt_mark":
 			_boss2_start_hunt_mark()
+		"icicle_curtain", "penguin_toboggan":
+			_boss2_skills().start(action)
 		_:
 			_boss2_start_freezing_breath()
 
@@ -27194,7 +27264,7 @@ func _update_boss2_animation(delta: float) -> void :
 			frame_time = 0.34
 		BOSS2_STATE_FLASH_FREEZE:
 			frame_time = 0.18
-		BOSS2_STATE_HUNT_MARK:
+		BOSS2_STATE_HUNT_MARK, Boss2FrostSkills.STATE_ICICLES, Boss2FrostSkills.STATE_TOBOGGAN:
 			frame_time = 0.2
 		_:
 			frame_time = 1.0
@@ -27237,6 +27307,8 @@ func _update_boss2_attacks(delta: float) -> void :
 	for attack in boss_attacks:
 		attack["age"] = float(attack.get("age", 0.0)) + delta
 		var age = float(attack["age"])
+		if _boss2_skills().update_attack(attack, delta):
+			continue
 		match String(attack["kind"]):
 			"hunt_mark":
 				var warn_hunt: float = float(attack.get("warn", BOSS2_HUNT_WARN))
@@ -27269,7 +27341,6 @@ func _update_boss2_attacks(delta: float) -> void :
 				if local_hit:
 					if shared_boss_attack_contract.claim_peer_hit(attack, _mp_unique_id()):
 						_damage_player(maxi(1, damage_hunt), "boss2_hunt_mark")
-						_spawn_boss2_slow_zone(player_pos, 46.0, 1.55)
 				if _remote_player_damage_ready():
 					for peer_id in _targetable_remote_peer_ids():
 						var state: Dictionary = net_players_by_peer.get(peer_id, {})
@@ -27302,12 +27373,11 @@ func _update_boss2_attacks(delta: float) -> void :
 					var key = "w" + str(i)
 					if _boss2_wave_hits_player(wave) and time_alive - float(attack["hit"].get(key, -999.0)) >= 1.1:
 						attack["hit"][key] = time_alive
-						_damage_player(int(player_hp_max * 0.045 + 12 + 55 + enemy_far_damage * 0.55), "boss")
-						_spawn_boss2_slow_zone(player_pos, 54.0, 2.2)
+						_damage_player(int(player_hp_max * 0.045 + 12 + 55 + enemy_far_damage * 0.55), "boss2_blizzard_wave")
 					var remote_key = key + "_remote"
 					if _boss2_wave_hits_pos(wave, net_player_pos) and time_alive - float(attack["hit"].get(remote_key, -999.0)) >= 1.1:
 						attack["hit"][remote_key] = time_alive
-						_damage_remote_player(int(net_player_hp_max * 0.045 + 12 + 55 + enemy_far_damage * 0.55), "boss")
+						_damage_remote_player(int(net_player_hp_max * 0.045 + 12 + 55 + enemy_far_damage * 0.55), "boss2_blizzard_wave")
 					attack["waves"][i] = wave
 			"frost_breath":
 				if age < float(attack["warn"]):
@@ -27380,8 +27450,8 @@ func _update_boss2_attacks(delta: float) -> void :
 						_spawn_boss2_slow_zone(target_pos, radius, rng.randf_range(3.5, 4.0))
 						if player_pos.distance_to(target_pos) <= radius and not attack["hit"].has(key):
 							attack["hit"][key] = true
-							_damage_player(int((player_hp_max - player_hp) * 0.06 + 12 + 55 + enemy_far_damage * 0.55), "boss")
-						_damage_remote_player_in_radius(target_pos, radius, int((net_player_hp_max - net_player_hp) * 0.06 + 12 + 55 + enemy_far_damage * 0.55), "boss", attack["hit"], key + "_remote")
+							_damage_player(int((player_hp_max - player_hp) * 0.06 + 12 + 55 + enemy_far_damage * 0.55), "boss2_spin_spit")
+						_damage_remote_player_in_radius(target_pos, radius, int((net_player_hp_max - net_player_hp) * 0.06 + 12 + 55 + enemy_far_damage * 0.55), "boss2_spin_spit", attack["hit"], key + "_remote")
 			"glacial_stomp":
 				if age < float(attack["warn"]):
 					continue
@@ -27394,11 +27464,8 @@ func _update_boss2_attacks(delta: float) -> void :
 						var width: = float(crack.get("width", 30.0))
 						if _distance_to_segment(player_pos, a, b) <= width and not attack["hit"].has(key):
 							attack["hit"][key] = true
-							_damage_player(int(player_hp_max * 0.055 + 58 + enemy_far_damage * 0.5), "boss")
-							if not _player_invulnerable():
-								player_stun_timer = max(player_stun_timer, _hostile_control_duration(0.45))
-							_spawn_boss2_slow_zone(player_pos, 44.0, 2.4)
-						_damage_remote_player_on_segment(a, b, width, int(net_player_hp_max * 0.055 + 58 + enemy_far_damage * 0.5), "boss", attack["hit"], key + "_remote")
+							_damage_player(int(player_hp_max * 0.055 + 58 + enemy_far_damage * 0.5), "boss2_glacial_stomp")
+						_damage_remote_player_on_segment(a, b, width, int(net_player_hp_max * 0.055 + 58 + enemy_far_damage * 0.5), "boss2_glacial_stomp", attack["hit"], key + "_remote")
 				elif not bool(attack.get("released", false)):
 					attack["released"] = true
 					for crack in attack["cracks"]:
@@ -27416,9 +27483,8 @@ func _update_boss2_attacks(delta: float) -> void :
 						_spawn_boss2_ice_burst(Vector2(crystal.get("pos", center)), 5, 0.45)
 					if player_pos.distance_to(center) <= radius * 0.58 and not bool(attack.get("hit", false)):
 						attack["hit"] = true
-						_damage_player(int(player_hp_max * 0.045 + 48 + enemy_far_damage * 0.45), "boss")
-						_spawn_boss2_slow_zone(player_pos, 58.0, 2.8)
-					_damage_remote_player_in_radius(center, radius * 0.58, int(net_player_hp_max * 0.045 + 48 + enemy_far_damage * 0.45), "boss", attack, "hit_remote")
+						_damage_player(int(player_hp_max * 0.045 + 48 + enemy_far_damage * 0.45), "boss2_ice_prison")
+					_damage_remote_player_in_radius(center, radius * 0.58, int(net_player_hp_max * 0.045 + 48 + enemy_far_damage * 0.45), "boss2_ice_prison", attack, "hit_remote")
 				elif age >= float(attack.get("duration", 1.0)) - 0.18 and not bool(attack.get("released", false)):
 					attack["released"] = true
 					for crystal in attack["crystals"]:
@@ -27446,7 +27512,7 @@ func _update_boss2_attacks(delta: float) -> void :
 						var angle = float(attack["angle"]) + i * TAU / 3.0
 						var origin = boss_pos + Vector2.from_angle(angle) * 92.0
 						var dir = (player_pos - origin).normalized()
-						_spawn_boss2_frost_bullet(origin, dir, player_hp_max * 0.07 + 44 + enemy_far_damage * 1.15, 5.05)
+						_boss2_skills().spawn_frost_chip(origin, dir, player_hp_max * 0.07 + 44 + enemy_far_damage * 1.15, 5.05)
 				attack["pillar_timer"] = float(attack.get("pillar_timer", 0.0)) - delta
 				if int(attack.get("pillars_spawned", 0)) < int(attack.get("pillar_count", BOSS2_SHIELD_PILLAR_MIN)) and float(attack["pillar_timer"]) <= 0.0:
 					var remaining: int = max(1, int(attack.get("pillar_count", BOSS2_SHIELD_PILLAR_MIN)) - int(attack.get("pillars_spawned", 0)))
@@ -27454,7 +27520,7 @@ func _update_boss2_attacks(delta: float) -> void :
 					attack["pillar_timer"] = max(0.24, time_left / float(remaining))
 					attack["pillars_spawned"] = int(attack.get("pillars_spawned", 0)) + 1
 					var target: Vector2 = (player_pos + Vector2(rng.randf_range(-34.0, 34.0), rng.randf_range(-28.0, 28.0))).clamp(Vector2(80, 80), WORLD_SIZE - Vector2(80, 80))
-					_add_boss_attack({"kind": "ice_pillar", "age": 0.0, "duration": 1.2, "warn": 0.82, "target": target, "radius": rng.randf_range(44.0, 58.0), "hit": false, "dropped": false})
+					_add_boss_attack({"kind": "ice_pillar", "age": 0.0, "duration": 1.2, "warn": 0.82, "target": target, "radius": rng.randf_range(44.0, 58.0), "hit": false, "dropped": false, "source": "boss2_shield_pillar"})
 			"ice_pillar":
 				var target_pillar: = Vector2(attack.get("target", player_pos))
 				if age >= float(attack.get("warn", 0.82)) and not bool(attack.get("dropped", false)):
@@ -27466,8 +27532,8 @@ func _update_boss2_attacks(delta: float) -> void :
 					screen_shake_strength = max(screen_shake_strength, 7.5)
 					if player_pos.distance_to(target_pillar) <= pillar_radius and not bool(attack.get("hit", false)):
 						attack["hit"] = true
-						_damage_player(int(player_hp_max * 0.085 + 58 + enemy_far_damage * 1.2), "boss2_ice_pillar")
-					_damage_remote_player_in_radius(target_pillar, pillar_radius, int(net_player_hp_max * 0.085 + 58 + enemy_far_damage * 1.2), "boss2_ice_pillar", attack, "hit_remote")
+						_damage_player(int(player_hp_max * 0.085 + 58 + enemy_far_damage * 1.2), String(attack.get("source", "boss2_ice_pillar")))
+					_damage_remote_player_in_radius(target_pillar, pillar_radius, int(net_player_hp_max * 0.085 + 58 + enemy_far_damage * 1.2), String(attack.get("source", "boss2_ice_pillar")), attack, "hit_remote")
 	boss_attacks = boss_attacks.filter( func(a): return float(a.get("age", 0.0)) < float(a.get("duration", 1.0)))
 
 
@@ -27666,7 +27732,7 @@ func _update_boss_transition_waves(delta: float) -> void :
 		for peer_id in _targetable_remote_peer_ids():
 			var state: Dictionary = net_players_by_peer.get(peer_id, {})
 			_apply_boss_transition_wave_to_player(wave, Vector2(state.get("pos", Vector2.ZERO)), peer_id)
-	boss_transition_waves = boss_transition_waves.filter( func(w): return float(w.get("radius", 0.0)) < 1250.0 and float(w.get("age", 0.0)) < 7.5)
+	boss_transition_waves = boss_transition_waves.filter( func(w): return RTBoss1Reach.stage_wave_alive(w, WORLD_SIZE))
 
 
 func _apply_boss_transition_wave_to_player(wave: Dictionary, target_pos: Vector2, remote_peer_id: int) -> void :
@@ -27804,22 +27870,14 @@ func _add_boss_pressure_bubbles(count: int) -> void :
 
 
 func _spawn_boss_pressure_bubble(origin: Vector2, dir: Vector2, damage: float, speed_mult: = 1.0, radius_scale: = 1.0) -> void :
-	enemy_bullets.append({
-		"pos": origin,
-		"dir": dir.normalized(),
-		"life": 2.7,
-		"damage": damage,
-		"phase": rng.randf_range(0.0, TAU),
-		"type": "boss_pressure_bubble",
-		"speed_mult": speed_mult,
-		"radius": rng.randf_range(15.0, 22.0) * radius_scale
-	})
+	RTBoss1Reach.enforce_bubble_cap(enemy_bullets)
+	enemy_bullets.append(RTBoss1Reach.make_bubble(origin, dir, damage, speed_mult, rng.randf_range(15.0, 22.0) * radius_scale, rng.randf_range(0.0, TAU), WORLD_SIZE))
 
 
 func _add_boss_tide() -> void :
 	var horizontal = rng.randf() > 0.5
 	var from_positive = rng.randf() > 0.5
-	_add_boss_attack({"kind": "tide", "age": 0.0, "duration": 4.2, "horizontal": horizontal, "positive": from_positive, "hit": false})
+	_add_boss_attack({"kind": "tide", "age": 0.0, "duration": RTBoss1Reach.tide_duration(), "horizontal": horizontal, "positive": from_positive, "hit": false})
 
 
 func _add_boss_pincer() -> void :
@@ -28127,10 +28185,12 @@ func _update_boss_attacks(delta: float) -> void :
 			"tide":
 				var line_pos = _boss_tide_line(attack)
 				var distance = abs((player_pos.y - line_pos) if bool(attack["horizontal"]) else (player_pos.x - line_pos))
+				var tide_swept: bool = RTBoss1Reach.tide_crossed(float(attack.get("prev_line", line_pos)), line_pos, player_pos.y if bool(attack["horizontal"]) else player_pos.x, 42.0)
+				attack["prev_line"] = line_pos
 				if bool(attack["horizontal"]) and distance <= BOSS1_TIDE_NEAR_SFX_DISTANCE and not bool(attack.get("near_sfx_played", false)):
 					attack["near_sfx_played"] = true
 					_play_sfx("boss1_tide_near", 0.025, 0.74, 1.0)
-				if distance < 42.0 and not bool(attack["hit"]):
+				if (distance < 42.0 or tide_swept) and not bool(attack["hit"]):
 					attack["hit"] = true
 					_damage_player(int(player_hp_max * 0.115 + 72), "boss")
 				var tide_a: = Vector2(0.0, line_pos) if bool(attack["horizontal"]) else Vector2(line_pos, 0.0)
@@ -29713,12 +29773,10 @@ func _can_reserve_shop_card(card: Dictionary) -> bool:
 	return _new_common_card_count(CARD_ESCOLHA_ADIADA_ID) > 0 and not _card_at_max(card) and not _is_empty_shop_slot(card)
 
 
-func _can_toggle_shop_reserve(index: int) -> bool:
-	if index < 0 or index >= shop_cards.size() or _shop_purchase_animating():
-		return false
-	if _shop_slot_locked(index):
-		return true
-	return _can_reserve_shop_card(shop_cards[index])
+func _can_toggle_shop_reserve(_index: int) -> bool:
+	# Reserva de vaga removida da loja (a Escolha Adiada foi aposentada). Vagas
+	# travadas de saves antigos se soltam na proxima compra.
+	return false
 
 
 func _support_card_count(card_id: String) -> int:
@@ -32727,7 +32785,8 @@ func _card_effect_snapshot(card: Dictionary, count: int) -> String:
 		"Poison":
 			return "veneno base %.2f%% + escala por compra" % ((0.05 + 0.009 * safe_count) * 100.0 if safe_count > 0 else 0.0)
 		"Coletora":
-			return "execucao em %.1f%% de vida ou menos" % (min(0.3, 0.05 + 0.015 * max(0, safe_count - 1)) * 100.0 if safe_count > 0 else 0.0)
+			# Igual a compra: a 1a ja arma 5% e soma 1,5% (6,5%); cada acumulo +1,5%.
+			return "execucao em %.1f%% de vida ou menos" % (min(0.3, 0.05 + 0.015 * safe_count) * 100.0 if safe_count > 0 else 0.0)
 		"Mercenaria":
 			return "contrato ativo x%d; cada abate paga +%s e a sequencia amplia o bonus" % [safe_count, _format_points(MERCENARY_KILL_POINTS_PER_COPY * safe_count)]
 		"Petro":
@@ -32757,7 +32816,7 @@ func _card_effect_snapshot(card: Dictionary, count: int) -> String:
 		CARD_LIMIAR_RUINA_ID:
 			return "+%.1f%% dano direto em alvos acima de 90%% da vida" % (_limiar_ruina_bonus(safe_count) * 100.0)
 		CARD_ESTASE_ID:
-			return "apos 5s parado, campo %.0fpx cura %.2f%% da vida perdida por segundo em voce e aliados" % [_estase_radius(effective_count), _estase_heal_rate(effective_count) * 100.0]
+			return "apos %.1fs parado, campo %.0fpx cura %.2f%% da vida perdida por segundo em voce e aliados" % [ESTASE_REPARADORA_STILL_TIME, _estase_radius(effective_count), _estase_heal_rate(effective_count) * 100.0]
 		CARD_MANTO_IMPULSO_ID:
 			return "cada Hab1/Ultimate/TP concede %.1f%% da vida maxima em escudo; capacidade %.1f%%" % [_manto_impulso_shield_grant(effective_count) / maxf(1.0, float(player_hp_max)) * 100.0, _manto_impulso_capacity(effective_count) / maxf(1.0, float(player_hp_max)) * 100.0]
 		CARD_RECUSA_DANO_ID:
@@ -32892,7 +32951,7 @@ func _catalog_display_title(item: Dictionary) -> String:
 		return "???"
 	if String(item.get("kind", "")) == "card":
 		return CardCatalogDefinitions.display_name(String(item.get("name", "")))
-	return String(item.get("name", "Registro"))
+	return AuraSystem.display_name(String(item.get("name", "Registro")))
 
 
 func _catalog_display_short_text(item: Dictionary) -> String:
@@ -32907,10 +32966,8 @@ func _catalog_detail_description(item: Dictionary) -> String:
 		var card: = _catalog_card_source(item)
 		if _catalog_card_locked(item):
 			return "Registro lacrado. O catalogo ainda nao permite revelar o nome, a imagem ou o efeito deste item."
-		var lines: = [String(card.get("desc", ""))]
-		for line in _card_projection_lines(card):
-			lines.append(String(line))
-		return "\n".join(lines)
+		# Catalogo: so a descricao. Projecao de compra fica na loja.
+		return String(card.get("desc", ""))
 	if kind == "manifestation":
 		if _catalog_manifestation_locked(item):
 			return "Registro lacrado. A Manifestacao permanece sem nome, imagem ou leitura completa ate o desafio ser cumprido."
@@ -32933,6 +32990,8 @@ func _catalog_detail_lore(item: Dictionary) -> String:
 		var book: Dictionary = RTCatalogLore.DATA.get(String(card.get("id", item.get("id", ""))), {})
 		if String(book.get("h", "")) != "":
 			return String(book["h"])
+		if String(item.get("history_text", "")).strip_edges() != "":
+			return String(item["history_text"])
 		return _card_lore(String(card.get("name", "")))
 	if kind == "manifestation":
 		if _catalog_manifestation_locked(item):
@@ -32953,8 +33012,8 @@ func _catalog_detail_mechanics(item: Dictionary) -> String:
 		var card: = _catalog_card_source(item)
 		if _catalog_card_locked(item):
 			return _card_unlock_objective_text(card, true)
-		return "%s\nCategoria: %s.\nMarcadores: %s." % [
-			_card_effect_snapshot(card, max(1, _card_count(card))),
+		# Sem o snapshot do efeito: repetia a descricao logo acima.
+		return "Categoria: %s.\nMarcadores: %s." % [
 			_card_category(String(card.get("name", ""))),
 			", ".join(_card_stat_chips(String(card.get("name", ""))))
 		]
@@ -33349,7 +33408,7 @@ func _damage_player(amount: int, source: String, silent_hit_sfx: bool = false) -
 		amount = UmbraCandleVigil.player_damage_amount(self, maxi(1, int(round(float(amount) * _boss_pacts().m("dmg_taken")))) if amount > 0 else amount, source)
 	# Henry's spin and Colosso's airborne window are complete phasing states:
 	# boss ultimates and side effects must not bypass either one.
-	if henry_incendiary_ability_controller.is_spin_invulnerable() or henry_colossus_ability_controller.is_leap_invulnerable():
+	if henry_incendiary_ability_controller.is_spin_invulnerable() or henry_colossus_ability_controller.is_leap_invulnerable() or acorrentada.airborne():
 		return
 	# Arrastado pelo cordao da Pustula: os outros inimigos nao acertam.
 	if fossil_pustule_tether.blocks_damage(source):
@@ -33362,6 +33421,8 @@ func _damage_player(amount: int, source: String, silent_hit_sfx: bool = false) -
 		if rng.randf() < 0.22:
 			_spawn_radial_particles(player_pos, Color(0.46, 0.95, 1.0), 5)
 		return
+	if _acorrentada().intercept_hit(source, boss_ultimate_damage):
+		return
 	if not boss_ultimate_damage and _player_invulnerable():
 		return
 	if not boss_ultimate_damage and _passagem_blocks_contact_damage(source):
@@ -33371,13 +33432,7 @@ func _damage_player(amount: int, source: String, silent_hit_sfx: bool = false) -
 	if prophetic_rewind.intercept_hit(source) or skirmish_items_controller.veil_blocks(source):
 		return
 	if current_phase == 2:
-		if source == "boss2_flash_freeze":
-			_freeze_player(BOSS2_FLASH_FREEZE_STUN)
-		elif source in ["frost_shard", "boss2_ice_pillar"]:
-			_freeze_player(PHASE2_FREEZE_VISUAL_MIN_TIME)
-		elif source == "sineiro_shard" or source == "sineiro_boreal":
-			# Os estilhacos do Sineiro nao congelam de imediato: eles empilham geada.
-			_add_frost_stack(1, source)
+		_boss2_skills().on_phase2_hit(source)
 	if current_phase == 6 and BOSS6_HEAL_CUT_SOURCES.has(source):
 		_apply_boss6_heal_cut()
 	if source == "boss_wave_enraged":
@@ -33416,7 +33471,7 @@ func _damage_player(amount: int, source: String, silent_hit_sfx: bool = false) -
 	if not silent_hit_sfx:
 		_play_sfx("hit_person.mp3")
 	var stationary_armor: float = reactive_survival_card_controller.stationary_armor()
-	var final = max(1, amount - int(player_defense + stationary_armor))
+	var final = max(1, amount - int(player_defense + stationary_armor + acorrentada.armor()))
 	if active_character_key == CHARACTER_HENRY and mutation_key == "colosso":
 		final = int(round(henry_colossus_ability_controller.modify_incoming_damage(float(final), source)))
 	final = _apply_player_run_level_mitigation(final)
@@ -33748,7 +33803,7 @@ func _queue_unlock_spectrum_notification(aura: Dictionary, challenge_text: Strin
 		return
 	var icon: Texture2D = _get_texture("aura_" + key)
 	var accent: Color = _unlock_spectrum_accent(key)
-	_queue_unlock_notification("ESPECTRO DESBLOQUEADO", String(aura.get("name", "Espectro")).to_upper(), challenge_text, icon, accent)
+	_queue_unlock_notification("ESPECTRO DESBLOQUEADO", AuraSystem.display_name(String(aura.get("name", "Espectro"))).to_upper(), challenge_text, icon, accent)
 
 
 func _queue_unlock_spectrum_by_key(key: String, challenge_text: String) -> void :
@@ -34088,9 +34143,14 @@ func _draw() -> void :
 		"merchant_stats":
 			_draw_game(viewport)
 			RTMerchantWorkshopServicesPresentation.draw_stats_board(self, viewport)
+		RTMerchantRareChest.MODE:
+			_draw_game(viewport)
+			RTMerchantRareChestPresentation.draw(self, viewport)
 		"umbra_intro":
 			_draw_game(viewport)
 			RTUmbraIntroPresentation.draw_overlay(self, viewport)
+		RTManifestEntry.MODE:
+			pass
 		"specter_upgrade":
 			_draw_game(viewport)
 			_draw_specter_upgrade(viewport)
@@ -34127,6 +34187,7 @@ func _draw() -> void :
 		_draw_app_update_popup(viewport)
 	if _startup_thanks_active():
 		_draw_startup_thanks(viewport)
+	RTManifestEntryPresentation.draw(self, viewport)
 	if _should_draw_custom_mouse_cursor():
 		_draw_custom_mouse_cursor(viewport)
 
@@ -34134,7 +34195,7 @@ func _draw() -> void :
 func _should_show_os_mouse() -> bool:
 	if not _uses_desktop_ui():
 		return true
-	if mode in ["menu", "nick_setup", "progress_profile", "settings", "settings_gamepad", "settings_keys", "settings_gameplay", "settings_audio", "settings_graphics", "settings_data", "multiplayer_menu", "online_create_room", "online_find_room", "lobby_online_host", "lobby_online_client", "multiplayer_preload", "catalog", "character_select", "mutation_select", "effect_select", "mutation_select_mp", "effect_select_mp", "manifest", "manifest_mp", "manifest_evolution", "manifest_evolution_waiting", "run_choice", "corruptor_shop", "dna_fusion", "merchant_stats", "shop", "paused", "pause_deck", "edit_layout", "specter_upgrade", "death_slow", "retry_return", "game_over", "victory"]:
+	if mode in ["menu", "nick_setup", "progress_profile", "settings", "settings_gamepad", "settings_keys", "settings_gameplay", "settings_audio", "settings_graphics", "settings_data", "multiplayer_menu", "online_create_room", "online_find_room", "lobby_online_host", "lobby_online_client", "multiplayer_preload", "catalog", "character_select", "mutation_select", "effect_select", "mutation_select_mp", "effect_select_mp", "manifest", "manifest_mp", "manifest_evolution", "manifest_evolution_waiting", "run_choice", "corruptor_shop", "dna_fusion", "merchant_stats", "merchant_chest", "shop", "paused", "pause_deck", "edit_layout", "specter_upgrade", "death_slow", "retry_return", "game_over", "victory"]:
 		return true
 	if _shop_mp_request_visible() or _boss_mp_request_visible() or _phase_mp_request_visible() or _pause_mp_request_visible() or app_update_popup_visible:
 		return true
@@ -34758,7 +34819,7 @@ func _gameplay_preferences_rects(viewport: Vector2) -> Dictionary:
 
 func _gameplay_preference_keys() -> Array:
 	# Analogico e vibracao so existem no toque; no desktop nao fazem nada.
-	var keys: Array = ["target_priority", "damage_text", "interface_text", "dialogue_text", "color_vision", "fps", "tutorial", "gameplay_cheat"]
+	var keys: Array = ["target_priority", "damage_text", "interface_text", "dialogue_text", "color_vision", "fps", "tutorial", "entry_scene", "gameplay_cheat"]
 	if _uses_desktop_ui():
 		keys.insert(1, "desktop_aim")
 		keys.insert(2, "desktop_teleport")
@@ -35072,10 +35133,8 @@ func _catalog_tab_label(index: int) -> String:
 		2:
 			return "CHEFES"
 		3:
-			return "FASES"
+			return "DIMENSÕES"
 		4:
-			return "FRACOES"
-		5:
 			return "ESPECTROS"
 		_:
 			return "ITENS"
@@ -35166,7 +35225,7 @@ func _catalog_detail_title(kind: String) -> String:
 		"spectrum": return "ESPECTRO"
 		"enemy": return "INIMIGO"
 		"boss": return "CHEFE"
-		"phase": return "FASE"
+		"phase": return "DIMENSÃO"
 		"fraction": return "FRACAO"
 	return "REGISTRO"
 
@@ -35272,6 +35331,7 @@ func _catalog_public_entries_for_tab(tab_index: int) -> Array:
 	var visible_spectrums: Array = _manifest_selection_visible_items(true)
 	var entries: Array = CatalogRepository.entries_for_tab(tab_index, visible_manifestations, visible_spectrums, CARDS)
 	var hidden_ids: Array = HIDDEN_UNPOLISHED_MANIFESTATION_KEYS + HIDDEN_UNPOLISHED_SPECTRUM_KEYS
+	var archived_ids: Dictionary = CatalogRepository.archived_ids()
 	var public_entries: Array = []
 	for entry_value in entries:
 		var entry: Dictionary = Dictionary(entry_value).duplicate(true)
@@ -35279,7 +35339,7 @@ func _catalog_public_entries_for_tab(tab_index: int) -> Array:
 			var public_related_ids: Array = []
 			for related_id_value in entry.get("related_entry_ids", []):
 				var related_id: String = String(related_id_value)
-				if not hidden_ids.has(related_id):
+				if not hidden_ids.has(related_id) and not archived_ids.has(related_id):
 					public_related_ids.append(related_id)
 			entry["related_entry_ids"] = public_related_ids
 		public_entries.append(entry)
@@ -37618,6 +37678,10 @@ func _player_texture() -> Texture2D:
 		var prismatica_tex: = _prismatica_ultimate_frame_texture(prismatica_secondary)
 		if prismatica_tex != null:
 			return prismatica_tex
+	if manifestation_key == "acorrentada":
+		var chained: Texture2D = RTAcorrentadaSprites.texture(self, _acorrentada())
+		if chained != null:
+			return chained
 	if manifestation_key == "lacerante":
 		var animation: Vector2i = LaceranteSprites.snapshot(self, Time.get_ticks_msec())
 		var frames: Array = textures.get(LaceranteSprites.remote_key(self, animation.x), [])
@@ -37847,6 +37911,8 @@ func _draw_corner_limbo(camera: Vector2, viewport: Vector2) -> void:
 
 func _clamp_player_world(pos: Vector2) -> Vector2:
 	var clamped: Vector2 = pos.clamp(PLAYER_WORLD_MARGIN, WORLD_SIZE - PLAYER_WORLD_MARGIN)
+	if acorrentada.jumping():
+		return clamped # Pulo da Acorrentada: passa por cima de objetos; empurra ao cair.
 	# Oficina do Mercador: objetos pesados (solidos) e o proprio Mercador.
 	if merchant_dimension != null and merchant_dimension.active and merchant_dimension.physics.is_ready():
 		return merchant_dimension.physics.push_player(clamped, player_pos).clamp(PLAYER_WORLD_MARGIN, WORLD_SIZE - PLAYER_WORLD_MARGIN)
@@ -37980,6 +38046,7 @@ func _activate_app_update_selection() -> void :
 
 func _unhandled_input(event: InputEvent) -> void :
 	if local_coop.handle_input(self, event): return
+	if _manifest_entry().handle_input(event): return
 	var viewport = get_viewport_rect().size
 	# Conversa do Mercador: qualquer toque, clique ou tecla avanca a fala
 	# e nada mais acontece enquanto ela estiver aberta.
@@ -37994,6 +38061,8 @@ func _unhandled_input(event: InputEvent) -> void :
 	if mode == RTBossDnaFusionScreen.MODE and _merchant_dimension().fusion_screen.handle_input(event):
 		return
 	if mode == RTMerchantStatsBoard.MODE and _merchant_dimension().stats_board.handle_input(event):
+		return
+	if mode == RTMerchantRareChest.MODE and _merchant_dimension().chest.handle_input(event):
 		return
 	if (mode == "manifest" or (mode == "lobby_online_host" and (RTQuantumChipUI.open or (event is InputEventKey and event.pressed and event.keycode == KEY_C)))) and _handle_quantum_chip_input(event):
 		return
@@ -38989,7 +39058,7 @@ func _handle_key(event: InputEventKey) -> void :
 			catalog_detail_open = true
 			_catalog_mark_current_item_seen()
 	elif mode == "manifest" or mode == "manifest_mp":
-		if manifest_select_stage == MANIFEST_STAGE_TRANSITION:
+		if spectrum_onboarding.handle_key(event) or manifest_select_stage == MANIFEST_STAGE_TRANSITION:
 			return
 		if mode == "manifest_mp" and mp_local_ready:
 			return
@@ -39029,7 +39098,7 @@ func _handle_key(event: InputEventKey) -> void :
 				if mode == "manifest_mp":
 					_confirm_manifest_mp_selection()
 				else:
-					_start_game()
+					_manifest_entry().start_game_from_selection()
 			else:
 				if not _manifestation_unlocked(selected_manifestation):
 					_play_sfx("ui_error")
@@ -39077,8 +39146,6 @@ func _handle_key(event: InputEventKey) -> void :
 			_open_deck("shop")
 		elif event.keycode == KEY_B:
 			_burn_shop_card(shop_selected)
-		elif event.keycode == KEY_R:
-			_reserve_shop_card(shop_selected)
 		elif event.keycode == KEY_ESCAPE:
 			if _shop_can_exit():
 				_request_shop_exit_or_finish()
@@ -39315,7 +39382,7 @@ func _open_manifest_select() -> void :
 	if not _manifestation_unlocked(selected_manifestation):
 		_set_selected_manifestation(0, false)
 	if not _spectrum_unlocked(selected_aura):
-		_set_selected_aura(1, false)
+		_set_selected_aura(maxi(1, SpectrumOnboarding.first_unlocked_index(self)), false)
 	mode = "manifest"
 	_block_ui_input()
 
@@ -39576,6 +39643,11 @@ func _reset_manifest_selection_stage() -> void :
 
 
 func _start_spectrum_reveal() -> void :
+	if mode == "manifest" and SpectrumOnboarding.no_spectrum_run(self):
+		spectrum_onboarding.skip_next_run = true
+		_manifest_entry().start_game_from_selection()
+		return
+	spectrum_onboarding.maybe_open(self)
 	manifest_select_stage = MANIFEST_STAGE_TRANSITION
 	manifest_transition_elapsed = 0.0
 	manifest_transition_seed = Time.get_ticks_msec() + selected_manifestation * 131 + selected_aura * 313
@@ -40176,7 +40248,7 @@ func _handle_manifest_details_overlay_touch(pos: Vector2) -> bool:
 
 
 func _handle_manifest_touch(pos: Vector2, viewport: Vector2) -> void :
-	if manifest_select_stage == MANIFEST_STAGE_TRANSITION:
+	if spectrum_onboarding.handle_touch(pos) or manifest_select_stage == MANIFEST_STAGE_TRANSITION:
 		return
 	if manifest_details_open:
 		_handle_manifest_details_overlay_touch(pos)
@@ -40256,7 +40328,7 @@ func _handle_manifest_touch(pos: Vector2, viewport: Vector2) -> void :
 				_play_sfx("ui_error")
 				_vibrate(30, 0.16)
 				return
-			_start_game()
+			_manifest_entry().start_game_from_selection()
 		else:
 			if not _manifestation_unlocked(selected_manifestation):
 				_play_sfx("ui_error")
@@ -40506,6 +40578,8 @@ func _manifestation_base_damage() -> float:
 			return PLAYER_BASE_DAMAGE * 0.78
 		"gravitante":
 			return PLAYER_BASE_DAMAGE * 0.82
+		"acorrentada":
+			return PLAYER_BASE_DAMAGE * RTAcorrentadaController.BASE_DAMAGE_RATIO
 	return PLAYER_BASE_DAMAGE
 
 
@@ -40519,6 +40593,8 @@ func _manifestation_attack_interval() -> float:
 			return 0.42
 		"gravitante":
 			return 0.74
+		"acorrentada":
+			return RTAcorrentadaController.ATTACK_INTERVAL
 	return PLAYER_BASE_ATTACK_INTERVAL
 
 
@@ -40528,7 +40604,7 @@ func _current_attack_interval() -> float:
 		interval *= henry_colossus_ability_controller.attack_interval_multiplier()
 	if manifestation_key == "lacerante":
 		interval /= 1.0 + float(lacerante_coagula) * LACERANTE_COAGULUM_ATTACK_SPEED_RATE
-	interval /= _parasitica().attack_speed_multiplier()
+	interval /= _parasitica().attack_speed_multiplier() * acorrentada.attack_speed_multiplier()
 	return max(0.14, interval * AuraSystem.attack_interval_multiplier(aura_state) * runtime_event_director.attack_interval_multiplier() * _boss_pacts().m("atk"))
 
 
@@ -40546,6 +40622,8 @@ func _current_dash_cooldown() -> float:
 			base_cooldown = maxf(0.5, TP_PRISM_DASH_COOLDOWN - card_reduction)
 		"eletrica":
 			base_cooldown = maxf(0.5, TP_ELECTRIC_DASH_COOLDOWN - card_reduction)
+		"acorrentada":
+			base_cooldown = RTAcorrentadaJump.cooldown_from(player_dash_cooldown) if active_character_key != CHARACTER_HENRY else base_cooldown
 	return base_cooldown * AuraSystem.dash_cooldown_multiplier(aura_state, burning) * _boss_pacts().m("dash_cd")
 
 
@@ -40561,6 +40639,8 @@ func _skill_cooldown_base() -> float:
 			return RTParasiticaController.SYM_COOLDOWN
 		"gravitante":
 			return PLAYER_BASE_SKILL_COOLDOWN + 0.8
+		"acorrentada":
+			return _acorrentada().skill_cooldown()
 	return PLAYER_BASE_SKILL_COOLDOWN
 
 
@@ -40595,6 +40675,8 @@ func _damage_color(source: String) -> Color:
 			return Color(0.55, 1.0, 0.24)
 		"gravitante", "gravitante_orbital":
 			return Color(0.55, 0.82, 1.0)
+		"acorrentada_burn", "acorrentada_absorb":
+			return Color(1.0, 0.5, 0.14)
 		"prismatica":
 			return Color(0.44, 1.0, 0.96)
 		"card_devorador_destinos":
@@ -42454,7 +42536,7 @@ func _send_peer_suturer_card_change(peer_id: int, card_id: String, restore: bool
 
 
 func _apply_hostile_reposition(destination: Vector2, source: String) -> void:
-	if is_dead or henry_incendiary_ability_controller.is_spin_invulnerable() or henry_colossus_ability_controller.is_leap_invulnerable():
+	if is_dead or henry_incendiary_ability_controller.is_spin_invulnerable() or henry_colossus_ability_controller.is_leap_invulnerable() or acorrentada.airborne():
 		return
 	var previous_pos: Vector2 = player_pos
 	player_pos = _clamp_player_world(destination)
@@ -44024,7 +44106,7 @@ func _update_remote_boss_identity(sequence: int, boss_data: PackedFloat32Array, 
 	boss_title_color = remote_title_color
 
 
-@rpc("any_peer", "call_remote", "reliable", 4)
+@rpc("any_peer", "call_remote", "reliable", 2)
 func _update_remote_world_visuals_chunk(sequence: int, chunk_index: int, chunk_count: int, chunk: PackedByteArray) -> void:
 	if chunk_count <= 0 or chunk_count > NET_WORLD_CHUNK_MAX_COUNT:
 		return
@@ -46293,7 +46375,7 @@ func _rpc_request_peer_rewind(peer_id: int, from_pos: Vector2, rewind_pos: Vecto
 
 @rpc("authority", "call_remote", "reliable", 3)
 func _rpc_apply_hostile_status(effect_name: String, duration: float) -> void :
-	if henry_incendiary_ability_controller.is_spin_invulnerable() or henry_colossus_ability_controller.is_leap_invulnerable():
+	if henry_incendiary_ability_controller.is_spin_invulnerable() or henry_colossus_ability_controller.is_leap_invulnerable() or acorrentada.airborne():
 		return
 	match effect_name:
 		"silence": player_silence_timer = maxf(player_silence_timer, duration)
@@ -46359,7 +46441,7 @@ func _start_temporal_rewind_visual(event_id: String, affected_peer_id: int, from
 
 
 func _apply_temporal_rewind_result(rewind_pos: Vector2, rewind_hp: float) -> void :
-	if henry_incendiary_ability_controller.is_spin_invulnerable() or henry_colossus_ability_controller.is_leap_invulnerable():
+	if henry_incendiary_ability_controller.is_spin_invulnerable() or henry_colossus_ability_controller.is_leap_invulnerable() or acorrentada.airborne():
 		return
 	player_pos = _clamp_player_world(rewind_pos)
 	player_hp = clampi(int(round(rewind_hp)), 1, int(player_hp_max))

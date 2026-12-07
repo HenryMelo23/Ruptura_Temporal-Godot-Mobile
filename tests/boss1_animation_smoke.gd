@@ -26,6 +26,8 @@ func _prepare_boss() -> void:
 	game.run_tutorial_enabled = false
 	game._start_game()
 	game.current_phase = 1
+	# A fase inicial e sorteada e as texturas de cada fase carregam sob demanda.
+	game._prepare_phase_texture_assets(1)
 	game.boss_ready = true
 	game.boss_active = true
 	game.boss_dead = false
@@ -110,12 +112,12 @@ func _run() -> void:
 	assert(game.boss1_hit_animation_duration >= first_hit_duration)
 
 	# Every live phase-1 attack family resolves to a real animation contract.
+	# (A Areia Movedica saiu em 03/12; a Pinca Enterrada usa a pose "sand".)
 	var attack_cases := [
 		["bubble", Callable(game, "_add_boss_bubble").bind(game.player_pos), "boss1_bubble"],
 		["pressure", Callable(game, "_add_boss_pressure_bubbles").bind(5), "boss1_bubble"],
 		["rain", Callable(game, "_add_boss_rain").bind(7), "boss1_rain"],
 		["tide", Callable(game, "_add_boss_tide"), "boss1_tide"],
-		["sand", Callable(game, "_add_boss_sand").bind(1), "boss1_sand"],
 		["rush", Callable(game, "_add_boss_rush"), "boss1_pincer"],
 		["tenaz", Callable(game, "_add_boss_pincer_tenaz"), "boss1_pincer"],
 	]
@@ -132,7 +134,6 @@ func _run() -> void:
 	# not merely cycle through the old generic claw poses.
 	var sequence_cases := [
 		["rain", Callable(game, "_add_boss_rain").bind(7), "boss1_rain", 2, 3, 0.20, 0.38],
-		["sand", Callable(game, "_add_boss_sand").bind(1), "boss1_sand", 4, 5, 0.50, 0.70],
 		["tide", Callable(game, "_add_boss_tide"), "boss1_tide", 2, 3, 0.20, 0.38],
 	]
 	for sequence_case in sequence_cases:
@@ -153,7 +154,7 @@ func _run() -> void:
 		["pressure_bubbles", "boss1_bubble"],
 		["rain", "boss1_rain"],
 		["tide", "boss1_tide"],
-		["sand", "boss1_sand"],
+		["buried_pincer", "boss1_sand"],
 		["rush", "boss1_pincer"],
 		["pincer_tenaz", "boss1_pincer"],
 	]
@@ -175,7 +176,10 @@ func _run() -> void:
 		assert(not game.boss1_attack_windup.is_empty())
 		game._update_boss(0.11)
 		assert(game.boss1_attack_windup.is_empty())
-		assert(not game.boss_attacks.is_empty(), "%s did not emit after the pre-cast" % String(windup_case[0]))
+		# A Pinca Enterrada vive no proprio controlador (claws), nao em boss_attacks.
+		var pincer = game.early_boss_controller.buried_pincer
+		assert(not game.boss_attacks.is_empty() or pincer.active(), "%s did not emit after the pre-cast" % String(windup_case[0]))
+		pincer.reset()
 
 	# The 20 percent mitigation applies only while the pre-cast state is active.
 	game.boss_attacks.clear()

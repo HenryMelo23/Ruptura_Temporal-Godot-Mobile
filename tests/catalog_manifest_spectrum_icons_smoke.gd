@@ -42,7 +42,7 @@ func _initialize() -> void:
 
 func _run() -> void:
 	await process_frame
-	_check(game._catalog_tab_label(5) == "ESPECTROS", "catalog tab 5 should be Espectros")
+	_check(game._catalog_tab_label(4) == "ESPECTROS", "catalog tab 4 should be Espectros")
 
 	# This test inspects complete mechanics, so unlock its fixtures in memory.
 	for item in game.MANIFESTATIONS:
@@ -64,7 +64,7 @@ func _run() -> void:
 		_check(description.length() > 35, "catalog manifestation description too shallow: " + key)
 		_check(mechanics.length() > 35 and mechanics.contains("Risco:"), "catalog manifestation mechanics missing: " + key)
 
-	game.catalog_tab = 5
+	game.catalog_tab = 4
 	var spectrum_items: Array = game._catalog_items()
 	var visible_spectrums: Array = game._manifest_selection_visible_items(true)
 	_check(spectrum_items.size() == visible_spectrums.size(), "catalog spectrum list is not synchronized")

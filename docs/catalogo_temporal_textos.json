@@ -442,6 +442,97 @@
                             "geovana"
                         ]
                     }
+                },
+                {
+                    "id": "acorrentada",
+                    "kind": "manifestation",
+                    "categoria": "manifestations",
+                    "nome": "Acorrentada",
+                    "nome_curto": "Acorrentada",
+                    "subtitulo": "Assinatura de combate registrada pela Ruptura",
+                    "classificacao": "Manifestacao da Ressonancia",
+                    "funcao": "combat",
+                    "raridade": "",
+                    "fonte": "JOGO ATUAL",
+                    "desbloqueio": "",
+                    "texto_curto_lista": "O peso que vira arma. Correr carrega o Impulso, o Q Agarrão puxa o alvo ou leva Geovana até ele, o E põe as correntes em brasa e o Reforço apara golpes.",
+                    "resumo": "O peso que vira arma. Correr carrega o Impulso, o Q Agarrão puxa o alvo ou leva Geovana até ele, o E põe as correntes em brasa e o Reforço apara golpes.",
+                    "descricao_detalhada": "Correntes presas aos dois braços, arrastando no chão a cada passo. Na Manifestação Acorrentada, Geovana transforma o embalo da corrida em pancada e a raiva contida em contra-ataque.",
+                    "lore": "Meses depois do acidente, Geovana ainda vestia o mesmo traje gasto do laboratório. Foi nele que a ruptura prendeu as correntes. Ela tentou arrancá-las e não conseguiu; aprendeu a correr com elas, a girar para que pegassem embalo e a puxar o mundo para perto.",
+                    "mecanicas": "Ataques de corrente em combo e giro de 360 graus correndo. TP vira Pulo: 75% da distância, recarga menor, passa por cima de paredes, objetos e inimigos pequenos e escapa do que está no chão enquanto está no ar (inimigo grande barra). Impulso: correr antes de bater aumenta o dano até o teto da velocidade máxima. Q Agarrão puxa inimigos pequenos e leva Geovana até grandes, chefes e paredes, dando dano extra e velocidade. E Correntes em Brasa: queimação, armadura e Q vira Absorção, que drena vida. Fora da ult, ataque mais rápido. Reforço: Parry com setas no chão; não apara ultimates de chefe.",
+                    "nota_de_campo": "Nota de Geovana: Cada elo é um dia em que eu não consegui seguir em frente. Ainda não aprendi a soltar nenhum.",
+                    "texto_identidade_bruto": "Correntes presas aos dois braços, arrastando no chão a cada passo. Na Manifestação Acorrentada, Geovana transforma o embalo da corrida em pancada e a raiva contida em contra-ataque.",
+                    "texto_historia_bruto": "Meses depois do acidente, Geovana ainda vestia o mesmo traje gasto do laboratório. Foi nele que a ruptura prendeu as correntes. Ela tentou arrancá-las e não conseguiu; aprendeu a correr com elas, a girar para que pegassem embalo e a puxar o mundo para perto.",
+                    "texto_mecanicas_bruto": "Ataques de corrente em combo e giro de 360 graus correndo. TP vira Pulo: 75% da distância, recarga menor, passa por cima de paredes, objetos e inimigos pequenos e escapa do que está no chão enquanto está no ar (inimigo grande barra). Impulso: correr antes de bater aumenta o dano até o teto da velocidade máxima. Q Agarrão puxa inimigos pequenos e leva Geovana até grandes, chefes e paredes, dando dano extra e velocidade. E Correntes em Brasa: queimação, armadura e Q vira Absorção, que drena vida. Fora da ult, ataque mais rápido. Reforço: Parry com setas no chão; não apara ultimates de chefe.",
+                    "sprite_ou_textura": "manifestacao_acorrentada.png",
+                    "icone": "manifestacao_acorrentada.png",
+                    "cor": {
+                        "r": 0.74,
+                        "g": 0.76,
+                        "b": 0.82,
+                        "a": 1.0,
+                        "html": "bdc2d1ff"
+                    },
+                    "ids_relacionados": [
+                        "geovana",
+                        "lacerante",
+                        "ruptura"
+                    ],
+                    "palavras_chave": [
+                        "acorrentada",
+                        "Acorrentada",
+                        "manifestacao",
+                        "ressonancia",
+                        "geovana",
+                        "corrente",
+                        "parry"
+                    ],
+                    "aliases": [],
+                    "campos_originais": {
+                        "key": "acorrentada",
+                        "name": "Acorrentada",
+                        "desc": "O peso que vira arma. Correr carrega o Impulso, o Q Agarrão puxa o alvo ou leva Geovana até ele, o E põe as correntes em brasa e o Reforço apara golpes.",
+                        "icon": "manifestacao_acorrentada.png",
+                        "color": {
+                            "r": 0.74,
+                            "g": 0.76,
+                            "b": 0.82,
+                            "a": 1.0,
+                            "html": "bdc2d1ff"
+                        },
+                        "accent": {
+                            "r": 1.0,
+                            "g": 0.46,
+                            "b": 0.12,
+                            "a": 1.0,
+                            "html": "ff751fff"
+                        },
+                        "id": "acorrentada",
+                        "kind": "manifestation",
+                        "category": "manifestations",
+                        "source_type": "JOGO ATUAL",
+                        "sort_order": 6,
+                        "classification": "Manifestacao da Ressonancia",
+                        "role": "combat",
+                        "subtitle": "Assinatura de combate registrada pela Ruptura",
+                        "summary": "O peso que vira arma. Correr carrega o Impulso, o Q Agarrão puxa o alvo ou leva Geovana até ele, o E põe as correntes em brasa e o Reforço apara golpes.",
+                        "identity_text": "Correntes presas aos dois braços, arrastando no chão a cada passo. Na Manifestação Acorrentada, Geovana transforma o embalo da corrida em pancada e a raiva contida em contra-ataque.",
+                        "history_text": "Meses depois do acidente, Geovana ainda vestia o mesmo traje gasto do laboratório. Foi nele que a ruptura prendeu as correntes. Ela tentou arrancá-las e não conseguiu; aprendeu a correr com elas, a girar para que pegassem embalo e a puxar o mundo para perto.",
+                        "mechanics_text": "Ataques de corrente em combo e giro de 360 graus correndo. TP vira Pulo: 75% da distância, recarga menor, passa por cima de paredes, objetos e inimigos pequenos e escapa do que está no chão enquanto está no ar (inimigo grande barra). Impulso: correr antes de bater aumenta o dano até o teto da velocidade máxima. Q Agarrão puxa inimigos pequenos e leva Geovana até grandes, chefes e paredes, dando dano extra e velocidade. E Correntes em Brasa: queimação, armadura e Q vira Absorção, que drena vida. Fora da ult, ataque mais rápido. Reforço: Parry com setas no chão; não apara ultimates de chefe.",
+                        "field_note": "Nota de Geovana: Cada elo é um dia em que eu não consegui seguir em frente. Ainda não aprendi a soltar nenhum.",
+                        "related_entry_ids": [
+                            "geovana",
+                            "lacerante",
+                            "ruptura"
+                        ],
+                        "keywords": [
+                            "acorrentada",
+                            "Acorrentada",
+                            "manifestacao",
+                            "ressonancia",
+                            "geovana"
+                        ]
+                    }
                 }
             ]
         },
@@ -2865,11 +2956,11 @@
                     "resumo": "O zero absoluto consciente. Tempestade carnal que congela o tempo e pune qualquer imobilidade.",
                     "descricao_detalhada": "Um vórtice de gelo negro e gritos congelados. A Nevasca não tem um núcleo sólido; ela é o próprio desespero termodinâmico. Seu frio não adormece a dor, ele a cristaliza e a torna eterna na mente de suas vítimas.",
                     "lore": "A Instalação 04 caiu porque a Nevasca decidiu que ali seria o túmulo deles. Henrique sempre odiou o frio da base. Quando o alarme soou, o frio invadiu os pulmões de todos. Geovana sobreviveu porque seu ódio queimava mais que o zero absoluto.",
-                    "mecanicas": "Chefão de área. O mapa inteiro se torna hostil, com zonas de nevasca intensa que causam morte por hipotermia anômala em segundos. É necessário destruir os núcleos de frio errantes para abrir janelas de calor onde ela fica vulnerável.",
+                    "mecanicas": "Chefão de área. Só o Sopro Congelante, o Congelamento Súbito e a Nevasca do Sentinela congelam. Os outros golpes empilham geada: cada carga tira 10% da velocidade, até 4 cargas, e uma carga derrete a cada 3 s sem novo acerto. As Estalactites do Palácio caem em xadrez (pise onde a primeira leva já caiu) e o Tobogã Imperial manda soldados pinguins de barriga em faixas (fique nos vãos). Essas duas só ferem.",
                     "nota_de_campo": "Nota de Geovana: Eu parei de tremer no segundo dia. Agora, sou eu quem traz o inferno.",
                     "texto_identidade_bruto": "Um vórtice de gelo negro e gritos congelados. A Nevasca não tem um núcleo sólido; ela é o próprio desespero termodinâmico. Seu frio não adormece a dor, ele a cristaliza e a torna eterna na mente de suas vítimas.",
                     "texto_historia_bruto": "A Instalação 04 caiu porque a Nevasca decidiu que ali seria o túmulo deles. Henrique sempre odiou o frio da base. Quando o alarme soou, o frio invadiu os pulmões de todos. Geovana sobreviveu porque seu ódio queimava mais que o zero absoluto.",
-                    "texto_mecanicas_bruto": "Chefão de área. O mapa inteiro se torna hostil, com zonas de nevasca intensa que causam morte por hipotermia anômala em segundos. É necessário destruir os núcleos de frio errantes para abrir janelas de calor onde ela fica vulnerável.",
+                    "texto_mecanicas_bruto": "Chefão de área. Só o Sopro Congelante, o Congelamento Súbito e a Nevasca do Sentinela congelam. Os outros golpes empilham geada: cada carga tira 10% da velocidade, até 4 cargas, e uma carga derrete a cada 3 s sem novo acerto. As Estalactites do Palácio caem em xadrez (pise onde a primeira leva já caiu) e o Tobogã Imperial manda soldados pinguins de barriga em faixas (fique nos vãos). Essas duas só ferem.",
                     "sprite_ou_textura": "boss2",
                     "icone": "",
                     "cor": {
@@ -2905,7 +2996,7 @@
                         "mechanics": "Usa vento, gelo, zonas seguras e congelamento. A luta e leitura de arena, nao corrida cega.",
                         "identity_text": "Um vórtice de gelo negro e gritos congelados. A Nevasca não tem um núcleo sólido; ela é o próprio desespero termodinâmico. Seu frio não adormece a dor, ele a cristaliza e a torna eterna na mente de suas vítimas.",
                         "history_text": "A Instalação 04 caiu porque a Nevasca decidiu que ali seria o túmulo deles. Henrique sempre odiou o frio da base. Quando o alarme soou, o frio invadiu os pulmões de todos. Geovana sobreviveu porque seu ódio queimava mais que o zero absoluto.",
-                        "mechanics_text": "Chefão de área. O mapa inteiro se torna hostil, com zonas de nevasca intensa que causam morte por hipotermia anômala em segundos. É necessário destruir os núcleos de frio errantes para abrir janelas de calor onde ela fica vulnerável.",
+                        "mechanics_text": "Chefão de área. Só o Sopro Congelante, o Congelamento Súbito e a Nevasca do Sentinela congelam. Os outros golpes empilham geada: cada carga tira 10% da velocidade, até 4 cargas, e uma carga derrete a cada 3 s sem novo acerto. As Estalactites do Palácio caem em xadrez (pise onde a primeira leva já caiu) e o Tobogã Imperial manda soldados pinguins de barriga em faixas (fique nos vãos). Essas duas só ferem.",
                         "field_note": "Nota de Geovana: Eu parei de tremer no segundo dia. Agora, sou eu quem traz o inferno.",
                         "source_type": "JOGO ATUAL",
                         "classification": "Centro frio da segunda ruptura",

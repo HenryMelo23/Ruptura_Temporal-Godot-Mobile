@@ -9,15 +9,24 @@ Saida:
       (a presentation usa as mesmas constantes para ancorar os pes)
   assets/sprites/rift_fx/<nome>_<n>.png
       caixa = uniao dos quadros de cada grupo animado (escala estavel).
-Uso: python3 tools/rift_slice.py [raiz_do_projeto]
+Uso:
+  python3 tools/rift_slice.py [raiz_do_projeto]
+  python3 tools/rift_slice.py --acorrentada [raiz_do_projeto]
+
+O modo --acorrentada le as folhas aprovadas em
+.agent_logs/codex_fx/sheets/acorrentada_v2/ e grava os mesmos estados com o
+prefixo acorrentada_, sem substituir os quadros da Geovana base.
 """
 import os, sys
 from PIL import Image
 
-ROOT = sys.argv[1] if len(sys.argv) > 1 else os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-SRC = os.path.join(ROOT, ".agent_logs", "codex_umbra")
+ARGS = [arg for arg in sys.argv[1:] if arg != "--acorrentada"]
+ACORRENTADA = "--acorrentada" in sys.argv[1:]
+ROOT = ARGS[0] if ARGS else os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+SRC = os.path.join(ROOT, ".agent_logs", "codex_fx", "sheets", "acorrentada_v2") if ACORRENTADA else os.path.join(ROOT, ".agent_logs", "codex_umbra")
 OUT_CHAR = os.path.join(ROOT, "assets", "sprites", "player", "rift")
 OUT_FX = os.path.join(ROOT, "assets", "sprites", "rift_fx")
+CHAR_PREFIX = "acorrentada_" if ACORRENTADA else ""
 
 BOX_W = 1.20
 BOX_H = 1.34
@@ -80,7 +89,7 @@ def char_sheet(name, cols, rows, count, mapping, ref_index, s_override=None):
         canvas = Image.new("RGBA", (round(bw), round(bh)), (0, 0, 0, 0))
         canvas.paste(cell, (round(-left), round(-top)), cell)
         canvas = canvas.resize((ow, oh), Image.LANCZOS)
-        save(canvas, os.path.join(OUT_CHAR, "%s_%s_%d.png" % (mood, phase, n)))
+        save(canvas, os.path.join(OUT_CHAR, "%s%s_%s_%d.png" % (CHAR_PREFIX, mood, phase, n)))
     print("%s: S=%d feet=%d cx=%.0f -> %d quadros (%d passam da caixa)" % (name, S, feet, cx, len(mapping), clipped))
     return S
 
@@ -119,18 +128,22 @@ def fx_groups(name, cols, rows, groups, fx_scale, anchors):
 
 if __name__ == "__main__":
     for mood in ("scared", "resigned", "stylish"):
-        char_sheet("rift_%s.png" % mood, 6, 5, 26, char_mapping(mood), 0)
-    char_sheet("rift_ejected.png", 4, 2, 7, {i: ("ejected", "emerge", i) for i in range(7)}, 6, 285)
-    fx_groups("rift_fx_tear.png", 4, 4, {
-        "tear": list(range(0, 11)),
-        "floor_hole": [11, 12, 13, 14, 15],
-    }, 0.75, {})
-    fx_groups("rift_fx_impact.png", 5, 4, {
-        "dust": [0, 1, 2, 3],
-        "shock": [4, 5, 6, 7],
-        "flash": [8, 9, 10],
-        "ring": [11, 12, 13],
-        "speed": [14, 15, 16],
-        "stars": [17], "sweat": [18], "sigh": [19],
-    }, 0.75, {"dust": "bottom"})
-    fx_groups("rift_fx_tunnel.png", 2, 2, {"tunnel": [0, 1, 2, 3]}, 0.85, {})
+        # O primeiro quadro de stylish e uma corrida inclinada. O quadro 10 e
+        # a primeira pose ereta e portanto e a referencia de escala correta.
+        ref_index = 10 if ACORRENTADA and mood == "stylish" else 0
+        char_sheet("rift_%s.png" % mood, 6, 5, 26, char_mapping(mood), ref_index)
+    char_sheet("rift_ejected.png", 4, 2, 7, {i: ("ejected", "emerge", i) for i in range(7)}, 6)
+    if not ACORRENTADA:
+        fx_groups("rift_fx_tear.png", 4, 4, {
+            "tear": list(range(0, 11)),
+            "floor_hole": [11, 12, 13, 14, 15],
+        }, 0.75, {})
+        fx_groups("rift_fx_impact.png", 5, 4, {
+            "dust": [0, 1, 2, 3],
+            "shock": [4, 5, 6, 7],
+            "flash": [8, 9, 10],
+            "ring": [11, 12, 13],
+            "speed": [14, 15, 16],
+            "stars": [17], "sweat": [18], "sigh": [19],
+        }, 0.75, {"dust": "bottom"})
+        fx_groups("rift_fx_tunnel.png", 2, 2, {"tunnel": [0, 1, 2, 3]}, 0.85, {})

@@ -71,7 +71,7 @@ func blocks_damage(source: String) -> bool:
 func begin(pustule: Dictionary) -> bool:
 	if core == null or bool(core.is_dead):
 		return false
-	if core.henry_incendiary_ability_controller.is_spin_invulnerable() or core.henry_colossus_ability_controller.is_leap_invulnerable():
+	if core.henry_incendiary_ability_controller.is_spin_invulnerable() or core.henry_colossus_ability_controller.is_leap_invulnerable() or core.acorrentada.airborne():
 		return false
 	active = true
 	source_uid = int(pustule.get("uid", -1))

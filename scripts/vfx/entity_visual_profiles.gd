@@ -474,6 +474,8 @@ static func _should_flip_player_sprite(game: Node2D) -> bool:
 	if game.manifestation_key == "lacerante":
 		# Dedicated left poses preserve the anatomical side of the eyepatch.
 		return false
+	if game.manifestation_key == "acorrentada" and RTAcorrentadaSprites.flip_override(game) >= 0:
+		return RTAcorrentadaSprites.flip_override(game) == 1
 	var move = game._read_move()
 	if game.lacerante_preparing and move.length() <= 0.12:
 		return game.lacerante_prepare_dir.x < -0.1
@@ -562,6 +564,8 @@ static func _player_draw_profile(game: Node2D) -> Dictionary:
 		return {"preserve_height": true, "height": henry_height, "offset": Vector2.ZERO}
 	if game.manifestation_key == "lacerante":
 		return {"preserve_height": true, "height": game.LaceranteSprites.draw_height(game, game._player_texture()), "offset": Vector2.ZERO}
+	if game.manifestation_key == "acorrentada" and RTAcorrentadaSprites.is_own(game._player_texture()):
+		return RTGeovanaV2.draw_profile()
 	if game.manifestation_key == "prismatica":
 		return {"preserve_height": true, "height": 84.0, "offset": Vector2.ZERO}
 	if game.manifestation_key == "parasitica":

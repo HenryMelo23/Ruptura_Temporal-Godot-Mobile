@@ -8,7 +8,7 @@ const CHIPS := {
 	"Espectro Elétrico": ["ORBE 10s", "+8% VEL"],
 	"Eco da Ruína": ["-10% DANO", "3 GOLPES"],
 	"Fé Emaculada": ["18% ABATE", "ZERA RECARGAS"],
-	"Tornozeleira de Chumbo": ["-60% VEL", "2s/CÓPIA"],
+	"Tornozeleira de Chumbo": ["-60% VEL", "+2s/ACÚM"],
 	"Disparo Vital": ["+5% CRIT", "CURA 8"],
 	"Último Impulso": ["+18% VEL", "0,6s", "ATÉ +85%"],
 	"Sangue Coagulado": ["+1 VIDA/ABATE", "ATÉ 100"],

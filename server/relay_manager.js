@@ -1497,7 +1497,8 @@ const PLAYER_PROGRESS_ALWAYS_CARDS = [
   "Speed Atack", "Teleporte", "Defesa", "Sorte", "orbita_coletora"
 ];
 const PLAYER_PROGRESS_ALWAYS_MANIFESTATIONS = ["eletrica"];
-const PLAYER_PROGRESS_ALWAYS_SPECTERS = ["impulsiva"];
+// 04/12: o jogo comeca sem espectro; a Impulsiva e o primeiro desafio.
+const PLAYER_PROGRESS_ALWAYS_SPECTERS = [];
 const PLAYER_PROGRESS_RULES = {
   cards: {
     "Trembo": { metric: "survive_seconds", target: 1800 },
@@ -1548,16 +1549,18 @@ const PLAYER_PROGRESS_RULES = {
   },
 	manifestations: {
 		lacerante: { metric: "enemy_kills", target: 250 },
-		prismatica: { metric: "boss_kills", target: 1 },
-		parasitica: { metric: "phase_reached", target: 6 },
-		gravitante: { metric: "phase_reached", target: 4 }
+		// 04/12: Pai-Rato, Capitao e desvios na Sapopeia (melhor partida).
+		prismatica: { metric: "sapopeia_dodges", target: 20 },
+		parasitica: { metric: "pai_rato_kills", target: 1 },
+		gravitante: { metric: "capitao_kills", target: 1 }
   },
   specters: {
+    impulsiva: { metric: "kill_streak_no_damage", target: 12 },
     racional: { metric: "stationary_seconds", target: 150, all: [{ metric: "survive_seconds", target: 900 }] },
     devota: { metric: "healing_events", target: 25 },
     vanguarda: { metric: "damage_taken_events", target: 45, all: [{ metric: "phase_reached", target: 2 }] },
     insana: { metric: "shots_fired", target: 650 },
-    voraz: { metric: "enemy_kills", target: 420 },
+    voraz: { metric: "capitao_kills", target: 1 },
     nula: { metric: "survive_seconds", target: 1800 },
     abissal: { metric: "phase_reached", target: 6 },
     profetica: { metric: "boss_kills", target: 2 },
@@ -1565,7 +1568,7 @@ const PLAYER_PROGRESS_RULES = {
     crepuscular: { metric: "phase_reached", target: 4 },
     peregrino: { metric: "phase_reached", target: 3 },
     equilibrista: { metric: "survive_seconds", target: 2400 },
-    avarento: { metric: "shop_purchases", target: 30 },
+    avarento: { metric: "points_held", target: 8000 },
     oportunista: { metric: "abilities_used", target: 220 }
   }
 };
@@ -1624,10 +1627,13 @@ function ruleComplete(rule, progress) {
   return true;
 }
 
-function recomputePlayerUnlocks(progress) {
-  const cards = new Set(PLAYER_PROGRESS_ALWAYS_CARDS);
-  const manifestations = new Set(PLAYER_PROGRESS_ALWAYS_MANIFESTATIONS);
-  const specters = new Set(PLAYER_PROGRESS_ALWAYS_SPECTERS);
+// Desbloqueio ja conquistado nunca volta a trancar quando uma regra muda:
+// o conjunto anterior (previous) entra na uniao.
+function recomputePlayerUnlocks(progress, previous = {}) {
+  const kept = previous && typeof previous === "object" ? previous : {};
+  const cards = new Set([...PLAYER_PROGRESS_ALWAYS_CARDS, ...(Array.isArray(kept.cards) ? kept.cards : [])]);
+  const manifestations = new Set([...PLAYER_PROGRESS_ALWAYS_MANIFESTATIONS, ...(Array.isArray(kept.manifestations) ? kept.manifestations : [])]);
+  const specters = new Set([...PLAYER_PROGRESS_ALWAYS_SPECTERS, ...(Array.isArray(kept.specters) ? kept.specters : [])]);
   for (const [key, rule] of Object.entries(PLAYER_PROGRESS_RULES.cards)) if (ruleComplete(rule, progress)) cards.add(key);
   for (const [key, rule] of Object.entries(PLAYER_PROGRESS_RULES.manifestations)) if (ruleComplete(rule, progress)) manifestations.add(key);
   for (const [key, rule] of Object.entries(PLAYER_PROGRESS_RULES.specters)) if (ruleComplete(rule, progress)) specters.add(key);
@@ -1683,11 +1689,16 @@ function metricLimit(metric, maxMode) {
     if (metric === "survive_seconds") return 21600;
     if (metric === "phase_reached") return 16;
     if (metric === "unique_cards_bought") return 128;
+    if (metric === "sapopeia_dodges") return 400;
+    if (metric === "kill_streak_no_damage") return 20000;
+    if (metric === "points_held") return 1000000000;
     return 0;
   }
   return {
     enemy_kills: 20000,
     boss_kills: 32,
+    pai_rato_kills: 32,
+    capitao_kills: 32,
     umbra_victories: 1,
     shop_purchases: 200,
     shop_rerolls: 400,
@@ -1765,7 +1776,7 @@ function applyPlayerProgressEvent(identity, event) {
   if (eventVersion >= 2) identity.lastEventSequenceByDevice[deviceId] = clientSequence;
   identity.version = Math.max(1, Math.floor(safeNumber(identity.version, 1))) + 1;
   identity.updatedAt = new Date().toISOString();
-  identity.unlocked = recomputePlayerUnlocks(identity.progress || {});
+  identity.unlocked = recomputePlayerUnlocks(identity.progress || {}, identity.unlocked);
   return { ok: true, eventId };
 }
 

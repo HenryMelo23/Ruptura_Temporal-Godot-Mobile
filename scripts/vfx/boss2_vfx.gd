@@ -1,6 +1,8 @@
 extends RefCounted
 ## Local rendering only. All footprints and impact times come from combat state.
 
+const SkillVFX = preload("res://scripts/vfx/boss2_skill_vfx.gd")
+
 const INK := Color(0.015, 0.045, 0.12, 0.94)
 const ICE := Color(0.22, 0.84, 1.0, 0.95)
 const LIGHT := Color(0.9, 1.0, 1.0, 0.98)
@@ -22,6 +24,12 @@ static func crystal(c: CanvasItem, p: Vector2, dir: Vector2, size: float, alpha:
 	c.draw_polyline(points, Color(ICE, alpha), 2.0)
 	c.draw_colored_polygon(PackedVector2Array([p + tip, p, p - side]), Color(0.72, 0.98, 1.0, alpha))
 	c.draw_line(p - tip * 0.5, p + tip * 0.85, Color(LIGHT, alpha), 1.5)
+
+
+## Lasca do Escudo de Cristal: menor e sem rastro escuro (so empilha geada).
+static func frost_chip(c: CanvasItem, p: Vector2, dir: Vector2) -> void:
+	c.draw_line(p - dir * 22.0, p, Color(0.62, 0.94, 1.0, 0.5), 3.0)
+	crystal(c, p, dir, 10.0, 0.9)
 
 
 static func trajectory(c: CanvasItem, origin: Vector2, dir: Vector2, length: float, time: float, alpha: float) -> void:
@@ -138,6 +146,10 @@ static func attack(g: Node2D, data: Dictionary, camera: Vector2, low: bool) -> v
 	var origin: Vector2 = g.boss_pos - camera
 	var t: float = g.time_alive
 	match String(data["kind"]):
+		"icicle_curtain":
+			SkillVFX.icicle_curtain(g, data, camera, t, low)
+		"penguin_toboggan":
+			SkillVFX.toboggan(g, data, camera, t, low)
 		"ice_pillar", "flash_freeze":
 			target(g, Vector2(data["target"]) - camera, float(data["radius"]), age, warn, low, data["kind"] == "ice_pillar")
 		"hunt_mark":

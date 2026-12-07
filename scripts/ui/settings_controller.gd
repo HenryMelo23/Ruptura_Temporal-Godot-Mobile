@@ -130,6 +130,9 @@ static func _handle_gameplay_settings_touch(game: Node, pos: Vector2, viewport: 
 	elif game.settings_buttons["tutorial"].has_point(pos):
 		game._close_gameplay_cheat_popup()
 		game._set_run_tutorial_enabled(not game.run_tutorial_enabled)
+	elif game.settings_buttons.has("entry_scene") and game.settings_buttons["entry_scene"].has_point(pos):
+		game._close_gameplay_cheat_popup()
+		game._manifest_entry().set_pref(not game._manifest_entry().pref_on)
 	elif game.settings_buttons["gameplay_cheat"].has_point(pos):
 		game._open_gameplay_cheat_popup()
 	elif game.settings_buttons.has("haptics") and game.settings_buttons["haptics"].has_point(pos):
@@ -311,6 +314,7 @@ static func _settings_gameplay_key(game: Node, event: InputEventKey) -> void :
 			"dialogue_text": RTDialogueTextScale.adjust(game, 1, true)
 			"fps": game.show_fps_counter = not game.show_fps_counter
 			"tutorial": game._set_run_tutorial_enabled(not game.run_tutorial_enabled, false)
+			"entry_scene": game._manifest_entry().set_pref(not game._manifest_entry().pref_on)
 			"haptics": game.haptics_enabled = not game.haptics_enabled
 			"ui_platform_profile": game._cycle_ui_platform_override()
 			"qa_stream_quality": game._cycle_qa_stream_quality_mode()
@@ -330,6 +334,7 @@ static func _settings_gameplay_key(game: Node, event: InputEventKey) -> void :
 			"desktop_attack_aim": game._cycle_desktop_attack_aim_mode(-1)
 			"desktop_hud_scale": game._cycle_desktop_hud_scale(-1)
 			"tutorial": game._set_run_tutorial_enabled(false, false)
+			"entry_scene": game._manifest_entry().set_pref(false)
 			"ui_platform_profile": game._cycle_ui_platform_override(-1)
 			"qa_stream_quality": game._cycle_qa_stream_quality_mode(-1)
 		game._save_config()
@@ -345,6 +350,7 @@ static func _settings_gameplay_key(game: Node, event: InputEventKey) -> void :
 			"desktop_attack_aim": game._cycle_desktop_attack_aim_mode(1)
 			"desktop_hud_scale": game._cycle_desktop_hud_scale(1)
 			"tutorial": game._set_run_tutorial_enabled(true, false)
+			"entry_scene": game._manifest_entry().set_pref(true)
 			"ui_platform_profile": game._cycle_ui_platform_override(1)
 			"qa_stream_quality": game._cycle_qa_stream_quality_mode(1)
 		game._save_config()

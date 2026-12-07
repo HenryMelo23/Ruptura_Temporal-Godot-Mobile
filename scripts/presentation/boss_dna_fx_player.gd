@@ -192,7 +192,7 @@ static func draw_world(game: Node2D, camera: Vector2) -> void:
 	var t: float = float(game.time_alive)
 	var view_size: Vector2 = game.get_viewport_rect().size
 	var view := Rect2(camera, view_size).grow(CULL_MARGIN)
-	_draw_tide(game, dna, view_size, t)
+	_draw_tide(game, dna, camera, view_size, t)
 	for orbit in dna.orbits:
 		_draw_orbit(game, camera, dna, orbit, t)
 	_draw_frozen(game, camera, view, dna, t)
@@ -202,27 +202,58 @@ static func draw_world(game: Node2D, camera: Vector2) -> void:
 	_draw_rewind(game, camera, dna, t, art_casts.has("distorcao_relogio"))
 
 
-static func _draw_tide(game: Node2D, dna: RTBossDnaController, view: Vector2, t: float) -> void:
+## Mare Cosmica (04/12): mais opaca e PARADA NO MUNDO. As faixas ficam numa
+## grade de coordenadas do mundo (so os quadros da arte se mexem), limitada ao
+## mapa; a camera anda por cima delas. Antes eram desenhadas na tela e
+## deslizavam junto com a camera, com alpha 0,42.
+const TIDE_ALPHA := 0.72
+const TIDE_FALLBACK_ALPHA := 0.26
+const TIDE_SCALE := 0.9
+const TIDE_TILE := Vector2(512.0, 128.0) * TIDE_SCALE
+const TIDE_ROW_PITCH := TIDE_TILE.y * 1.6
+
+
+## Centros (no MUNDO) das faixas que aparecem na tela com a camera em
+## `camera`. A grade nao depende da camera: so o recorte visivel muda.
+static func tide_tile_centers(camera: Vector2, view: Vector2, world_size: Vector2) -> Array[Vector2]:
+	var out: Array[Vector2] = []
+	var area := Rect2(camera, view).grow(TIDE_TILE.x * 0.5).intersection(Rect2(Vector2.ZERO, world_size).grow(TIDE_TILE.y * 0.5))
+	if area.size.x <= 0.0 or area.size.y <= 0.0:
+		return out
+	var row_from: int = int(floor(area.position.y / TIDE_ROW_PITCH))
+	var row_to: int = int(ceil(area.end.y / TIDE_ROW_PITCH))
+	for row in range(row_from, row_to + 1):
+		var y: float = (float(row) + 0.5) * TIDE_ROW_PITCH
+		# Linhas impares meio passo deslocadas: a mare nao vira xadrez.
+		var shift: float = TIDE_TILE.x * 0.5 if posmod(row, 2) == 1 else 0.0
+		var col_from: int = int(floor((area.position.x - shift) / TIDE_TILE.x))
+		var col_to: int = int(ceil((area.end.x - shift) / TIDE_TILE.x))
+		for col in range(col_from, col_to + 1):
+			out.append(Vector2((float(col) + 0.5) * TIDE_TILE.x + shift, y))
+	return out
+
+
+static func _draw_tide(game: Node2D, dna: RTBossDnaController, camera: Vector2, view: Vector2, t: float) -> void:
 	if dna.slow_all_timer <= 0.0:
 		return
 	var color := _color("mare_cosmica")
 	var fade: float = clampf(dna.slow_all_timer, 0.0, 1.0)
+	var world_size: Vector2 = Vector2(game.WORLD_SIZE)
 	var name := first_for("mare_cosmica", "faixa")
 	if name != "" and has(name):
-		# Faixas da mare atravessando a tela, alternando o sentido.
-		var band_h: float = 128.0 * 0.9
-		var rows: int = int(ceil(view.y / (band_h * 1.6))) + 1
-		for row in range(rows):
-			var y: float = fposmod(float(row) * band_h * 1.6 + t * 22.0, view.y + band_h) - band_h * 0.5
-			var x: float = fposmod(t * (60.0 if row % 2 == 0 else -60.0), 512.0 * 0.9)
-			var col := -1.0
-			while col * 512.0 * 0.9 - x < view.x + 512.0:
-				draw_anim(game, name, Vector2(col * 512.0 * 0.9 + x + 256.0 * 0.9, y), t + float(row) * 0.3, 0.9, Color(1.0, 1.0, 1.0, 0.42 * fade))
-				col += 1.0
+		for center in tide_tile_centers(camera, view, world_size):
+			draw_anim(game, name, center - camera, t + fposmod(center.y, 7.0) * 0.3, TIDE_SCALE, Color(1.0, 1.0, 1.0, TIDE_ALPHA * fade))
 		return
-	for band in range(6):
-		var y2: float = fposmod(t * 40.0 + float(band) * view.y / 6.0, view.y)
-		game.draw_rect(Rect2(0.0, y2, view.x, 10.0), Color(color.r, color.g, color.b, 0.12 * fade), true)
+	# Sem arte: listras fixas no chao do mundo, recortadas pelo mapa.
+	var left: float = maxf(0.0, camera.x)
+	var right: float = minf(world_size.x, camera.x + view.x)
+	if right <= left:
+		return
+	var pitch: float = TIDE_ROW_PITCH * 0.5
+	var band: int = int(floor(maxf(0.0, camera.y) / pitch))
+	while float(band) * pitch <= minf(world_size.y, camera.y + view.y):
+		game.draw_rect(Rect2(Vector2(left, float(band) * pitch) - camera, Vector2(right - left, 12.0)), Color(color.r, color.g, color.b, TIDE_FALLBACK_ALPHA * fade), true)
+		band += 1
 
 
 static func _draw_zone(game: Node2D, camera: Vector2, view: Rect2, zone: Dictionary, t: float) -> void:

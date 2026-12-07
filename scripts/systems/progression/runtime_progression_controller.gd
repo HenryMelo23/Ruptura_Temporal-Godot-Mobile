@@ -113,6 +113,7 @@ func apply_score_delta(amount: int, broadcast: = true, event_id: String = "") ->
 		return
 	core.score = max(0, core.score + amount)
 	core.score_total = max(0, core.score_total + amount)
+	core.unlock_challenges.on_score_changed(core)
 	if amount > 0:
 		core.run_points_earned += amount
 	else:

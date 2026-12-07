@@ -1,10 +1,11 @@
 extends SceneTree
 
-const EXPECTED_KEYS: Array[String] = ["eletrica", "lacerante", "prismatica", "parasitica", "gravitante"]
+const EXPECTED_KEYS: Array[String] = ["eletrica", "lacerante", "prismatica", "parasitica", "gravitante", "acorrentada"]
 const ManifestationRosterSaveMigration = preload("res://scripts/systems/save/manifestation_roster_save_migration.gd")
+## 05/12: "acorrentada" voltou como manifestacao nova (nao e mais chave removida).
 const REMOVED_KEYS: Array[String] = [
 	"retornante", "ancorada", "cartografica", "mnesica", "ressonante",
-	"contratual", "acorrentada", "eclipsada", "bombastica", "necronada"
+	"contratual", "eclipsada", "bombastica", "necronada"
 ]
 const LEGACY_KEYS: Array[String] = [
 	"eletrica", "lacerante", "prismatica", "retornante", "parasitica",
@@ -36,7 +37,7 @@ func _run() -> void:
 	var roster: Array[String] = _keys(game.MANIFESTATIONS)
 	_check(roster == EXPECTED_KEYS, "official_roster=" + str(roster))
 	_check(_keys(game._manifest_selection_visible_items(false)) == EXPECTED_KEYS, "selection_roster_drift")
-	_check(game.MANIFESTATION_UNLOCK_RULES.keys().size() == 4, "unlock_rule_count")
+	_check(game.MANIFESTATION_UNLOCK_RULES.keys().size() == 5, "unlock_rule_count")
 	for key in EXPECTED_KEYS:
 		_check(key == "eletrica" or game.MANIFESTATION_UNLOCK_RULES.has(key), "missing_unlock_rule=" + key)
 	for key in REMOVED_KEYS:
@@ -70,7 +71,7 @@ func _run() -> void:
 	_check(int(henry_fields.get("selected_manifestation", -1)) == game.HENRY_SELECTION_INDEX, "henry_selection_changed")
 	_check(String(henry_fields.get("manifestation_key", "")) == "colosso", "henry_mutation_changed")
 
-	print("MANIFESTATION_ROSTER_SMOKE_OK roster=5 catalog=5 migration=15 henry_preserved=true")
+	print("MANIFESTATION_ROSTER_SMOKE_OK roster=6 catalog=6 migration=15 henry_preserved=true")
 	_cleanup(0)
 
 func _cleanup(code: int) -> void:

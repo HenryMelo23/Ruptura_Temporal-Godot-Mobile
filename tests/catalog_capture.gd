@@ -37,29 +37,29 @@ func _run() -> void:
 	game._finish_startup_thanks()
 	game.mode = "catalog"
 	game.catalog_detail_open = false
-	for tab in [1, 6, 4]:
+	for tab in [1, 5, 3]:
 		game._catalog_reset_tab(tab)
 		await _shot("lista_tab%d" % tab, Vector2i(1280, 720))
 	game._catalog_reset_tab(1)
 	game.catalog_subfilter = "3"
 	await _shot("lista_filtro_catedral", Vector2i(1280, 720))
-	game._catalog_reset_tab(6)
+	game._catalog_reset_tab(5)
 	game.catalog_scroll_px = 520.0
 	await _shot("lista_rolada", Vector2i(1280, 720))
 	game._catalog_reset_tab(2)
 	game.catalog_selected = 2
 	game.catalog_detail_open = true
 	await _shot("detalhe_chefe", Vector2i(1280, 720))
-	game._catalog_reset_tab(6)
+	game._catalog_reset_tab(5)
 	for i in range(game._catalog_items().size()):
 		if String(game._catalog_items()[i].get("id", "")) == "carta_zero":
 			game.catalog_selected = i
 	game.catalog_detail_open = true
 	await _shot("detalhe_carta", Vector2i(1280, 720))
-	game._catalog_reset_tab(4)
-	game.catalog_selected = 1
+	game._catalog_reset_tab(3)
+	game.catalog_selected = 3
 	game.catalog_detail_open = true
-	await _shot("detalhe_pessoa", Vector2i(1280, 720))
+	await _shot("detalhe_dimensao", Vector2i(1280, 720))
 	game.catalog_detail_open = false
 	game._catalog_reset_tab(1)
 	await _shot("lista_celular", Vector2i(960, 540))

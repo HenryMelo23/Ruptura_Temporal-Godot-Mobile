@@ -23,8 +23,12 @@ func _run() -> void:
 	_check(game._net_world_sync_interval_ms() > game.NET_WORLD_SYNC_INTERVAL_MS, "high RTT did not reduce world packet pressure")
 	_check(game._net_world_payload_bytes() < 200, "empty world snapshot should stay compact")
 	_check(game.RTTransportStateScript.budget_interval_ms(19864, game.NET_WORLD_BUDGET_BYTES_PER_SEC, game.NET_WORLD_SYNC_INTERVAL_MS) >= 66, "large snapshots were not paced by payload budget")
+	# Valores variados como numa partida: dicionarios vazios comprimem com ZSTD
+	# para menos de um bloco e nao exercitariam a fragmentacao.
+	var fixture_rng := RandomNumberGenerator.new()
+	fixture_rng.seed = 71
 	for _index in range(120):
-		game.enemies.append({})
+		game.enemies.append({"uid": 9000 + _index, "pos": Vector2(fixture_rng.randf_range(0.0, 4000.0), fixture_rng.randf_range(0.0, 4000.0)), "hp": fixture_rng.randf_range(1.0, 300.0), "max_hp": 300.0, "phase": fixture_rng.randf() * TAU})
 	for _index in range(80):
 		game.enemy_bullets.append({})
 	_check(game._net_world_payload_bytes() >= 19800, "large world payload estimate was unexpectedly small")

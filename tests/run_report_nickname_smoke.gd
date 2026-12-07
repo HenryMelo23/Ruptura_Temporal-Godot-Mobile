@@ -11,6 +11,8 @@ func _initialize() -> void:
 
 func _run() -> void:
 	assert(game._sanitize_player_nickname("  @Geo QA!!\n") == "Geo QA")
+	assert(game._sanitize_player_nickname("LEO XIV") == "LEÃO XIV")
+	assert(game._sanitize_player_nickname("LEÃO XIV") == "LEÃO XIV")
 	assert(game._is_allowed_discord_webhook("https://discord.com/api/webhooks/1/token"))
 	assert(not game._is_allowed_discord_webhook("https://example.com/hook"))
 	game.gameplay_cheat_text = "QA231021"

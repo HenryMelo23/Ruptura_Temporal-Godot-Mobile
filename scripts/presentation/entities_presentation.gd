@@ -546,7 +546,7 @@ static func _draw_player(game: Node2D, camera: Vector2) -> void :
 	var tex = game._player_texture()
 	var ground_center = game.player_pos - camera
 	var colossus_leap_height: float = game.henry_colossus_ability_controller.leap_visual_height() if game.active_character_key == game.CHARACTER_HENRY else 0.0
-	var center = ground_center + Vector2(0.0, -colossus_leap_height)
+	var center = ground_center + Vector2(0.0, -colossus_leap_height - RTAcorrentadaChainPresentation.draw_ground(game, camera))
 	var profile = game._player_draw_profile()
 	var move = game._read_move()
 	if game.active_character_key == game.CHARACTER_HENRY and game.player_freeze_visual_timer > 0.0:
@@ -579,7 +579,7 @@ static func _draw_player(game: Node2D, camera: Vector2) -> void :
 			game.draw_texture_rect(tex, Rect2(pos, draw_size), false, shadow_color)
 		game.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 
-	var player_modulate = Color(1.0, 1.0, 1.0, game.skirmish_items_controller.player_alpha())
+	var player_modulate = Color(1.0, 1.0, 1.0, game.skirmish_items_controller.player_alpha()) * RTAcorrentadaChainPresentation.body_tint(game)
 	if bool(profile.get("preserve_height", false)):
 		game._draw_entity_by_height_rotated(tex, center + profile["offset"], float(profile.get("height", game.PLAYER_DRAW_LACERAR_HEIGHT)), rotation, player_modulate, flip_h)
 	else:
@@ -588,6 +588,7 @@ static func _draw_player(game: Node2D, camera: Vector2) -> void :
 		else:
 			game._draw_entity_stretched_rotated(tex, center + profile["offset"], profile["size"], rotation, player_modulate, flip_h)
 	HenryQuimeraPresentation.draw_local(game, tex, center, profile, rotation, player_modulate, flip_h)
+	RTAcorrentadaChainPresentation.draw_chains(game, camera)
 	PlayerStatusVfx.draw(game, center)
 	if game.is_multiplayer and game._is_local_run_leader():
 		game._draw_leader_crown(center + Vector2(0.0, -62.0), 0.82, Color(1.0, 0.86, 0.18, 0.95))
@@ -600,6 +601,8 @@ static func _draw_player_start_down(game: Node2D, camera: Vector2) -> bool:
 		return _draw_henry_entry(game, camera)
 	if game._cancel_player_start_down_landing_on_move():
 		return false
+	if game.manifestation_key == "acorrentada":
+		return _draw_acorrentada_start_down(game, camera)
 	var intro_key := "player_start_down"
 	if game.manifestation_key == "lacerante":
 		intro_key = "player_lacerante_start_down"
@@ -650,6 +653,38 @@ static func _draw_player_start_down(game: Node2D, camera: Vector2) -> bool:
 		game._draw_entity_by_height_rotated(tex, center + air_offset + RTGeovanaV2.FEET_OFFSET, RTGeovanaV2.DRAW_HEIGHT, 0.0, Color.WHITE, game._should_flip_player_sprite())
 		return true
 	game._draw_entity_fit(tex, center + air_offset, draw_size, Color.WHITE, game._should_flip_player_sprite())
+	return true
+
+
+static func _draw_acorrentada_start_down(game: Node2D, camera: Vector2) -> bool:
+	var center: Vector2 = game.player_pos - camera
+	var falling: bool = game.player_start_down_fall_timer > 0.0
+	var progress: float
+	var air_offset := Vector2.ZERO
+	if falling:
+		progress = clampf(1.0 - game.player_start_down_fall_timer / game.PLAYER_START_DOWN_FALL_TIME, 0.0, 1.0)
+		var eased := 1.0 - pow(1.0 - progress, 3.0)
+		air_offset.y = -lerpf(game.PLAYER_START_DOWN_HEIGHT, 0.0, eased)
+		var shadow_alpha := lerpf(0.12, 0.38, eased)
+		game.draw_set_transform(center + Vector2(0.0, 40.0), 0.0, Vector2(1.0 + eased * 0.55, 0.26 + eased * 0.12))
+		game.draw_circle(Vector2.ZERO, lerpf(18.0, 42.0, eased), Color(0.0, 0.0, 0.0, shadow_alpha))
+		game.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+	else:
+		progress = clampf(1.0 - game.player_start_down_landing_timer / game.PLAYER_START_DOWN_LAND_TIME, 0.0, 1.0)
+		game.draw_set_transform(center + Vector2(0.0, 40.0), 0.0, Vector2(1.35, 0.32))
+		game.draw_circle(Vector2.ZERO, 40.0, Color(0.0, 0.0, 0.0, 0.36))
+		game.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+	var tex: Texture2D = RTAcorrentadaSprites.start_down_texture(falling, progress)
+	if tex == null:
+		return false
+	game._draw_entity_by_height_rotated(
+		tex,
+		center + air_offset + RTAcorrentadaSprites.FEET_OFFSET,
+		RTAcorrentadaSprites.DRAW_HEIGHT,
+		0.0,
+		Color.WHITE,
+		false
+	)
 	return true
 
 

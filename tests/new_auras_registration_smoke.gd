@@ -32,7 +32,11 @@ func _run(game: Node) -> void:
 			game.unlocked_spectrum_ids[key] = true
 			game.selected_aura = game.AURAS.find(aura)
 			game._start_game()
-			_check(String(game.aura_state.get("name", "")) == String(aura.get("name", "")), "selected aura state mismatch for " + key)
+			if key in game.HIDDEN_UNPOLISHED_SPECTRUM_KEYS:
+				# Espectros escondidos ate o polimento: a partida nao os equipa.
+				_check(String(game.aura_state.get("name", "")) != String(aura.get("name", "")), "hidden spectrum was equipped: " + key)
+			else:
+				_check(String(game.aura_state.get("name", "")) == String(aura.get("name", "")), "selected aura state mismatch for " + key)
 			_check(game._aura_color() != Color.WHITE, "missing aura color for " + key)
 			var details: Dictionary = game._aura_details(String(aura.get("name", "")))
 			_check(String(details.get("funcao", "")).length() > 20, "missing details for " + key)

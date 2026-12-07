@@ -18,6 +18,9 @@ func _initialize() -> void:
 
 func _configure_phase1() -> void:
 	game._start_game()
+	# O sandbox de saves pode vir com o volume geral zerado; o smoke precisa ouvir.
+	game.vol_master = 1.0
+	game.vol_sfx = 1.0
 	game.current_phase = 1
 	game.mode = "game"
 	game.boss_active = true

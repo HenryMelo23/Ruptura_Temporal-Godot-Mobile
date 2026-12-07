@@ -2,6 +2,7 @@ extends RefCounted
 const CombatTextPresentation = preload("res://scripts/presentation/combat_text_presentation.gd")
 const Lightning = preload("res://scripts/presentation/lightning_presentation.gd")
 const UmbraKnowledgePresentation = preload("res://scripts/presentation/umbra_knowledge_presentation.gd")
+const DimensionNames = preload("res://scripts/catalog/dimension_names.gd")
 
 # Draws through the main CanvasItem; state stays on the host during migration.
 
@@ -605,6 +606,11 @@ static func _draw_gameplay_settings(game: Node2D, viewport: Vector2) -> void :
 	var tutorial_accent = Color(0.0, 1.0, 0.82) if game.run_tutorial_enabled else Color(0.48, 0.52, 0.58)
 	game._draw_gameplay_preference(game.settings_buttons["tutorial"], "PRIMEIRA PARTIDA", "Devolve tutorial, dicas e a historia do Mercador. Desliga sozinho ao fim da partida.", "ON" if game.run_tutorial_enabled else "OFF", tutorial_accent, game.settings_selected == game._gameplay_preference_index("tutorial"))
 	game._draw_toggle_switch(game._shop_mode_toggle_rect(game.settings_buttons["tutorial"]), game.run_tutorial_enabled, tutorial_accent)
+	if game.settings_buttons.has("entry_scene"):
+		var entry_on: bool = game._manifest_entry().pref_on
+		var entry_accent: Color = Color(0.0, 1.0, 0.82) if entry_on else Color(0.48, 0.52, 0.58)
+		game._draw_gameplay_preference(game.settings_buttons["entry_scene"], "CENA DE ENTRADA", "O despertar da Geovana antes da partida. Um toque pula.", "ON" if entry_on else "OFF", entry_accent, game.settings_selected == game._gameplay_preference_index("entry_scene"))
+		game._draw_toggle_switch(game._shop_mode_toggle_rect(game.settings_buttons["entry_scene"]), entry_on, entry_accent)
 	var cheat_value = (game.experimental_phase_controller.phase_label(game.experimental_phase_controller.requested_phase) + " ARMADA") if game.experimental_phase_requested else ("QA ATIVO" if game.qa_data_unlocked else ("ONLINE OK" if game.online_mode_unlocked else (game.gameplay_cheat_text if game.gameplay_cheat_text != "" else "TOQUE E DIGITE")))
 	var cheat_accent = Color(0.34, 0.94, 1.0) if game.experimental_phase_requested else (Color(0.74, 1.0, 0.36) if game.qa_data_unlocked else (Color(0.0, 1.0, 0.82) if game.online_mode_unlocked else Color(0.64, 0.44, 1.0)))
 	if game.gameplay_cheat_focused:
@@ -892,7 +898,7 @@ static func _draw_manifest_footer(game: Node2D, rect: Rect2, aura_view: bool, ac
 	game.draw_rect(rect, Color(0.0, 0.0, 0.0, 0.18), true)
 	game.draw_rect(rect, Color(accent.r, accent.g, accent.b, 0.3), false, 1)
 	var label = "ESCOLHA O ESPECTRO" if aura_view else "PROXIMA ETAPA"
-	var value = String(game.AURAS[game.selected_aura]["name"]).to_upper() if aura_view else "REVELAR ESPECTRO"
+	var value = AuraSystem.display_name(String(game.AURAS[game.selected_aura]["name"])).to_upper() if aura_view else "REVELAR ESPECTRO"
 	if aura_view:
 		game.buttons["aura_prev"] = Rect2(rect.position, Vector2(44.0, rect.size.y))
 		game.buttons["aura_next"] = Rect2(rect.end - Vector2(44.0, rect.size.y), Vector2(44.0, rect.size.y))
@@ -1312,6 +1318,7 @@ static func _draw_manifest_select(game: Node2D, viewport: Vector2) -> void :
 	if game.mode == "manifest":
 		RTBuildSelectPresentation.draw(game, viewport, _geovana_build_model(game))
 		RTQuantumChipUI.draw(game, viewport)
+		game.spectrum_onboarding.draw(game, viewport)
 		if game.manifest_preview_open:
 			game._draw_manifest_preview_popup(viewport, game.MANIFESTATIONS[game.selected_manifestation])
 		if game.manifest_details_open:
@@ -1557,7 +1564,7 @@ static func _geovana_build_model(game: Node2D) -> Dictionary:
 		items.append({
 			"index": index,
 			"key": key,
-			"name": String(entry.get("name", "")),
+			"name": AuraSystem.display_name(String(entry.get("name", ""))) if aura_view else String(entry.get("name", "")),
 			"color": game._manifest_select_item_color(entry, aura_view),
 			"texture": game._manifest_select_item_texture(entry, aura_view),
 			"unlocked": game._manifest_select_item_unlocked(index, aura_view),
@@ -1581,7 +1588,8 @@ static func _geovana_build_model(game: Node2D) -> Dictionary:
 	var keys: Dictionary = {"primary": "manifest_start", "back": "manifest_back", "preview": "manifest_preview", "pick_prefix": "build_pick_", "prev": "build_prev", "next": "build_next", "chips": "build_chips"}
 	if not random_enabled:
 		keys["random"] = "build_random"
-	var primary_label: String = ("INICIAR" if aura_view else "ESCOLHER ESPECTRO") if unlocked else "BLOQUEADO"
+	var no_spectrum: bool = not aura_view and game.SpectrumOnboarding.no_spectrum_run(game)
+	var primary_label: String = ("INICIAR" if aura_view or no_spectrum else "ESCOLHER ESPECTRO") if unlocked else "BLOQUEADO"
 	if random_selected:
 		primary_label = "SORTEAR E INICIAR" if aura_view else "SORTEAR E SEGUIR"
 	return {
@@ -1593,6 +1601,7 @@ static func _geovana_build_model(game: Node2D) -> Dictionary:
 		"dossier": dossier,
 		"locked_text": game._manifest_select_unlock_objective_text(selected, aura_view, true),
 		"summary": ("MANIFESTAÇÃO: " + manifest_name) if aura_view else "",
+		"notice": game.SpectrumOnboarding.notice_text() if no_spectrum else "",
 		"primary_label": primary_label,
 		"primary_enabled": unlocked,
 		"preview_enabled": unlocked and not random_selected and not aura_view and game.manifest_select_stage == game.MANIFEST_STAGE_MANIFESTATION,
@@ -2656,7 +2665,7 @@ static func _draw_run_summary(game: Node2D, area: Rect2, accent: Color, lost: bo
 		["PONTOS GANHOS", game._format_points(game.run_points_earned)],
 		["PONTOS GASTOS", game._format_points(game.run_points_spent)],
 		["ITENS", str(game._deck_total_cards())],
-		["FASE DA QUEDA" if lost else "FASE CONCLUIDA", str(game.current_phase)]
+		["DIMENSÃO DA QUEDA" if lost else "DIMENSÃO CONCLUÍDA", DimensionNames.name_for(int(game.current_phase)).to_upper()]
 	]
 	var knowledge: Dictionary = game.umbra_run_knowledge if not game.umbra_run_knowledge.is_empty() else game.umbra_memory_controller.knowledge_report(game)
 	var knowledge_h: float = clampf(area.size.y * 0.34, 42.0, 76.0)

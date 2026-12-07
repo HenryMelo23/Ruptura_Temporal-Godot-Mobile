@@ -46,7 +46,8 @@ func _run() -> void:
 		game.CARD_ANCORA_ID
 	]
 	for id in ids:
-		var expected_rarity: String = game.CARD_RARITY_RARE if id == game.CARD_TREGUA_ID else game.CARD_RARITY_COMMON
+		# Cinzas da Escolha virou incomum no lote dos 10 itens incomuns.
+		var expected_rarity: String = game.CARD_RARITY_RARE if id == game.CARD_TREGUA_ID else (game.CARD_RARITY_UNCOMMON if id == game.CARD_CINZAS_ID else game.CARD_RARITY_COMMON)
 		var card: Dictionary = _support_card(id, expected_rarity)
 		game._apply_card(card)
 		_check(game._card_count_by_id(id) == 1, id + " did not increment its counter")

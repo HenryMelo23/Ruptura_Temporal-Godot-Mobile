@@ -36,6 +36,8 @@ const AuraSystem = preload("res://scripts/aura_system.gd")
 const CatalogInterface = preload("res://scripts/catalog/catalog_interface.gd")
 # Catalog entries consume the same five-item manifestation roster declared here.
 const CatalogRepository = preload("res://scripts/catalog/catalog_repository.gd")
+const DimensionNames = preload("res://scripts/catalog/dimension_names.gd")
+const SpectrumOnboarding = preload("res://scripts/systems/progression/spectrum_onboarding.gd")
 const CatalogDetails = preload("res://scripts/catalog/catalog_details.gd")
 const RTIntegrityCoreScript = preload("res://scripts/rt_integrity_core.gd")
 const VFXDirectorScript = preload("res://scripts/vfx_director.gd")
@@ -102,8 +104,8 @@ const RuntimeSpriteBatchRendererScript = preload("res://scripts/presentation/run
 
 const DEFAULT_WORLD_SIZE := Vector2(1600, 900)
 var WORLD_SIZE := DEFAULT_WORLD_SIZE
-const GAME_VERSION: = "2.1.7"
-const GAME_VERSION_CODE: = 27700
+const GAME_VERSION: = "2.1.9"
+const GAME_VERSION_CODE: = 27900
 const RUN_MODE_SHOP := "shop"
 const RUN_MODE_DROP := "drop"
 const ContentPackState = preload("res://scripts/systems/content_pack_state.gd")
@@ -160,6 +162,7 @@ const LaceranteSprites = preload("res://scripts/lacerante_sprites.gd")
 const PhoenixFire = preload("res://scripts/vfx/phoenix_fire.gd")
 const Boss1VFX = preload("res://scripts/vfx/boss1_vfx.gd")
 const Boss2VFX = preload("res://scripts/vfx/boss2_vfx.gd")
+const Boss2FrostSkills = preload("res://scripts/systems/bosses/boss2_frost_skills.gd")
 const WeatherVFX = preload("res://scripts/vfx/weather_vfx.gd")
 const PLAYER_FIRE_FRAME_SECONDS: float = 0.09
 # Directional canvases include headroom for the raised hand; body height stays 80.
@@ -841,8 +844,6 @@ const PARASITE_SPIT_TRAVEL: = 0.46
 const SECONDARY_GRAVITANTE_DURATION: = 8.0
 
 
-
-
 const BOSS_READY_TIME: = 0.0
 const BOSS_CALL_COUNTDOWN: = 1.2
 const BOSS_BASE_HP: = 4860.0
@@ -878,7 +879,8 @@ const BOSS_STAGE_JUMP_TIME: = 6.0
 const BOSS_STAGE_SLAM_TIME: = 1.35
 const BOSS_STAGE_WAVE_WARNING: = 0.78
 const BOSS_STAGE_WAVE_INTERVAL: = 1.15
-const BOSS_STAGE_WAVE_SPEED: = 230.0
+## 04/12: 230 x RTBoss1Reach.SPEED_MULT (1.5); vivem ate o canto mais distante.
+const BOSS_STAGE_WAVE_SPEED: = 345.0
 const BOSS_STAGE_WAVE_COUNT: = 4
 const BOSS_STAGE_WAVE_HAPTIC_MS: = 85
 const BOSS_STAGE_WAVE_OPENING: = PI * 0.38
@@ -1055,7 +1057,7 @@ const NET_BOSS2_STATES: = [
 	BOSS2_STATE_CRYSTAL_SHIELD,
 	BOSS2_STATE_DOUBLE_BLIZZARD,
 	BOSS2_STATE_FLASH_FREEZE,
-	BOSS2_STATE_HUNT_MARK
+	BOSS2_STATE_HUNT_MARK, Boss2FrostSkills.STATE_ICICLES, Boss2FrostSkills.STATE_TOBOGGAN
 ]
 const NET_BOSS2_ATTACKS: = [
 	"",
@@ -1067,7 +1069,7 @@ const NET_BOSS2_ATTACKS: = [
 	"double_blizzard",
 	"flash_freeze",
 	"hunt_mark",
-	"reposition"
+	"reposition", Boss2FrostSkills.ICICLE_KIND, Boss2FrostSkills.TOBOGGAN_KIND
 ]
 const BOSS2_WALK_SPEED: = 112.0
 const BOSS2_REPOSITION_MIN_DISTANCE: = 150.0
@@ -1741,7 +1743,8 @@ const MANIFESTATIONS: = [
 		"icon": "manifestacao_gravitante.png",
 		"color": Color(0.46, 0.78, 1.0),
 		"accent": Color(0.86, 0.96, 1.0)
-	}
+	},
+	RTAcorrentadaController.ROSTER_ENTRY
 ]
 
 const HIDDEN_UNPOLISHED_MANIFESTATION_KEYS: = []
@@ -1783,83 +1786,83 @@ const MANIFEST_EVOLUTION_PROFILES: = {
 }
 
 const CARDS: = [
-	{"name": "Speed Boost", "nick": "Última Corrida", "desc": "+6.5% velocidade de movimento.", "color": Color(0.0, 1.0, 0.78)},
-	{"name": "Porcao", "nick": "Coração Piedoso", "desc": "Cura 45% da vida maxima; excesso aumenta vida maxima.", "color": Color(0.38, 1.0, 0.54)},
-	{"name": "Disparo crescente", "nick": "Odio Canalizado", "desc": "+20% do dano base do auto attack, com crescimento composto por copia.", "color": Color(1.0, 0.3, 0.28)},
-	{"name": "Tempestade", "nick": "Tempestade da Meia-Noite", "desc": "+8 dano e +12% chance critica. Acima de 100%, o excesso aumenta o dano critico.", "color": Color(0.96, 0.82, 0.22)},
-	{"name": "Trembo", "nick": "Reversao Temporal", "desc": "Trembo acompanha e cura Geovana. Ao morrer, explode, restaura toda a vida, teleporta e concede 10s de imunidade.", "color": Color(0.16, 0.72, 1.0)},
-	{"name": "Roubo de Vida", "nick": "Centelha Revigorante", "rarity": CARD_RARITY_UNCOMMON, "desc": "Projeteis curam diretamente 3% do dano causado por copia, sem chance de falha.", "color": Color(0.95, 0.1, 0.34)},
-	{"name": "Speed Atack", "nick": "Fagulha Acelerada", "desc": "Reduz levemente o intervalo entre disparos.", "color": Color(1.0, 0.88, 0.2)},
-	{"name": "Teleporte", "nick": "Salto Quântico Dimensional 3000", "desc": "Reduz recarga do teleporte ate 0.5s.", "color": Color(1.0, 0.0, 0.92)},
-	{"name": "Petro", "nick": "Sentinela Leal", "desc": "Invoca Petro com vida e resistencia proprias. Ele persegue, luta e evolui visualmente com novas copias.", "color": Color(0.24, 0.95, 1.0)},
-	{"name": "Defesa", "nick": "Escudo Sinérgico", "desc": "+5 de resistencia, ate 50.", "color": Color(0.7, 0.88, 1.0)},
-	{"name": "Sorte", "nick": "Convergência de Oportunidades", "desc": "As probabilidades se dobram a seu favor, mas a anomalia nao revela seus calculos.", "color": Color(1.0, 0.66, 0.8)},
-	{"name": "Poison", "nick": "Cuspe Sagrado", "desc": "Projeteis envenenam inimigos e boss com dano por tempo.", "color": Color(0.68, 1.0, 0.2)},
-	{"name": "Coletora", "nick": "Foice do Tempo", "desc": "Executa comuns abaixo do limite. Cada item aumenta mais o limite comum e soma execucao extra contra boss.", "color": Color(0.95, 0.08, 0.24)},
-	{"name": "Mercenaria", "nick": "Contrato de Guerra", "desc": "Cada abate paga +2 pontos por copia desde o primeiro. A cada 5, o contrato melhora; sofrer dano quebra a sequencia.", "color": Color(1.0, 0.62, 0.16)},
-	{"id": "devorador_destinos", "name": "Devorador de Destinos", "nick": "Devorador de Destinos", "desc": "Marca o inimigo mais poderoso. Sua queda devora destinos ao redor, amedronta sobreviventes e protege Geovana.", "color": Color(0.92, 0.1, 0.72)},
-	{"id": "tregua_regenerativa", "name": "Trégua Regenerativa", "nick": "Paz Tecidual", "rarity": CARD_RARITY_RARE, "desc": "Sem receber dano, regenera vida passivamente.", "color": Color(0.38, 1.0, 0.72)},
-	{"id": "cinzas_escolha", "name": "Cinzas da Escolha", "nick": "Marca de Cinzas", "rarity": CARD_RARITY_UNCOMMON, "desc": "Item raro de energia: nao aparece na loja. So anomalias com muita energia a geram: todo chefe derrotado deixa uma para cada jogador. Queima um item comum da loja (ou um incomum que aceite Cinzas) e outro item aleatorio nasce no lugar. Quando o queimado voltar, vem chamuscado fortalecendo os atributos proprios dele de forma acumulavel; o bonus se consolida ao compra-lo.", "color": Color(1.0, 0.58, 0.28)},
-	{"id": "reserva_pulso", "name": "Reserva de Pulso", "nick": "Cura Guardada", "desc": "Guarda cura excedente e a libera em situacao critica.", "color": Color(0.44, 0.92, 1.0)},
-	{"id": "casulo_reativo", "name": "Casulo Reativo", "nick": "Defesa de Rajada", "desc": "Ao sofrer rajada de dano, forma um casulo protetor.", "color": Color(0.54, 1.0, 0.86)},
-	{"id": "passagem_intangivel", "name": "Passagem Intangível", "nick": "Fase Fantasma", "desc": "Apos o teleporte, atravesse inimigos sem sofrer contato.", "color": Color(0.72, 0.9, 1.0)},
-	{"id": "ancora_vital", "name": "Âncora Vital", "nick": "Selo de Retorno", "desc": "Ao sofrer dano, cria uma ancora que devolve parte da vida.", "color": Color(0.34, 1.0, 0.66)},
-	{"id": "inercia_cronal", "name": "Inercia Cronal", "nick": "Corpo Ancorado", "desc": "Reduz empurroes e controles hostis sofridos pelo jogador.", "color": Color(0.56, 0.74, 1.0)},
-	{"id": "moeda_estavel", "name": "Moeda Estavel", "nick": "Economia Fixa", "rarity": CARD_RARITY_UNCOMMON, "desc": "Reduz o aumento de preco das proximas compras da loja.", "color": Color(1.0, 0.72, 0.18)},
-	{"id": "orbita_coletora", "name": "Orbita Coletora", "nick": "Alcance Neutro", "desc": "Aumenta o raio que atrai pontos, moedas, itens soltos e orbes neutros. Recursos atraidos perseguem o jogador ate serem absorvidos.", "color": Color(0.42, 1.0, 0.68)},
-	{"id": "pacto_possibilidades", "name": "Pacto das Possibilidades", "nick": "Primeira Oferta", "rarity": CARD_RARITY_UNCOMMON, "desc": "Itens comuns ainda nao comprados ficam mais baratos na loja.", "color": Color(0.96, 0.5, 1.0)},
-	{"id": "tributo_da_dor", "name": "Tributo da Dor", "nick": "Ferida Rentável", "rarity": CARD_RARITY_UNCOMMON, "desc": "Sempre que perder vida, recebe pontos. A recompensa cresce cada vez mais por cópia, sem limite.", "color": Color(1.0, 0.58, 0.18)},
-	{"id": "horizonte_ruptura", "name": "Horizonte de Ruptura", "nick": "Linha Limite", "rarity": CARD_RARITY_UNCOMMON, "desc": "+45 px de alcance e +2.5% de dano nos ataques basicos a distancia por copia, sem limite. Na Prismatica, os +45 px viram +3% de critico nos ricochetes.", "color": Color(0.22, 0.68, 1.0)},
-	{"id": "fragmentacao_reativa", "name": "Fragmentacao Reativa", "nick": "Estilhaco de Revide", "rarity": CARD_RARITY_UNCOMMON, "desc": "Ao perder vida para um impacto, dispara fragmentos contra ate 4 inimigos em 150 px. Copias aumentam o raio em 30 px e o dano, sem limite.", "color": Color(0.92, 0.14, 0.3)},
-	{"id": "bastiao_inercial", "name": "Bastiao Inercial", "nick": "Armadura de Repouso", "rarity": CARD_RARITY_UNCOMMON, "desc": "Apos 0.7s sem se mover, recebe +6 de armadura por copia. Cada copia tambem concede +1.5% de velocidade, sem limite.", "color": Color(0.84, 0.64, 0.3)},
-	{"id": "estilhaco_prismatico", "name": "Estilhaço Prismático", "nick": "Fortuna Lapidada", "rarity": CARD_RARITY_UNCOMMON, "desc": "Abates podem condensar uma lasca grande de prisma. Cada cópia aumenta continuamente a chance e o valor da lasca; os pontos também acompanham o tempo da partida.", "color": Color(0.32, 0.84, 1.0)},
-	{"id": "rastro_de_retorno", "name": "Rastro de Retorno", "nick": "Vestigio Vivo", "rarity": CARD_RARITY_UNCOMMON, "desc": "Deixa vestigios com mais frequencia. Retornar a eles concede um impulso forte e recupera parte relevante do teleporte.", "color": Color(0.2, 0.7, 1.0)},
-	{"id": "municao_de_rebate", "name": "Municao de Rebate", "nick": "Fragmento Teimoso", "rarity": CARD_RARITY_UNCOMMON, "desc": "Projeteis basicos que somem sem acertar tem alta chance de voltar como um fragmento perseguidor mais forte e de maior alcance.", "color": Color(0.18, 0.62, 1.0)},
-	{"id": "impulso_de_sobras", "name": "Impulso de Sobras", "nick": "Energia Guardada", "rarity": CARD_RARITY_UNCOMMON, "desc": "Q, E ou teleporte prontos por tempo suficiente guardam duas cargas que fortalecem e ampliam os proximos ataques basicos.", "color": Color(0.18, 0.62, 1.0)},
-	{"id": "eco_de_impacto", "name": "Eco de Impacto", "nick": "Repeticao Brutal", "rarity": CARD_RARITY_UNCOMMON, "desc": "Impactos sucessivos carregam um eco visivel que repete o ultimo dano e reverbera nos inimigos proximos.", "color": Color(0.22, 0.64, 1.0)},
-	{"id": "zona_de_descompressao", "name": "Zona de Descompressao", "nick": "Respiro de Cerco", "rarity": CARD_RARITY_UNCOMMON, "desc": "Ficar cercado carrega rapidamente uma onda ampla que repele inimigos e aplica lentidao intensa.", "color": Color(0.16, 0.72, 1.0)},
-	{"id": "folego_de_perseguicao", "name": "Folego de Perseguicao", "nick": "Caca Persistente", "desc": "Avancar contra um alvo distante acumula velocidade e fortalece o primeiro impacto ao alcanca-lo.", "color": Color(1.0, 0.56, 0.22)},
-	{"id": "margem_de_erro", "name": "Margem de Erro", "nick": "Erro Parcelado", "rarity": CARD_RARITY_UNCOMMON, "desc": "Depois de sofrer dano, o proximo impacto rapido tem uma parte maior adiada. Abates quitam parcelas fixas e podem anular a divida.", "color": Color(0.18, 0.62, 1.0)},
-	{"id": "ressonancia_de_alternancia", "name": "Ressonancia de Alternancia", "nick": "Kit Completo", "rarity": CARD_RARITY_UNCOMMON, "desc": "Usar ataque, Q, E e teleporte em alternancia prepara uma ressonancia forte para a proxima acao.", "color": Color(0.18, 0.62, 1.0)},
-	{"id": "intervalo_fraturado", "name": "Intervalo Fraturado", "nick": "Recarga Fraturada", "desc": "Reduz o tempo de recarga da Hab1 e da Ultimate. A reducao da Ultimate e menor.", "color": Color(0.58, 0.84, 1.0)},
-	{"id": "nucleo_revigorante", "name": "Nucleo Revigorante", "nick": "Orbe Revigorado", "desc": "As orbes de cura encontradas no mapa restauram mais vida.", "color": Color(0.44, 1.0, 0.62)},
-	{"id": "limiar_de_ruina", "name": "Limiar de Ruina", "nick": "Primeira Fenda", "desc": "Causa dano adicional a inimigos que estejam acima de 90% da vida maxima.", "color": Color(1.0, 0.45, 0.22)},
-	{"id": "estase_reparadora", "name": "Estase Reparadora", "nick": "Quietude Tecidual", "desc": "Apos permanecer imovel por 1,5 segundo, cria um campo que cura voce e aliados. Copias aumentam cura e raio sem limite.", "color": Color(0.52, 1.0, 0.86)},
-	{"id": "manto_de_impulso", "name": "Manto de Impulso", "nick": "Defesa em Movimento", "desc": "Usar Hab1, Ultimate ou teleporte concede um escudo temporario. Copias fortalecem o escudo sem limite.", "color": Color(0.3, 0.88, 1.0)},
-	{"id": "recusa_do_dano", "name": "Recusa do Dano", "nick": "Negacao Instintiva", "desc": "Cada dano que atravessaria ate sua vida tem uma chance de ser completamente bloqueado. A chance escala sem limite de copias.", "color": Color(0.66, 0.82, 1.0)},
-	{"id": "carrasco_de_colossos", "name": "Carrasco de Colossos", "nick": "Golpe de Ruina", "desc": "Dano direto do jogador recebe um aumento consideravel contra chefes. Copias ampliam o bonus sem limite.", "color": Color(1.0, 0.42, 0.22)},
-	{"id": "sutura_gradual", "name": "Sutura Gradual", "nick": "Cura em Parcelas", "desc": "Apos perder vida para um dano, recupera uma parte em pequenos cortes ao longo de alguns segundos.", "color": Color(0.52, 1.0, 0.62)},
-	{"id": "egide_hemofaga", "name": "Egide Hemofaga", "nick": "Escudo Hematico", "desc": "Parte do roubo de vida que ultrapassaria sua vida maxima e convertida em escudo temporario.", "color": Color(1.0, 0.72, 0.22)},
-	{"id": "fratura_cronal", "name": "Fratura Cronal", "nick": "Fragilidade Temporal", "desc": "Proximo acerto a cada 7s aplica Fragilidade por 4s.", "color": Color(0.74, 0.62, 1.0)},
-	{"id": "pulso_desestabilizador", "name": "Pulso Desestabilizador", "nick": "Explosao Instavel", "desc": "Proximo acerto a cada 8s gera uma explosao no alvo.", "color": Color(1.0, 0.42, 0.32)},
-	{"id": "pressao_cerco", "name": "Pressao de Cerco", "nick": "Alvo Cercado", "desc": "+dano em alvos cercados por 3 inimigos proximos.", "color": Color(1.0, 0.78, 0.28)},
-	{"id": "choque_fontes", "name": "Choque de Fontes", "nick": "Interferencia Temporal", "desc": "Fontes diferentes de dano no mesmo alvo provocam uma descarga.", "color": Color(0.72, 0.96, 1.0)},
-	{"id": "ferrolho_ruptura", "name": "Ferrolho de Ruptura", "nick": "Prego Espacial", "rarity": CARD_RARITY_UNCOMMON, "desc": "O proximo acerto direto a cada 8s fixa o alvo no espaco; elites e chefes sofrem controle reforcado.", "color": Color(0.28, 0.58, 1.0)},
-	{"id": "fe_emaculada", "name": "Fé Emaculada", "nick": "Pacote de Munição", "rarity": CARD_RARITY_UNCOMMON, "desc": "18% de chance (+10% por cópia) de um abate zerar na hora a recarga da HAB1, da ULT e do teleporte.", "color": Color(1.0, 0.86, 0.45)},
-	{"id": "tornozeleira_chumbo", "name": "Tornozeleira de Chumbo", "nick": "Passo Pesado", "rarity": CARD_RARITY_UNCOMMON, "desc": "Acertar um inimigo deixa ele 60% mais lento por 2 s (+2 s por cópia). Chefes ficam 30% mais lentos.", "color": Color(0.62, 0.66, 0.74)},
-	{"id": "disparo_vital", "name": "Disparo Vital", "nick": "Crítico Curativo", "rarity": CARD_RARITY_UNCOMMON, "desc": "+5% de chance de crítico. Cada acerto crítico cura 8 de vida (+4 por cópia).", "color": Color(1.0, 0.35, 0.42)},
-	{"id": "ultimo_impulso", "name": "Último Impulso", "nick": "Arrancada", "rarity": CARD_RARITY_UNCOMMON, "desc": "Cada abate dá +18% de velocidade (cresce com cópias, até +85% com 6), que some ao longo de 0,6 s.", "color": Color(0.35, 0.95, 0.85)},
-	{"id": "sangue_coagulado", "name": "Sangue Coagulado", "nick": "Vida Acumulada", "rarity": CARD_RARITY_UNCOMMON, "desc": "Cada abate aumenta a vida máxima em 1 (+1 por cópia) até o fim da partida, até +100 (+100 por cópia).", "color": Color(0.75, 0.08, 0.18)},
-	{"id": "pulso_conversao", "name": "Pulso da Conversão", "nick": "Nova de Cura", "rarity": CARD_RARITY_UNCOMMON, "desc": "Na luta de chefe, a cada 20 s (-10% por cópia) solta uma nova que cura 50% da vida máxima. Uma vez por luta (+1 por cópia).", "color": Color(0.5, 1.0, 0.7)},
-	{"id": "bobina_catalisadora", "name": "Bobina Catalisadora", "nick": "Raio Guardado", "rarity": CARD_RARITY_UNCOMMON, "desc": "Cada HAB1 guarda 1 carga (até 5, +1 por cópia). Com 3 cargas, o próximo ataque básico solta 3 raios de 175% de dano (+50% por cópia). A recarga da HAB1 cai 20%.", "color": Color(0.55, 0.85, 1.0)},
-	{"id": "espinhos_vaghnor", "name": "Espinhos do Vaghnor", "nick": "Sangue Contagioso", "rarity": CARD_RARITY_UNCOMMON, "desc": "10% de chance (+10% por cópia) de causar sangramento. Ao matar, 33% de cada debuff passa para 1 inimigo (+1 por cópia) a até 250 px (+60 px por cópia).", "color": Color(0.85, 0.15, 0.25)},
-	{"id": "veu_entropico", "name": "Véu Entrópico", "nick": "Sumiço", "rarity": CARD_RARITY_UNCOMMON, "desc": "Abaixo de 25% de vida, ganha +25% de velocidade (até +40% com 3 cópias) e fica invisível por 5 s: os inimigos miram onde você estava e o contato não acerta. Recarga de 30 s (-50% por cópia).", "color": Color(0.7, 0.6, 1.0)},
-	{"id": "botas_veludo", "name": "Botas de Veludo", "nick": "Passo Macio", "rarity": CARD_RARITY_UNCOMMON, "desc": "Fora de combate (1,5 s sem causar nem sofrer dano), +12% de velocidade (cresce com cópias, até +60% com 5).", "color": Color(0.85, 0.55, 0.95)},
-	{"id": "limiar_colapso", "name": "Limiar de Colapso", "nick": "Ruptura Vital", "desc": "Rompe inimigos ao cruzarem 70%, 40% e 15% de vida.", "color": Color(1.0, 0.42, 0.18)},
-	{"id": "desvio_probabilidade", "name": "Desvio de Probabilidade", "nick": "Quase Acerto", "desc": "Quase acertos hostis fortalecem o proximo golpe direto.", "color": Color(0.74, 0.48, 1.0)},
-	{"id": "ponto_cego", "name": "Ponto Cego", "nick": "Ataque pelas Costas", "desc": "Ataques por tras causam dano extra e desorientam.", "color": Color(1.0, 0.86, 0.34)},
-	{"id": "retorno_voluntario", "name": "Retorno Voluntário", "nick": "Uso Guardado", "desc": "+1 uso guardado da HAB1 por cópia, sem limite. A recarga da HAB1 não muda: os usos extras voltam um de cada vez, no tempo normal.", "color": Color(0.36, 0.78, 1.0)},
-	{"id": "estoque_ganancia", "name": "Estoque da Ganância", "nick": "Fome de Abate", "desc": "Cada abate dá +3,5% de dano (+1% por cópia), até 10 acúmulos (+5 por cópia), por 7 s. Causar dano renova o tempo.", "color": Color(1.0, 0.76, 0.2)},
-	{"id": "espectro_eletrico", "name": "Espectro Elétrico", "nick": "Faísca Errante", "desc": "Gera um orbe de energia perto de você a cada 10 s (-10% por cópia). Pegar o orbe dá +8% de velocidade, até 3 vezes (+2 por cópia), por 12 s.", "color": Color(0.45, 0.9, 1.0)},
-	{"id": "eco_ruina", "name": "Eco da Ruína", "nick": "Golpe Parcelado", "desc": "O próximo dano que você sofre cai 10% e chega em 3 golpes (+1 por cópia). Só o último golpe pode matar. Recarga de 15 s.", "color": Color(1.0, 0.4, 0.32)},
-	{"id": "mandamento_ruptura", "name": "Mandamento da Ruptura", "nick": "Terceira Lei", "desc": "A cada 3 habilidades, a terceira rompe seus limites.", "color": Color(0.94, 0.7, 1.0)},
-	{"id": "carta_zero", "name": "Carta Zero", "nick": "Origem Numerica", "desc": "Amplifica todos os efeitos numericos dos itens comuns.", "color": Color(0.9, 0.96, 1.0)},
-	{"id": "necrocronismo", "name": "Necrocronismo", "nick": "Aliados Espectrais", "desc": "A cada tantas mortes, um inimigo volta no tempo como Eco aliado: da investidas que atravessam e deixam lentos os inimigos, e implode no fim.", "color": Color(0.46, 1.0, 0.94)},
-	{"id": "coracao_antimateria", "name": "Coração de Antimatéria", "nick": "Implosao Instavel", "desc": "Dano carrega um coracao que implode no proximo acerto.", "color": Color(0.76, 0.24, 1.0)},
-	{"id": "cofre_excesso", "name": "Cofre do Excesso", "nick": "Reserva de Overkill", "desc": "Armazena dano excedente e descarrega em alvos poderosos.", "color": Color(1.0, 0.28, 0.22)},
-	{"id": "critico_absoluto", "name": "Crítico Absoluto", "nick": "Dobra Letal", "rarity": CARD_RARITY_RARE, "desc": "Cada cópia aumenta em 100% o dano final dos acertos críticos, sem limite. Uma cópia dobra o crítico atual; cinco cópias multiplicam por seis.", "color": CARD_RARITY_RARE_COLOR},
-	{"id": "coracao_paradoxo", "name": "Coracao do Paradoxo", "nick": "Eco Impossivel", "rarity": CARD_RARITY_LEGENDARY, "desc": "18 acertos diretos carregam o nucleo. A proxima Q, E ou teleporte que acertar abre uma ruptura por 5s; danos diretos ecoam apos 0.55s com 35% da forca.", "color": CARD_RARITY_LEGENDARY_COLOR},
-	{"id": "arquivo_impossivel", "name": "Arquivo do Impossível", "nick": "Cópia Sem Fim", "rarity": CARD_RARITY_LEGENDARY, "desc": "Ao adquirir qualquer item não lendário, recebe uma cópia adicional dele por cópia deste Arquivo. As cópias gratuitas não reativam o Arquivo.", "color": CARD_RARITY_LEGENDARY_COLOR}
+	{"name": "Speed Boost", "nick": "Última Corrida", "desc": "+6,5% de velocidade de movimento por acúmulo, com crescimento composto.", "color": Color(0.0, 1.0, 0.78)},
+	{"name": "Porcao", "nick": "Coração Piedoso", "desc": "Cada acúmulo cura 5% da vida máxima e aumenta a vida máxima em 10%.", "color": Color(0.38, 1.0, 0.54)},
+	{"name": "Disparo crescente", "nick": "Odio Canalizado", "desc": "+20% do dano base do ataque básico por acúmulo, com crescimento composto.", "color": Color(1.0, 0.3, 0.28)},
+	{"name": "Tempestade", "nick": "Tempestade da Meia-Noite", "desc": "+8 de dano e +12% de chance de crítico por acúmulo. Acima de 100%, o excesso vira dano crítico.", "color": Color(0.96, 0.82, 0.22)},
+	{"name": "Trembo", "nick": "Reversao Temporal", "desc": "Trembo acompanha e cura 0,8% da vida máxima a cada 2,25 s (mais por acúmulo). Se você morrer, ele explode, restaura toda a vida, teleporta e dá 10 s de imunidade (até 2 cargas).", "color": Color(0.16, 0.72, 1.0)},
+	{"name": "Roubo de Vida", "nick": "Centelha Revigorante", "rarity": CARD_RARITY_UNCOMMON, "desc": "Projéteis curam 3% do dano causado (+3% por acúmulo), sem chance de falha.", "color": Color(0.95, 0.1, 0.34)},
+	{"name": "Speed Atack", "nick": "Fagulha Acelerada", "desc": "Reduz o intervalo entre disparos em 0,014 s por acúmulo, até o mínimo de 0,28 s.", "color": Color(1.0, 0.88, 0.2)},
+	{"name": "Teleporte", "nick": "Salto Quântico Dimensional 3000", "desc": "Reduz a recarga do teleporte em 0,3 s por acúmulo, até o mínimo de 0,5 s.", "color": Color(1.0, 0.0, 0.92)},
+	{"name": "Petro", "nick": "Sentinela Leal", "desc": "Invoca Petro, aliado com vida e resistência próprias que persegue e luta. +5 de dano por acúmulo; com 3 e 5 acúmulos ele evolui, com muito mais vida, defesa e dano.", "color": Color(0.24, 0.95, 1.0)},
+	{"name": "Defesa", "nick": "Escudo Sinérgico", "desc": "+5 de resistência por acúmulo, até 50.", "color": Color(0.7, 0.88, 1.0)},
+	{"name": "Sorte", "nick": "Convergência de Oportunidades", "desc": "As probabilidades se dobram a seu favor, mas a anomalia não revela seus cálculos.", "color": Color(1.0, 0.66, 0.8)},
+	{"name": "Poison", "nick": "Cuspe Sagrado", "desc": "Projéteis envenenam inimigos e chefes: a cada 0,65 s, causam 5,9% do seu dano (+0,9% por acúmulo).", "color": Color(0.68, 1.0, 0.2)},
+	{"name": "Coletora", "nick": "Foice do Tempo", "desc": "Executa inimigos comuns com 6,5% da vida ou menos (+1,5% por acúmulo, até 30%). Chefes são executados a partir de 2,3% (até 8%).", "color": Color(0.95, 0.08, 0.24)},
+	{"name": "Mercenaria", "nick": "Contrato de Guerra", "desc": "Cada abate paga +2 pontos (+2 por acúmulo). A cada 5 abates seguidos, todo abate rende +3,5 pontos a mais (+5 por acúmulo), até +75. Sofrer dano zera a sequência.", "color": Color(1.0, 0.62, 0.16)},
+	{"id": "devorador_destinos", "name": "Devorador de Destinos", "nick": "Devorador de Destinos", "desc": "A cada 20 s, marca o inimigo mais forte. Ao cair, ele explode em 114 px com 6% da vida máxima dele, amedronta os vizinhos por 0,8 s e te dá escudo por 8 s. Chefes rompem ao perder 7% da vida.", "color": Color(0.92, 0.1, 0.72)},
+	{"id": "tregua_regenerativa", "name": "Trégua Regenerativa", "nick": "Paz Tecidual", "rarity": CARD_RARITY_RARE, "desc": "Após 5,7 s sem receber dano, regenera 0,3% da vida máxima por segundo. Acúmulos encurtam a espera e aumentam a cura.", "color": Color(0.38, 1.0, 0.72)},
+	{"id": "cinzas_escolha", "name": "Cinzas da Escolha", "nick": "Marca de Cinzas", "rarity": CARD_RARITY_UNCOMMON, "desc": "Item raro de energia: não aparece na loja. Só anomalias com muita energia a geram: todo chefe derrotado deixa uma para cada jogador. Queima um item comum da loja (ou um incomum que aceite Cinzas) e outro item aleatório nasce no lugar. Quando o queimado voltar, vem chamuscado com +50% dos próprios atributos por queima; o bônus se consolida ao comprá-lo.", "color": Color(1.0, 0.58, 0.28)},
+	{"id": "reserva_pulso", "name": "Reserva de Pulso", "nick": "Cura Guardada", "desc": "Guarda 25% da cura excedente (mais por acúmulo). Com a vida em 45% ou menos, libera a reserva a 5,5% da vida máxima por segundo até passar de 64%.", "color": Color(0.44, 0.92, 1.0)},
+	{"id": "casulo_reativo", "name": "Casulo Reativo", "nick": "Defesa de Rajada", "desc": "Sofrer 3 golpes em 2,2 s forma um casulo que reduz o dano em 18% por 2,8 s (recarga de 12 s). Acúmulos aumentam a redução (até 75%) e a duração.", "color": Color(0.54, 1.0, 0.86)},
+	{"id": "passagem_intangivel", "name": "Passagem Intangível", "nick": "Fase Fantasma", "desc": "Após o teleporte, fica 0,7 s sem sofrer dano de contato de inimigos comuns. Acúmulos prolongam a passagem.", "color": Color(0.72, 0.9, 1.0)},
+	{"id": "ancora_vital", "name": "Âncora Vital", "nick": "Selo de Retorno", "desc": "Ao sofrer dano, deixa uma âncora de 98 px por 4 s. Ficar nela devolve 18% do dano em 3 s. Acúmulos aumentam a cura e o raio.", "color": Color(0.34, 1.0, 0.66)},
+	{"id": "inercia_cronal", "name": "Inercia Cronal", "nick": "Corpo Ancorado", "desc": "Reduz empurrões sofridos em 18% e a duração de controles hostis em 8% por acúmulo (até 72% e 40%).", "color": Color(0.56, 0.74, 1.0)},
+	{"id": "moeda_estavel", "name": "Moeda Estavel", "nick": "Economia Fixa", "rarity": CARD_RARITY_UNCOMMON, "desc": "Cada compra encarece menos a loja: o aumento de preço cai 6% por acúmulo, até 36%.", "color": Color(1.0, 0.72, 0.18)},
+	{"id": "orbita_coletora", "name": "Orbita Coletora", "nick": "Alcance Neutro", "desc": "+22% de raio para atrair pontos, moedas, itens soltos e orbes neutros por acúmulo (até +110%). Recursos atraídos perseguem você até serem absorvidos.", "color": Color(0.42, 1.0, 0.68)},
+	{"id": "pacto_possibilidades", "name": "Pacto das Possibilidades", "nick": "Primeira Oferta", "rarity": CARD_RARITY_UNCOMMON, "desc": "Itens comuns ainda não comprados ficam 6% mais baratos na loja por acúmulo, até 35%.", "color": Color(0.96, 0.5, 1.0)},
+	{"id": "tributo_da_dor", "name": "Tributo da Dor", "nick": "Ferida Rentável", "rarity": CARD_RARITY_UNCOMMON, "desc": "Sempre que perder vida, recebe 1,1 ponto. A recompensa cresce mais a cada acúmulo, sem limite (2,3 com 2; 3,7 com 3).", "color": Color(1.0, 0.58, 0.18)},
+	{"id": "horizonte_ruptura", "name": "Horizonte de Ruptura", "nick": "Linha Limite", "rarity": CARD_RARITY_UNCOMMON, "desc": "+45 px de alcance e +2,5% de dano nos ataques básicos à distância por acúmulo, sem limite. Na Prismática, os +45 px viram +3% de crítico nos ricochetes.", "color": Color(0.22, 0.68, 1.0)},
+	{"id": "fragmentacao_reativa", "name": "Fragmentacao Reativa", "nick": "Estilhaco de Revide", "rarity": CARD_RARITY_UNCOMMON, "desc": "Ao perder vida para um impacto, dispara fragmentos contra até 4 inimigos em 150 px, cada um com 36% do dano base. Cada acúmulo soma +30 px e +14% de dano, sem limite.", "color": Color(0.92, 0.14, 0.3)},
+	{"id": "bastiao_inercial", "name": "Bastiao Inercial", "nick": "Armadura de Repouso", "rarity": CARD_RARITY_UNCOMMON, "desc": "Após 0,7 s parada, recebe +6 de armadura por acúmulo. Cada acúmulo também dá +1,5% de velocidade, sem limite.", "color": Color(0.84, 0.64, 0.3)},
+	{"id": "estilhaco_prismatico", "name": "Estilhaço Prismático", "nick": "Fortuna Lapidada", "rarity": CARD_RARITY_UNCOMMON, "desc": "Abates têm 20% de chance de condensar uma lasca de prisma que vale 8 pontos. Acúmulos aumentam chance e valor; os pontos também crescem com o tempo de partida.", "color": Color(0.32, 0.84, 1.0)},
+	{"id": "rastro_de_retorno", "name": "Rastro de Retorno", "nick": "Vestigio Vivo", "rarity": CARD_RARITY_UNCOMMON, "desc": "Deixa um vestígio a cada 6,5 s. Voltar a ele dá +16% de velocidade e recupera 0,55 s do teleporte. Acúmulos encurtam o intervalo e fortalecem o impulso.", "color": Color(0.2, 0.7, 1.0)},
+	{"id": "municao_de_rebate", "name": "Municao de Rebate", "nick": "Fragmento Teimoso", "rarity": CARD_RARITY_UNCOMMON, "desc": "Projéteis básicos que somem sem acertar têm 55% de chance de voltar como fragmento perseguidor com 50% do dano e 340 px de busca. Acúmulos aumentam chance (até 92%), dano e alcance.", "color": Color(0.18, 0.62, 1.0)},
+	{"id": "impulso_de_sobras", "name": "Impulso de Sobras", "nick": "Energia Guardada", "rarity": CARD_RARITY_UNCOMMON, "desc": "Q, E ou teleporte prontos por 2,2 s guardam até 2 cargas: os próximos ataques básicos causam +20% de dano e ficam 12% maiores. Acúmulos carregam mais rápido e fortalecem.", "color": Color(0.18, 0.62, 1.0)},
+	{"id": "eco_de_impacto", "name": "Eco de Impacto", "nick": "Repeticao Brutal", "rarity": CARD_RARITY_UNCOMMON, "desc": "5 impactos seguidos carregam um eco que repete 45% do último dano e reverbera nos inimigos próximos. Acúmulos pedem menos impactos (mínimo 3) e aumentam o dano.", "color": Color(0.22, 0.64, 1.0)},
+	{"id": "zona_de_descompressao", "name": "Zona de Descompressao", "nick": "Respiro de Cerco", "rarity": CARD_RARITY_UNCOMMON, "desc": "Ficar cercada carrega uma onda que repele inimigos e aplica 30% de lentidão (recarga de 6,8 s). Acúmulos ativam com menos cerco, recarregam mais rápido e aumentam a lentidão (até 55%).", "color": Color(0.16, 0.72, 1.0)},
+	{"id": "folego_de_perseguicao", "name": "Folego de Perseguicao", "nick": "Caca Persistente", "desc": "Avançar contra um alvo distante por 1,8 s dá até +12% de velocidade, e o primeiro impacto ao alcançá-lo causa +10% de dano. Acúmulos carregam mais rápido e fortalecem.", "color": Color(1.0, 0.56, 0.22)},
+	{"id": "margem_de_erro", "name": "Margem de Erro", "nick": "Erro Parcelado", "rarity": CARD_RARITY_UNCOMMON, "desc": "Depois de sofrer dano, 35% do próximo impacto em 1,2 s vira dívida, cobrada em 4 s. Abates quitam parcelas e podem anulá-la. Acúmulos adiam mais (até 65%) e ampliam a janela.", "color": Color(0.18, 0.62, 1.0)},
+	{"id": "ressonancia_de_alternancia", "name": "Ressonancia de Alternancia", "nick": "Kit Completo", "rarity": CARD_RARITY_UNCOMMON, "desc": "Usar ataque, Q, E e teleporte em até 10 s prepara a ressonância: o próximo ataque causa +18% e atravessa +1 alvo, Q ou E causam +18% e o teleporte dá +18% de velocidade. Acúmulos fortalecem.", "color": Color(0.18, 0.62, 1.0)},
+	{"id": "intervalo_fraturado", "name": "Intervalo Fraturado", "nick": "Recarga Fraturada", "desc": "Reduz a recarga da HAB1 em 6% e da ULT em 3%. Cada acúmulo soma um pouco menos, até 30% e 18%.", "color": Color(0.58, 0.84, 1.0)},
+	{"id": "nucleo_revigorante", "name": "Nucleo Revigorante", "nick": "Orbe Revigorado", "desc": "Orbes de cura do mapa restauram +20% de vida. Cada acúmulo soma um pouco menos, até +75%.", "color": Color(0.44, 1.0, 0.62)},
+	{"id": "limiar_de_ruina", "name": "Limiar de Ruina", "nick": "Primeira Fenda", "desc": "+20% de dano direto em inimigos acima de 90% da vida. Cada acúmulo soma um pouco menos, até +50%.", "color": Color(1.0, 0.45, 0.22)},
+	{"id": "estase_reparadora", "name": "Estase Reparadora", "nick": "Quietude Tecidual", "desc": "Após 1,5 s parada, cria um campo de 72 px que cura 3% da vida perdida por segundo em você e aliados. Cada acúmulo soma +1,5% de cura e +10 px, sem limite.", "color": Color(0.52, 1.0, 0.86)},
+	{"id": "manto_de_impulso", "name": "Manto de Impulso", "nick": "Defesa em Movimento", "desc": "Usar HAB1, ULT ou teleporte dá escudo de 4% da vida máxima por acúmulo, por 3,8 s. O escudo acumula até 14% (+4% por acúmulo), sem limite.", "color": Color(0.3, 0.88, 1.0)},
+	{"id": "recusa_do_dano", "name": "Recusa do Dano", "nick": "Negacao Instintiva", "desc": "4% de chance de bloquear por completo cada dano que chegaria à sua vida. Cada acúmulo aumenta a chance, sem limite.", "color": Color(0.66, 0.82, 1.0)},
+	{"id": "carrasco_de_colossos", "name": "Carrasco de Colossos", "nick": "Golpe de Ruina", "desc": "+18% de dano direto contra chefes por acúmulo, sem limite.", "color": Color(1.0, 0.42, 0.22)},
+	{"id": "sutura_gradual", "name": "Sutura Gradual", "nick": "Cura em Parcelas", "desc": "Após perder vida, recupera 8% do dano sofrido por acúmulo, em pequenos cortes durante 3,2 s.", "color": Color(0.52, 1.0, 0.62)},
+	{"id": "egide_hemofaga", "name": "Egide Hemofaga", "nick": "Escudo Hematico", "desc": "35% do roubo de vida que passaria da vida máxima vira escudo, até 10% da vida máxima. Cada acúmulo soma um pouco menos, até 80% e 35%.", "color": Color(1.0, 0.72, 0.22)},
+	{"id": "fratura_cronal", "name": "Fratura Cronal", "nick": "Fragilidade Temporal", "desc": "A cada 7 s, o próximo acerto aplica Fragilidade por 4 s: o alvo sofre +4% de dano (+2% por acúmulo, até 12%).", "color": Color(0.74, 0.62, 1.0)},
+	{"id": "pulso_desestabilizador", "name": "Pulso Desestabilizador", "nick": "Explosao Instavel", "desc": "A cada 8 s, o próximo acerto gera uma explosão de 64 px com 40% do seu dano (+15% e +8 px por acúmulo).", "color": Color(1.0, 0.42, 0.32)},
+	{"id": "pressao_cerco", "name": "Pressao de Cerco", "nick": "Alvo Cercado", "desc": "+5% de dano por acúmulo (até 15%) em alvos com 3 inimigos a até 118 px.", "color": Color(1.0, 0.78, 0.28)},
+	{"id": "choque_fontes", "name": "Choque de Fontes", "nick": "Interferencia Temporal", "desc": "Acertar o mesmo alvo com fontes de dano diferentes em 2,7 s provoca uma descarga de 35% do seu dano (4 s por alvo). Acúmulos ampliam a janela e o dano.", "color": Color(0.72, 0.96, 1.0)},
+	{"id": "ferrolho_ruptura", "name": "Ferrolho de Ruptura", "nick": "Prego Espacial", "rarity": CARD_RARITY_UNCOMMON, "desc": "A cada 8 s, o próximo acerto direto prende o alvo no espaço por 2 s; chefes ficam 30% mais lentos. Acúmulos prolongam e reforçam o controle.", "color": Color(0.28, 0.58, 1.0)},
+	{"id": "fe_emaculada", "name": "Fé Emaculada", "nick": "Pacote de Munição", "rarity": CARD_RARITY_UNCOMMON, "desc": "18% de chance (+10% por acúmulo) de um abate zerar na hora a recarga da HAB1, da ULT e do teleporte.", "color": Color(1.0, 0.86, 0.45)},
+	{"id": "tornozeleira_chumbo", "name": "Tornozeleira de Chumbo", "nick": "Passo Pesado", "rarity": CARD_RARITY_UNCOMMON, "desc": "Acertar um inimigo deixa ele 60% mais lento por 2 s (+2 s por acúmulo). Chefes ficam 30% mais lentos.", "color": Color(0.62, 0.66, 0.74)},
+	{"id": "disparo_vital", "name": "Disparo Vital", "nick": "Crítico Curativo", "rarity": CARD_RARITY_UNCOMMON, "desc": "+5% de chance de crítico. Cada acerto crítico cura 8 de vida (+4 por acúmulo).", "color": Color(1.0, 0.35, 0.42)},
+	{"id": "ultimo_impulso", "name": "Último Impulso", "nick": "Arrancada", "rarity": CARD_RARITY_UNCOMMON, "desc": "Cada abate dá +18% de velocidade (cresce com acúmulos, até +85% com 6), que some ao longo de 0,6 s.", "color": Color(0.35, 0.95, 0.85)},
+	{"id": "sangue_coagulado", "name": "Sangue Coagulado", "nick": "Vida Acumulada", "rarity": CARD_RARITY_UNCOMMON, "desc": "Cada abate aumenta a vida máxima em 1 (+1 por acúmulo) até o fim da partida, até +100 (+100 por acúmulo).", "color": Color(0.75, 0.08, 0.18)},
+	{"id": "pulso_conversao", "name": "Pulso da Conversão", "nick": "Nova de Cura", "rarity": CARD_RARITY_UNCOMMON, "desc": "Na luta de chefe, a cada 20 s (-10% por acúmulo) solta uma nova que cura 50% da vida máxima. Uma vez por luta (+1 por acúmulo).", "color": Color(0.5, 1.0, 0.7)},
+	{"id": "bobina_catalisadora", "name": "Bobina Catalisadora", "nick": "Raio Guardado", "rarity": CARD_RARITY_UNCOMMON, "desc": "Cada HAB1 guarda 1 carga (até 5, +1 por acúmulo). Com 3 cargas, o próximo ataque básico solta 3 raios de 175% de dano (+50% por acúmulo). A recarga da HAB1 cai 20%.", "color": Color(0.55, 0.85, 1.0)},
+	{"id": "espinhos_vaghnor", "name": "Espinhos do Vaghnor", "nick": "Sangue Contagioso", "rarity": CARD_RARITY_UNCOMMON, "desc": "10% de chance (+10% por acúmulo) de causar sangramento. Ao matar, 33% de cada debuff passa para 1 inimigo (+1 por acúmulo) a até 250 px (+60 px por acúmulo).", "color": Color(0.85, 0.15, 0.25)},
+	{"id": "veu_entropico", "name": "Véu Entrópico", "nick": "Sumiço", "rarity": CARD_RARITY_UNCOMMON, "desc": "Abaixo de 25% de vida, ganha +25% de velocidade (até +40% com 3 acúmulos) e fica invisível por 5 s: os inimigos miram onde você estava e o contato não acerta. Recarga de 30 s (-50% por acúmulo).", "color": Color(0.7, 0.6, 1.0)},
+	{"id": "botas_veludo", "name": "Botas de Veludo", "nick": "Passo Macio", "rarity": CARD_RARITY_UNCOMMON, "desc": "Fora de combate (1,5 s sem causar nem sofrer dano), +12% de velocidade (cresce com acúmulos, até +60% com 5).", "color": Color(0.85, 0.55, 0.95)},
+	{"id": "limiar_colapso", "name": "Limiar de Colapso", "nick": "Ruptura Vital", "desc": "Inimigos se rompem ao cruzar 70%, 40% e 15% da vida, sofrendo 27%, 38% e 55% do seu dano. Acúmulos aumentam o dano.", "color": Color(1.0, 0.42, 0.18)},
+	{"id": "desvio_probabilidade", "name": "Desvio de Probabilidade", "nick": "Quase Acerto", "desc": "Ataques inimigos que passam a até 21 px de você guardam uma carga: o próximo golpe direto causa +30% do seu dano. Acúmulos ampliam a margem e o dano (2 cargas com 4).", "color": Color(0.74, 0.48, 1.0)},
+	{"id": "ponto_cego", "name": "Ponto Cego", "nick": "Ataque pelas Costas", "desc": "Ataques pelas costas causam +24% do seu dano e desorientam o alvo por 0,7 s. Acúmulos ampliam o ângulo, o dano e a desorientação.", "color": Color(1.0, 0.86, 0.34)},
+	{"id": "retorno_voluntario", "name": "Retorno Voluntário", "nick": "Uso Guardado", "desc": "+1 uso guardado da HAB1 por acúmulo, sem limite. A recarga da HAB1 não muda: os usos extras voltam um de cada vez, no tempo normal.", "color": Color(0.36, 0.78, 1.0)},
+	{"id": "estoque_ganancia", "name": "Estoque da Ganância", "nick": "Fome de Abate", "desc": "Cada abate dá +3,5% de dano (+1% por acúmulo), até 10 vezes (+5 por acúmulo), por 7 s. Causar dano renova o tempo.", "color": Color(1.0, 0.76, 0.2)},
+	{"id": "espectro_eletrico", "name": "Espectro Elétrico", "nick": "Faísca Errante", "desc": "Gera um orbe de energia perto de você a cada 10 s (-10% por acúmulo). Pegar o orbe dá +8% de velocidade, até 3 vezes (+2 por acúmulo), por 12 s.", "color": Color(0.45, 0.9, 1.0)},
+	{"id": "eco_ruina", "name": "Eco da Ruína", "nick": "Golpe Parcelado", "desc": "O próximo dano que você sofre cai 10% e chega em 3 golpes (+1 por acúmulo). Só o último golpe pode matar. Recarga de 15 s.", "color": Color(1.0, 0.4, 0.32)},
+	{"id": "mandamento_ruptura", "name": "Mandamento da Ruptura", "nick": "Terceira Lei", "desc": "A cada 3 habilidades, a terceira rompe seus limites: +18% de força, devolve 25% da recarga e dá 0,45 s de invulnerabilidade. Acúmulos fortalecem.", "color": Color(0.94, 0.7, 1.0)},
+	{"id": "carta_zero", "name": "Carta Zero", "nick": "Origem Numerica", "desc": "Amplifica em 6% todos os efeitos numéricos dos itens comuns. Cada acúmulo soma um pouco menos (8,5% com 2).", "color": Color(0.9, 0.96, 1.0)},
+	{"id": "necrocronismo", "name": "Necrocronismo", "nick": "Aliados Espectrais", "desc": "A cada 12 abates, um inimigo volta no tempo como Eco aliado por 6 s: investidas que atravessam com 42% do seu dano e deixam lentos os inimigos, e implode no fim. Até 4 Ecos; acúmulos pedem menos abates.", "color": Color(0.46, 1.0, 0.94)},
+	{"id": "coracao_antimateria", "name": "Coração de Antimatéria", "nick": "Implosao Instavel", "desc": "Dano direto carrega o coração (8% do dano causado) até 7 vezes o seu dano. O próximo acerto implode o alvo em 84 px: 110% do seu dano + 0,7% da vida máxima dele. Acúmulos fortalecem.", "color": Color(0.76, 0.24, 1.0)},
+	{"id": "cofre_excesso", "name": "Cofre do Excesso", "nick": "Reserva de Overkill", "desc": "Guarda 22% do dano que sobra nos abates e o descarrega em elites e chefes, a 58% do seu dano por segundo. Acúmulos guardam e descarregam mais.", "color": Color(1.0, 0.28, 0.22)},
+	{"id": "critico_absoluto", "name": "Crítico Absoluto", "nick": "Dobra Letal", "rarity": CARD_RARITY_RARE, "desc": "Cada acúmulo aumenta em 100% o dano final dos acertos críticos, sem limite. Um acúmulo dobra o crítico atual; cinco multiplicam por seis.", "color": CARD_RARITY_RARE_COLOR},
+	{"id": "coracao_paradoxo", "name": "Coracao do Paradoxo", "nick": "Eco Impossivel", "rarity": CARD_RARITY_LEGENDARY, "desc": "18 acertos diretos carregam o núcleo. A próxima Q, E ou teleporte que acertar abre uma ruptura por 5 s: danos diretos ecoam após 0,55 s com 35% da força. Acúmulos prolongam e fortalecem o eco.", "color": CARD_RARITY_LEGENDARY_COLOR},
+	{"id": "arquivo_impossivel", "name": "Arquivo do Impossível", "nick": "Cópia Sem Fim", "rarity": CARD_RARITY_LEGENDARY, "desc": "Ao adquirir qualquer item não lendário, recebe +1 acúmulo extra dele por acúmulo deste Arquivo. Os acúmulos gratuitos não reativam o Arquivo.", "color": CARD_RARITY_LEGENDARY_COLOR}
 ]
 
 const CARD_MAX_COUNTS: = {
@@ -2003,17 +2006,22 @@ const CARD_UNLOCK_RULES: = {
 const MANIFESTATION_UNLOCK_ALWAYS_AVAILABLE: = ["eletrica"]
 const MANIFESTATION_UNLOCK_RULES: = {
 	"lacerante": {"metric": "enemy_kills", "target": 250.0, "challenge": "Eliminar 250/250 inimigos"},
-	"prismatica": {"metric": "boss_kills", "target": 1.0, "challenge": "Eliminar 1/1 chefe"},
-	"parasitica": {"metric": "phase_reached", "target": 6.0, "challenge": "Chegar na Fase 6"},
-	"gravitante": {"metric": "phase_reached", "target": 4.0, "challenge": "Chegar na Fase 4"}
+	# 04/12: metricas em RTManifestationChallengeTracker; {dim_N} vira o nome da dimensao.
+	"prismatica": {"metric": "sapopeia_dodges", "target": 20.0, "challenge": "Desviar de 20 tiros inimigos na {dim_4} em uma única partida. Conta como desvio o tiro que passa raspando por você sem acertar"},
+	"parasitica": {"metric": "pai_rato_kills", "target": 1.0, "challenge": "Derrotar o Pai-Rato, chefe da {dim_3}"},
+	"gravitante": {"metric": "capitao_kills", "target": 1.0, "challenge": "Vencer o Capitão, o Nexo Anfíbio que comanda a {dim_4}"},
+	"acorrentada": {"metric": "damage_taken_events", "target": 120.0, "challenge": "Levar 120 golpes e continuar de pé. Conta todo golpe que tira vida, somando todas as partidas"}
 }
-const SPECTRUM_UNLOCK_ALWAYS_AVAILABLE: = ["impulsiva"]
+## 04/12: o jogo comeca sem espectro (spectrum_onboarding.gd); a Impulsiva e o primeiro, facil.
+const SPECTRUM_UNLOCK_ALWAYS_AVAILABLE: = []
 const SPECTRUM_UNLOCK_RULES: = {
+	"impulsiva": {"metric": "kill_streak_no_damage", "target": 12.0, "challenge": "Eliminar 12 inimigos seguidos sem perder vida em uma partida. Levar dano só zera a contagem: a partida continua valendo e dá para tentar de novo nela"},
 	"racional": {"metric": "stationary_seconds", "target": 150.0, "challenge": "Ficar parado por 150s acumulados e sobreviver 15:00", "all": [{"metric": "survive_seconds", "target": 900.0}]},
 	"devota": {"metric": "healing_events", "target": 25.0, "challenge": "Receber cura 25/25 vezes"},
 	"vanguarda": {"metric": "damage_taken_events", "target": 45.0, "challenge": "Sobreviver a 45/45 impactos e chegar na Fase 2", "all": [{"metric": "phase_reached", "target": 2.0}]},
 	"insana": {"metric": "shots_fired", "target": 650.0, "challenge": "Disparar 650/650 vezes"},
-	"voraz": {"metric": "enemy_kills", "target": 420.0, "challenge": "Eliminar 420/420 inimigos"},
+	# 04/12: contadores em scripts/systems/progression/unlock_challenge_tracker.gd.
+	"voraz": {"metric": "capitao_kills", "target": 1.0, "challenge": "Vencer o Capitão, o Nexo Anfíbio que comanda a {dim_4}"},
 	"nula": {"metric": "survive_seconds", "target": 1800.0, "challenge": "Sobreviver 30:00 em uma run"},
 	"abissal": {"metric": "phase_reached", "target": 6.0, "challenge": "Chegar na Fase 6"},
 	"profetica": {"metric": "boss_kills", "target": 2.0, "challenge": "Eliminar 2/2 chefes"},
@@ -2021,7 +2029,7 @@ const SPECTRUM_UNLOCK_RULES: = {
 	"crepuscular": {"metric": "phase_reached", "target": 4.0, "challenge": "Chegar na Fase 4"},
 	"peregrino": {"metric": "phase_reached", "target": 3.0, "challenge": "Chegar na Fase 3"},
 	"equilibrista": {"metric": "survive_seconds", "target": 2400.0, "challenge": "Sobreviver 40:00 em uma run"},
-	"avarento": {"metric": "shop_purchases", "target": 30.0, "challenge": "Comprar 30/30 itens"},
+	"avarento": {"metric": "points_held", "target": 8000.0, "challenge": "Ter 8.000 pontos guardados ao mesmo tempo em uma partida. Só conta o saldo: o que você gasta na loja sai da conta"},
 	"oportunista": {"metric": "abilities_used", "target": 220.0, "challenge": "Usar habilidades 220/220 vezes"}
 }
 const SPECTRAL_CORE_ENEMY_CHANCE: = 0.055
@@ -2035,7 +2043,7 @@ const CASULO_INTERNAL_COOLDOWN: = 12.0
 const ANCORA_VITAL_LIFE: = 4.0
 const ANCORA_VITAL_HEAL_DURATION: = 3.0
 
-const CATALOG_TABS: = ["Manifestacoes", "Inimigos", "Chefes", "Fases", "Fracoes", "Espectros", "Itens"]
+const CATALOG_TABS: = ["Manifestacoes", "Inimigos", "Chefes", "Dimensoes", "Espectros", "Itens"]
 
 const AURAS: = [
 	{"key": "racional", "name": "Racional", "icon": "aurea_cientista.png", "desc": "Ficar imovel pontua. Teleporte desacelera o mundo por 11s e causa Rebote por 6s."},
@@ -2373,8 +2381,11 @@ const NET_TRANSPORT_DEGRADED_AFTER_MS: = 750
 const NET_TRANSPORT_STALLED_AFTER_MS: = 5000
 const NET_WORLD_BUDGET_BYTES_PER_SEC: = 300000
 const NET_VISUAL_BUDGET_BYTES_PER_SEC: = 180000
-const NET_WORLD_CHUNKS_PER_FRAME: = 3
-const NET_VISUAL_CHUNKS_PER_FRAME: = 2
+# Uma geracao sai inteira no mesmo quadro: o ritmo ja vem do orcamento de bytes
+# por segundo. Com 3 por quadro, 22 blocos levavam ~8 quadros e a latencia do
+# mundo passava a depender do FPS do dono da sala.
+const NET_WORLD_CHUNKS_PER_FRAME: = 32
+const NET_VISUAL_CHUNKS_PER_FRAME: = 16
 const ONLINE_ROOM_HEARTBEAT_INTERVAL_MS: = 10000
 const ONLINE_ROOM_LIST_REFRESH_INTERVAL_MS: = 5000
 const ONLINE_ROOM_HEARTBEAT_WARN_MS: = 70000
@@ -2443,7 +2454,7 @@ const NET_BULLET_TYPES: = [
 	"", "atirador", "arauto_shot", "boss_pressure_bubble", "cout_attack_speed",
 	"frost_shard", "larapio_coin", "larapio_stone", "miasma_cheese_spit",
 	"miasma_eel_spit", "nexus_refracted", "phase4_magic", "pyro_wall_seed", "rat_flask",
-	"pustula_fossil_spit", "rat_shot", "rat_spit", "reflected_player", "umbra_plasma", "boss4_comet", "sineiro_shard"
+	"pustula_fossil_spit", "rat_shot", "rat_spit", "reflected_player", "umbra_plasma", "boss4_comet", "sineiro_shard", Boss2FrostSkills.FROST_CHIP_BULLET
 ]
 
 

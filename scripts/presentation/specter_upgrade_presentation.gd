@@ -236,7 +236,7 @@ func _draw_icon_column(game: Node2D, icon_box: Rect2, key: String, unlocked: boo
 	else:
 		game.draw_circle(icon_box.get_center(), minf(icon_box.size.x, icon_box.size.y) * 0.24 * (1.0 + 0.12 * pulse), Color(accent.r, accent.g, accent.b, 0.38))
 	_draw_level_pips(game, icon_box, accent, max_level)
-	var name: String = String(game._current_specter_name())
+	var name: String = AuraSystem.display_name(String(game._current_specter_name()))
 	game._draw_centered(name.to_upper() if unlocked else "???", Vector2(icon_box.get_center().x, icon_box.end.y + 28.0), 22 if not portrait else 17, accent)
 	var level_pos: Vector2 = Vector2(icon_box.get_center().x, icon_box.end.y + 56.0)
 	var punch: float = 1.0 + 0.4 * pulse

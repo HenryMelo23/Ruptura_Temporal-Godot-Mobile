@@ -68,7 +68,8 @@ func _prepare_build_started() -> void:
 	game.shop_recent_generation_ids.clear()
 	game.shop_slot_intents.clear()
 	game.cinzas_burn_marks.clear()
-	for card_id in ["Speed Boost", "Disparo crescente", "Defesa", "Teleporte", "Roubo de Vida", "Tempestade"]:
+	# "Roubo de Vida" deixou de ser comum; "Speed Atack" mantem 6 comuns distintos.
+	for card_id in ["Speed Boost", "Disparo crescente", "Defesa", "Teleporte", "Speed Atack", "Tempestade"]:
 		game.cards_bought[card_id] = 1
 
 
@@ -154,8 +155,14 @@ func _run() -> void:
 	game.cards_bought[game.CARD_ESCOLHA_ADIADA_ID] = 1
 	var rare: Dictionary = game._find_card_by_id("devorador_destinos")
 	game.shop_cards = [rare.duplicate(true)]
-	_check(game._can_reserve_shop_card(rare), "rare card could not be reserved")
-	game._reserve_shop_card(0)
+	# A Escolha Adiada (que liberava a reserva) foi aposentada; um slot travado
+	# ainda pode existir (saves antigos), entao trava direto e testa o reroll.
+	var locked_rare: Dictionary = rare.duplicate(true)
+	var locked_price: int = game._effective_card_price(rare)
+	locked_rare["locked_slot"] = true
+	locked_rare["locked_price"] = locked_price
+	game.shop_locked_slots[game._shop_locked_key(0)] = {"card": locked_rare.duplicate(true), "price": locked_price, "locked_at_cost": game.card_cost}
+	game.shop_cards[0] = locked_rare
 	_check(game._shop_slot_locked(0), "rare reservation did not lock slot")
 	for i in range(2000):
 		var cards_with_locked_rare: Array = game._roll_shop_cards_v2("reroll")

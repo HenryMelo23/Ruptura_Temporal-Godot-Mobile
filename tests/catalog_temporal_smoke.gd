@@ -20,6 +20,7 @@ func _check(condition: bool, message: String) -> void:
 
 func _initialize() -> void:
 	game = load("res://scripts/main.gd").new()
+	root.add_child(game)
 	var image := Image.create(4, 4, false, Image.FORMAT_RGBA8)
 	image.fill(Color(0.0, 1.0, 0.82, 1.0))
 	dummy_texture = ImageTexture.create_from_image(image)
@@ -41,9 +42,40 @@ func _seed_catalog_textures() -> void:
 	game._catalog_reset_tab(0)
 
 
+## 04/12: o leitor nao mostra o trecho do livro, a projecao de compra nem
+## "copia" (o termo do jogo e "acumulo"); Espectros explicam as 4 partes.
+func _check_reader_pages() -> void:
+	var reader := preload("res://scripts/catalog/catalog_interface.gd")
+	for aura in game.AURAS:
+		game.unlocked_spectrum_ids[String(aura.get("key", ""))] = true
+	for card in game.CARDS:
+		game.unlocked_card_ids[game._card_id(card)] = true
+	for tab_index in range(game.CATALOG_TABS.size()):
+		game._catalog_reset_tab(tab_index)
+		for item in game._catalog_items():
+			var text: String = reader.reader_text(game, item)
+			var label := String(item.get("name", ""))
+			_check(not text.contains("DO LIVRO") and not text.contains("FRAGMENTO RECUPERADO"), "book_quote_in_reader_%s" % label)
+			_check(not text.contains("Sem comprar") and not text.contains("Apos comprar"), "purchase_projection_in_reader_%s" % label)
+			if game._catalog_item_kind(item) == "card":
+				_check(not text.to_lower().contains("cópia") and not text.to_lower().contains("por copia"), "copy_wording_in_reader_%s" % label)
+			if game._catalog_item_kind(item) == "spectrum":
+				for tag in ["GATILHO", "EFEITO", "CUSTO", "ASCENSÃO"]:
+					_check(text.contains(tag), "spectrum_without_%s_%s" % [tag, label])
+	game._catalog_reset_tab(4)
+	for item in game._catalog_items():
+		if String(item.get("name", "")) == "Sanguinaria":
+			_check(reader.reader_text(game, item).contains("Fúria por 10 s"), "sanguinaria_hunt_rule_missing")
+
+
 func _run() -> void:
 	var viewport := Vector2(1280, 720)
-	_check(game.CATALOG_TABS.size() == 7, "unexpected_tab_count")
+	_check(game.CATALOG_TABS.size() == 6, "unexpected_tab_count")
+	_check(not game.CATALOG_TABS.has("Fracoes") and game._catalog_tab_label(3) == "DIMENSÕES", "arquivos_tab_still_present")
+	for raw_phase in game._catalog_public_entries_for_tab(3):
+		var phase: Dictionary = raw_phase
+		var expected: String = game.DimensionNames.name_for(int(phase.get("phase_index", 0)))
+		_check(String(phase.get("name", "")) == expected, "phase_not_named_as_dimension_%s" % String(phase.get("name", "")))
 	for tab_index in range(game.CATALOG_TABS.size()):
 		game._catalog_reset_tab(tab_index)
 		var items: Array = game._catalog_items()
@@ -76,7 +108,8 @@ func _run() -> void:
 	game.catalog_detail_open = true
 	game._handle_catalog_touch(game._catalog_detail_back_rect(viewport).get_center(), viewport)
 	_check(not game.catalog_detail_open, "detail_back_button_did_not_close")
-	print("CATALOG_TEMPORAL_SMOKE_OK tabs=%d enemies=%d cards=%d phases=true" % [game.CATALOG_TABS.size(), game._catalog_enemy_items().size(), game.CARDS.size()])
+	_check_reader_pages()
+	print("CATALOG_TEMPORAL_SMOKE_OK tabs=%d enemies=%d cards=%d phases=true reader_clean=true" % [game.CATALOG_TABS.size(), game._catalog_enemy_items().size(), game.CARDS.size()])
 	game.textures.clear()
 	game.audio_streams.clear()
 	game.free()

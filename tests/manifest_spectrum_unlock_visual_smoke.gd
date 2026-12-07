@@ -14,8 +14,21 @@ func _check(condition: bool, message: String) -> void:
 	quit(1)
 
 
+func _force_capture_window() -> void:
+	# O jogo aplica o modo de janela salvo (ex.: tela cheia/sem borda); a
+	# captura precisa de 1280x720 fixo.
+	if DisplayServer.get_name() == "headless":
+		return
+	DisplayServer.window_set_flag(DisplayServer.WINDOW_FLAG_BORDERLESS, false)
+	DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_WINDOWED)
+	root.size = Vector2i(1280, 720)
+	root.content_scale_size = root.size
+	DisplayServer.window_set_size(root.size)
+
+
 func _initialize() -> void:
 	root.size = Vector2i(1280, 720)
+	_force_capture_window()
 	game = load("res://scenes/Main.tscn").instantiate()
 	game.orientation_poll_timer = 9999.0
 	root.add_child(game)
@@ -32,12 +45,13 @@ func _prepare_clean_unlock_state() -> void:
 	game.card_unlock_progress.clear()
 	game._ensure_card_unlock_defaults()
 	_check(game._manifestation_unlocked(0), "eletrica should be unlocked by default")
-	_check(game._spectrum_unlocked(1), "impulsiva should be unlocked by default")
+	_check(not game._spectrum_unlocked(1), "impulsiva should start locked (no starting spectrum)")
 	_check(not game._manifestation_unlocked(1), "non-default manifestation should start locked")
 	_check(not game._spectrum_unlocked(0), "non-default spectrum should start locked")
 
 
 func _capture(path: String) -> void:
+	_force_capture_window()
 	for frame in range(12):
 		game.queue_redraw()
 		await process_frame
@@ -67,7 +81,7 @@ func _run() -> void:
 	_check(game._catalog_detail_mechanics(manifest_items[1]).find("OBJETIVO") >= 0, "manifestation objective missing")
 	await _capture(OUT_MANIFEST)
 
-	game.catalog_tab = 5
+	game.catalog_tab = 4
 	game.catalog_selected = 0
 	game.catalog_scroll_index = 0
 	game.catalog_detail_open = true

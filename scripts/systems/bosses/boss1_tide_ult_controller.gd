@@ -39,7 +39,6 @@ const JET_DROPS := 5
 const JET_DROP_GAP := 0.05
 const JET_SPEED := 640.0
 const JET_RADIUS := 22.0
-const JET_RANGE := 1500.0
 const JET_DAMAGE_RATE := 0.045
 const JET_DAMAGE_FLAT := 14.0
 const DROP_LIMIT := 40
@@ -86,7 +85,8 @@ func reset() -> void:
 
 ## Mais longe do caranguejo = mais rapida (ida e volta).
 static func wave_speed(radius: float) -> float:
-	return minf(WAVE_MAX_SPEED, WAVE_BASE_SPEED + WAVE_SPEED_PER_PX * maxf(0.0, radius))
+	# 04/12: 1.5x mais rapida (RTBoss1Reach), sem passar do teto de antes.
+	return minf(WAVE_MAX_SPEED, (WAVE_BASE_SPEED + WAVE_SPEED_PER_PX * maxf(0.0, radius)) * RTBoss1Reach.SPEED_MULT)
 
 
 func active() -> bool:
@@ -236,7 +236,7 @@ func _update_drops(delta: float) -> void:
 			i += 1
 			continue
 		var prev: Vector2 = Vector2(d["pos"])
-		var step: Vector2 = Vector2(d["dir"]) * JET_SPEED * delta
+		var step: Vector2 = Vector2(d["dir"]) * JET_SPEED * RTBoss1Reach.JET_SPEED_MULT * delta
 		d["pos"] = prev + step
 		d["travel"] = float(d["travel"]) + step.length()
 		if not bool(d["hit"]) and _segment_hits(prev, Vector2(d["pos"]), Vector2(game.player_pos), JET_RADIUS) and game._local_player_damageable_by_contact():
@@ -246,7 +246,8 @@ func _update_drops(delta: float) -> void:
 		if bool(game.is_multiplayer) and not bool(d["hit"]):
 			if game._damage_remote_player_in_radius(Vector2(d["pos"]), JET_RADIUS, int(float(game.net_player_hp_max) * JET_DAMAGE_RATE + JET_DAMAGE_FLAT), "boss1_water_jet", d, "jet_remote"):
 				d["hit"] = true
-		if bool(d["hit"]) or float(d["travel"]) >= JET_RANGE:
+		# 04/12: o jato cruza o mapa todo (antes parava em 1500 px).
+		if bool(d["hit"]) or float(d["travel"]) >= RTBoss1Reach.world_reach(game.WORLD_SIZE) or RTBoss1Reach.outside_world(Vector2(d["pos"]), game.WORLD_SIZE):
 			drops.remove_at(i)
 			continue
 		i += 1

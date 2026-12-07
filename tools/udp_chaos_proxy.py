@@ -19,7 +19,9 @@ import socket
 import threading
 import time
 
-STATS = {"in": 0, "out": 0, "dropped": 0, "delayed": 0}
+STATS = {"in": 0, "out": 0, "dropped": 0, "delayed": 0, "bytes_in": 0, "bytes_out": 0, "queue_drops": 0}
+# Por cliente (ordem de chegada): [pacotes_up, bytes_up, pacotes_down, bytes_down].
+PER_CLIENT = {}
 
 
 def main():
@@ -38,6 +40,11 @@ def main():
     parser.add_argument("--blackout-ms", type=float, default=0.0)
     parser.add_argument("--seed", type=int, default=7)
     parser.add_argument("--stats-every-ms", type=float, default=5000.0)
+    # Enlace de celular: banda limitada por sentido e por cliente, com fila
+    # FIFO. Pacote que passaria mais que --queue-ms na fila e descartado
+    # (drop-tail), como num modem 4G com buffer.
+    parser.add_argument("--rate-kbps", type=float, default=0.0, help="banda por sentido e cliente; 0 = sem limite")
+    parser.add_argument("--queue-ms", type=float, default=400.0)
     args = parser.parse_args()
 
     rng = random.Random(args.seed)
@@ -76,8 +83,27 @@ def main():
             base += rng.uniform(20.0, 90.0)
         return max(0.0, base)
 
-    def forward(sock, data, addr):
-        delay = hold_ms(now_ms())
+    # (cliente, sentido) -> instante (ms) em que o enlace fica livre.
+    link_free_at = {}
+
+    def link_delay(key, size):
+        if args.rate_kbps <= 0.0:
+            return 0.0
+        at = now_ms()
+        free_at = max(at, link_free_at.get(key, 0.0))
+        if free_at - at > args.queue_ms:
+            return -1.0
+        free_at += (size + 28) * 8.0 / args.rate_kbps
+        link_free_at[key] = free_at
+        return free_at - at
+
+    def forward(sock, data, addr, key=None):
+        queued = link_delay(key, len(data)) if key is not None else 0.0
+        if queued < 0.0:
+            with lock:
+                STATS["queue_drops"] += 1
+            return
+        delay = hold_ms(now_ms()) + queued
         if delay <= 0.5:
             sock.sendto(data, addr)
             return
@@ -99,28 +125,39 @@ def main():
                 return
             with lock:
                 STATS["out"] += 1
+                STATS["bytes_out"] += len(data) + 28
+                PER_CLIENT[client_addr][2] += 1
+                PER_CLIENT[client_addr][3] += len(data) + 28
             if should_drop(now_ms()):
                 with lock:
                     STATS["dropped"] += 1
                 continue
-            forward(upstream, data, client_addr)
+            forward(upstream, data, client_addr, (client_addr, "down"))
 
     def report():
         while True:
             time.sleep(args.stats_every_ms / 1000.0)
             with lock:
-                print("CHAOS t=%.1fs in=%d out=%d dropped=%d delayed=%d estado=%s" % (
+                print("CHAOS t=%.1fs in=%d out=%d dropped=%d delayed=%d queue_drops=%d bytes_in=%d bytes_out=%d clients=%d estado=%s" % (
                     now_ms() / 1000.0, STATS["in"], STATS["out"], STATS["dropped"],
-                    STATS["delayed"], impaired(now_ms())), flush=True)
+                    STATS["delayed"], STATS["queue_drops"], STATS["bytes_in"], STATS["bytes_out"],
+                    len(downstream), impaired(now_ms())), flush=True)
+                for index, (addr, row) in enumerate(PER_CLIENT.items()):
+                    print("CHAOS_CLIENT t=%.1fs idx=%d port=%d up_pkts=%d up_bytes=%d down_pkts=%d down_bytes=%d" % (
+                        now_ms() / 1000.0, index, addr[1], row[0], row[1], row[2], row[3]), flush=True)
 
     threading.Thread(target=report, daemon=True).start()
-    print("CHAOS ouvindo %s:%d -> %s:%d perda=%.3f atraso=%.0fms jitter=%.0fms" % (
-        args.bind, args.listen, target[0], target[1], args.loss, args.delay_ms, args.jitter_ms), flush=True)
+    print("CHAOS ouvindo %s:%d -> %s:%d perda=%.3f atraso=%.0fms jitter=%.0fms banda=%.0fkbps" % (
+        args.bind, args.listen, target[0], target[1], args.loss, args.delay_ms, args.jitter_ms, args.rate_kbps), flush=True)
 
     while True:
         data, client_addr = upstream.recvfrom(65535)
         with lock:
             STATS["in"] += 1
+            STATS["bytes_in"] += len(data) + 28
+            row = PER_CLIENT.setdefault(client_addr, [0, 0, 0, 0])
+            row[0] += 1
+            row[1] += len(data) + 28
         if client_addr not in downstream:
             sock = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
             sock.bind((args.bind, 0))
@@ -130,7 +167,7 @@ def main():
             with lock:
                 STATS["dropped"] += 1
             continue
-        forward(downstream[client_addr], data, target)
+        forward(downstream[client_addr], data, target, (client_addr, "up"))
 
 
 if __name__ == "__main__":

@@ -39,12 +39,10 @@ func _run() -> void:
 
 	game.effects.append({"text": "", "pos": Vector2.ZERO, "life": 0.02, "max": 1.0})
 	game.slashes.append({"life": 0.02, "max": 1.0})
-	game.anchors.append({"life": 0.02})
 	game.seed_links.append({"time": 0.02})
 	game._update_effects(0.04)
 	_check(game.effects.all(func(effect): return float(effect.get("life", 0.0)) > 0.0), "expired effects were not removed in place")
 	_check(game.slashes.all(func(slash): return float(slash.get("life", 0.0)) > 0.0), "expired slashes were not removed in place")
-	_check(game.anchors.all(func(anchor): return float(anchor.get("life", 0.0)) > 0.0), "expired anchors were not removed in place")
 	_check(game.seed_links.all(func(link): return float(link.get("time", 0.0)) > 0.0), "expired seed links were not removed in place")
 
 	game.current_phase = 2
@@ -61,13 +59,13 @@ func _run() -> void:
 	game._spawn_enemy(game.ENEMY_KAMIKAZE, Vector2(240, 240))
 	_check(not game.enemies.is_empty(), "kamikaze did not spawn in smoke")
 	_check(float(game.enemies.back().get("speed", 0.0)) >= 140.0, "kamikaze speed regressed")
-	_check(game._boss2_scaled_damage(100.0) == 72, "boss2 damage multiplier was not applied")
+	# O multiplicador de dano do Boss 2 (_boss2_scaled_damage) saiu; o dano
+	# dele segue a escala geral dos bosses.
 	_check(game.BOSS2_FLASH_FREEZE_STUN >= 2.6, "boss2 flash freeze stun regressed")
 
-	print("PHASE2_PERFORMANCE_BALANCE_SMOKE_OK effects=%d frost=%d kamikaze_speed=%.1f boss2_damage_100=%d" % [
+	print("PHASE2_PERFORMANCE_BALANCE_SMOKE_OK effects=%d frost=%d kamikaze_speed=%.1f" % [
 		game.effects.size(),
 		game.boss2_frost_particles.size(),
-		float(game.enemies.back().get("speed", 0.0)),
-		game._boss2_scaled_damage(100.0)
+		float(game.enemies.back().get("speed", 0.0))
 	])
 	quit()

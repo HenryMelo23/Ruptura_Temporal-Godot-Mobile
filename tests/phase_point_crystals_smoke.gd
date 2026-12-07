@@ -83,7 +83,9 @@ func _run() -> void:
 	game.heal_orbs.clear()
 
 	game._spawn_phase_point_crystals_for_phase(4)
-	game._start_phase_transition(5)
+	# Fase 5 (UMBRA) so abre com 4 regioes concluidas; a 6 testa a limpeza.
+	game._start_phase_transition(6)
+	_check(game.mode == "phase_transition", "phase transition did not start")
 	_check(_crystals().is_empty(), "phase transition did not clean crystals")
 
 	game.mode = "game"
@@ -93,7 +95,10 @@ func _run() -> void:
 	game.boss_dead = false
 	game.boss_call_timer = -1.0
 	game._spawn_phase_point_crystals_for_phase(2)
+	# No mapa definitivo o chamado so vale pelo altar.
+	game.experimental_boss_altar_authorized = true
 	game._start_boss_call_local()
+	_check(game.mode == "boss_call", "boss call did not start")
 	_check(_crystals().is_empty(), "boss entry did not clean crystals")
 
 	game.is_multiplayer = true

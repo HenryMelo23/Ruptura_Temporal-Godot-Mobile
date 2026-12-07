@@ -33,6 +33,7 @@ static func draw_world(game: Node2D, camera: Vector2) -> void:
 		game.draw_circle(at, 22.0, Color(0.35, 1.0, 0.55, 0.22))
 		game.draw_circle(at, 12.0, Color(0.55, 1.0, 0.7, 0.9))
 		game.draw_circle(at + Vector2(-3.0, -3.0), 4.0, Color(1.0, 1.0, 1.0, 0.9))
+	RTMerchantRareChestPresentation.draw_world(game, camera, talking or dim.loan.busy())
 	_draw_beat_fx(game, camera, dim.loan, t)
 
 

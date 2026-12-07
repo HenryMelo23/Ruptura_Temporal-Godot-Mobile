@@ -9,6 +9,7 @@ var game: Node
 var shots := 0
 var mood := "scared"
 var mood_suffix := ""
+var acorrentada := false
 
 
 func _initialize() -> void:
@@ -19,10 +20,13 @@ func _initialize() -> void:
 	for a in OS.get_cmdline_user_args():
 		if a in ["scared", "resigned", "stylish", "ejected"]:
 			mood = a
+		elif a == "acorrentada":
+			acorrentada = true
+			mood_suffix += "_acorrentada"
 	if "nofx" in OS.get_cmdline_user_args():
 		for n in ["tear", "floor_hole", "dust", "shock", "flash", "ring", "speed", "stars", "sweat", "sigh", "tunnel"]:
 			MerchantRiftTransitionPresentation._frame_cache["fx:" + n] = []
-		mood_suffix = "_nofx"
+		mood_suffix += "_nofx"
 	call_deferred("_run")
 
 
@@ -55,6 +59,9 @@ func _run() -> void:
 	game.run_tutorial_enabled = false
 	game.shop_tutorial_seen = true  # o aviso da loja cobria a captura
 	game.active_character_key = game.CHARACTER_GEOVANA
+	if acorrentada:
+		game.selected_manifestation = game._manifestation_index_for_key("acorrentada", 0)
+		game.unlocked_manifestation_ids["acorrentada"] = true
 	game._start_game()
 	if game._tutorial_active():
 		game._finish_tutorial(false)

@@ -54,7 +54,7 @@ static func _draw_aim(game: Node2D, aim: Dictionary, camera: Vector2) -> void:
 	var a: Vector2 = Vector2(aim["origin"]) - camera
 	var dir: Vector2 = Vector2(aim["dir"])
 	var k: float = clampf(float(aim["t"]) / RTBoss1TideUlt.JET_AIM_TIME, 0.0, 1.0)
-	var b: Vector2 = a + dir * RTBoss1TideUlt.JET_RANGE * (0.35 + 0.65 * k)
+	var b: Vector2 = a + dir * RTBoss1Reach.world_reach(game.WORLD_SIZE) * (0.35 + 0.65 * k)
 	game.draw_line(a, b, Color(WATER, 0.16 + 0.16 * k), RTBoss1TideUlt.JET_RADIUS * 2.0, true)
 	game.draw_line(a, b, Color(FOAM, 0.45 + 0.4 * k), 2.0, true)
 

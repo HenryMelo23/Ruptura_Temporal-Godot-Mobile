@@ -81,6 +81,21 @@ static func manifestation(key: String) -> Dictionary:
 				],
 				"note": "",
 			}
+		"acorrentada":
+			return {
+				"tagline": "Corpo a corpo de embalo: corra, puxe e apare na hora certa.",
+				"style": "Corpo a corpo · difícil",
+				"difficulty": 3,
+				"rows": [
+					{"label": "ATAQUE", "title": "Correntes", "text": "Chicotadas de %d px com 118%% do dano: esquerda, direita e o arco que volta com tudo (138%%); correndo com Impulso alto, gira 360 graus." % int(RTAcorrentadaController.REACH)},
+					{"label": "TP", "title": "Pulo", "text": "No lugar do teleporte: %d%% da distância e %d%% da recarga. Passa por cima de paredes, objetos e inimigos pequenos; no ar não toma dano nem efeito do chão (ex.: ult do Caranguejo). Inimigo grande barra." % [int(round(RTAcorrentadaJump.DISTANCE_RATIO * 100.0)), int(round(RTAcorrentadaJump.COOLDOWN_RATIO * 100.0))]},
+					{"label": "PASSIVA", "title": "Impulso", "text": "Correr antes de bater acumula dano: até 1 s correndo na velocidade máxima, +60% na velocidade base. Mais velocidade, teto maior."},
+					{"label": "Q · %d s" % int(RTAcorrentadaController.SKILL_COOLDOWN), "title": "Agarrão", "text": "Puxa inimigo pequeno; leva Geovana até inimigo grande, chefe ou parede. Cada uso: +22% de dano por 3 s e +35% de velocidade por 1,5 s."},
+					{"label": "E · 75 s", "title": "Correntes em Brasa", "text": "Por %d s cada golpe queima, Geovana ganha +%d de armadura e o Q vira Absorção (drena vida e cura). Fora da ult, +25%% de velocidade de ataque." % [int(RTAcorrentadaController.ULT_DURATION), int(RTAcorrentadaController.ULT_ARMOR)]},
+					{"label": "REFORÇO", "title": "Parry", "text": "Apara golpes com seta no chão (vermelha = tarde): close, câmera lenta e contra-golpe. Um pouco cedo atordoa; cedo demais dá armadura. Ultimates de chefe não."},
+				],
+				"note": "Dica: corra até a ponta da corrente acender em dourado antes de entrar na briga.",
+			}
 	return {}
 
 
@@ -119,7 +134,7 @@ static func spectrum(name: String) -> Dictionary:
 		"Voraz":
 			return _aura("Fome: colete Coágulos para curar e acelerar.", [
 				["GATILHO", "Coágulos", "Inimigos mortos soltam Coágulos (somem em 6,8 s); chefes soltam ao serem atingidos."],
-				["EFEITO", "Fome", "Coletar cura 2% da vida perdida (até 14,5% em ciclos altos). Fome alta dá mais dano por tiro e ataques até 12% mais rápidos."],
+				["EFEITO", "Fome", "Coletar cura 2% da vida perdida (até 14,5% em ciclos altos). Fome alta dá mais dano por tiro e ataques até 12% mais rápidos. Teleportar através de inimigos com até 8% da vida (até 20% com Fome cheia) os devora."],
 				["CUSTO", "Abstinência", "A Fome cai sozinha. 30 s sem coletar drena 1% da vida a cada 1,5 s."],
 			])
 		"Nula":
@@ -142,9 +157,9 @@ static func spectrum(name: String) -> Dictionary:
 			], "PROFECIA: um olho dourado abre e por %d s ela anda e ataca mais rápido. Atingida nesse tempo, o golpe não entra e o tempo volta: os inimigos repetem tudo. Recarga %d s (%d s sem golpe)." % [int(RTPropheticRewind.WINDOW), int(RTPropheticRewind.COOLDOWN_SPENT), int(RTPropheticRewind.COOLDOWN_UNSPENT)])
 		"Sanguinaria":
 			return _aura("Foco no mesmo alvo e caçadas com regra.", [
-				["GATILHO", "Feridas e Caçada", "3 acertos no mesmo alvo abrem uma Ferida por 8 s. Um inimigo é marcado para Caçada com uma regra de abate."],
-				["EFEITO", "Sede e combo", "Feridos levam +15,5% de dano (mais com Sede). Com 4 Feridas, o próximo golpe num ferido faz +35%. Cumprir a Caçada soma combo: +dano, +velocidade e +recarga em rodízio."],
-				["CUSTO", "Abstinência", "8,5 s sem ferir faz a Sede cair; zerada, 5% mais lenta. Matar o caçado do jeito errado perde o combo."],
+				["GATILHO", "Feridas e Caçada", "3 acertos no mesmo alvo abrem uma Ferida por 8 s. Um inimigo vira a presa da Caçada, com uma regra de abate: ataque básico, Q, E ou um quadrante da arena."],
+				["EFEITO", "Sede e combo", "Feridos levam +15,5% de dano (mais com Sede). Com 4 Feridas, o próximo golpe num ferido faz +35%. Matar a presa pela regra soma 1 de combo: +3,5% de dano, +1,2% de velocidade e ataques 1% mais rápidos por ponto, e devolve recarga."],
+				["CUSTO", "Fúria e Abstinência", "Só a presa conta: matá-la fora da regra arma Fúria por 10 s; errar de novo ou deixar a Fúria acabar perde o combo. Outros abates não punem. 8,5 s sem ferir faz a Sede cair; zerada, 5% mais lenta."],
 			])
 		"Crepuscular":
 			return _aura("Duas fases que se alternam e um Eclipse na virada.", [
@@ -167,8 +182,8 @@ static func spectrum(name: String) -> Dictionary:
 		"Avarento":
 			return _aura("Economia defensiva: guardar pesa, gastar explode.", [
 				["GATILHO", "Lastro", "Quanto mais pontos guardados em relação ao preço da loja, maior o Lastro."],
-				["EFEITO", "Cofre", "Lastro reduz o dano recebido (até 30%). Gastar pontos rompe o Cofre por 3,9 s: velocidade, sem peso e escudo. O Teleporte deixa 3 fragmentos que dão escudo curto."],
-				["CUSTO", "Peso", "Lastro alto te deixa até 15% mais lenta."],
+				["EFEITO", "Cofre", "Lastro reduz o dano recebido (até 35%). Gastar pontos na loja arma o Cofre; ao voltar à luta ele rompe por 5 s: chuva de moedas, velocidade, sem peso e escudo. O Teleporte deixa 3 fragmentos que dão escudo por 2,5 s."],
+				["CUSTO", "Peso", "Lastro alto te deixa até 10% mais lenta (menos nos níveis altos)."],
 			])
 		"Oportunista":
 			return _aura("Punição: ataque quando o inimigo se expõe.", [

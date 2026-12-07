@@ -1,14 +1,14 @@
 {
-  "version": "2.1.6",
-  "version_code": 27600,
-  "filename": "ruptura_temporal_mobile_2.1.6.apk",
-  "sha256": "0c6bc353b122f2f85c9a39b92c6e0ad78e707806949b3b5636f81e2768d13c2e",
-  "size": 1051239903,
+  "version": "2.1.8",
+  "version_code": 27800,
+  "filename": "ruptura_temporal_mobile_2.1.8.apk",
+  "sha256": "611eb4c83db8b1ea827f8519eed481380a1e1eee5df2a8cf62e52c822c67ae00",
+  "size": 1010584825,
   "notes": [
-    "Compatibilidade multiplayer ampliada para sistemas recentes, chefes, fases e interacoes.",
-    "Correcoes de sincronizacao, estabilidade e animacoes em partidas online.",
-    "Atualizacao obrigatoria para manter o cliente compativel com as salas 2.1.6."
+    "Novos desbloqueios, desafios, auras e regras de progressao integrados ao catalogo.",
+    "Correcoes de estabilidade, encerramento de recursos e sincronizacao multiplayer.",
+    "Atualizacao obrigatoria para manter o cliente compativel com as salas 2.1.8."
   ],
   "mandatory": true,
-  "published_at": "2026-12-01T17:57:22Z"
+  "published_at": "2026-12-04T20:41:35Z"
 }

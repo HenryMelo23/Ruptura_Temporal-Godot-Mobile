@@ -2,6 +2,8 @@ extends SceneTree
 
 var game: Node
 
+const ItemShowcase := preload("res://scripts/presentation/item_showcase.gd")
+
 const OUTPUT := "res://.codex/cinzas_card_visual_1280x720.png"
 
 
@@ -32,8 +34,20 @@ func _visible_cinzas_embers() -> int:
 	return total
 
 
+func _force_capture_window() -> void:
+	# O jogo aplica o modo de janela salvo; a captura e sempre 1280x720.
+	if DisplayServer.get_name() == "headless":
+		return
+	DisplayServer.window_set_flag(DisplayServer.WINDOW_FLAG_BORDERLESS, false)
+	DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_WINDOWED)
+	root.size = Vector2i(1280, 720)
+	root.content_scale_size = root.size
+	DisplayServer.window_set_size(root.size)
+
+
 func _initialize() -> void:
 	root.size = Vector2i(1280, 720)
+	_force_capture_window()
 	game = load("res://scenes/Main.tscn").instantiate()
 	game.orientation_poll_timer = 9999.0
 	root.add_child(game)
@@ -77,13 +91,16 @@ func _run() -> void:
 	_check(int(buffed_card.get("cinzas_buff_stacks", 0)) == 3, "Cinzas buff stacks missing on card")
 	_check(String(buffed_card.get("cinzas_bonus_summary", "")) != "", "Cinzas visual smoke did not expose concrete bonus text")
 	_check(not String(buffed_card.get("desc", "")).contains("bonus unico"), "Cinzas visual smoke used generic bonus text")
-	_check(_visible_cinzas_holders() == 1, "Cinzas shader nodes should draw exactly one buffed card in the shop")
-	_check(_visible_cinzas_embers() >= 12, "Cinzas burned card did not activate enough ember detail")
+	# A loja virou vitrine: o item das Cinzas aparece carbonizado (base e selo
+	# em shop_item_slot.gd) e nao usa mais os nos de shader da carta antiga.
+	_check(ItemShowcase.texture(buffed_card, String(game._card_rarity_key(buffed_card))) != null, "Cinzas item has no showcase art, so the charred base/tag would not draw")
+	_check(_visible_cinzas_holders() == 0, "legacy Cinzas shader nodes leaked into the showcase shop")
+	_check(_visible_cinzas_embers() == 0, "legacy Cinzas embers leaked into the showcase shop")
 
 	for loop in range(5):
 		game.queue_redraw()
 		await process_frame
-		_check(_visible_cinzas_holders() == 1, "Cinzas shader nodes accumulated after repeated redraw %d" % loop)
+		_check(_visible_cinzas_holders() == 0, "legacy Cinzas shader nodes appeared after repeated redraw %d" % loop)
 
 	game.mode = "game"
 	game.queue_redraw()
@@ -93,9 +110,13 @@ func _run() -> void:
 	game.mode = "shop"
 	game.queue_redraw()
 	await process_frame
-	_check(_visible_cinzas_holders() == 1, "Cinzas shader nodes did not recover cleanly after reopening the shop")
+	_check(_visible_cinzas_holders() == 0, "legacy Cinzas shader nodes appeared after reopening the shop")
 
 	if DisplayServer.get_name() != "headless":
+		_force_capture_window()
+		for i in range(20):
+			game.queue_redraw()
+			await process_frame
 		var viewport_texture: ViewportTexture = root.get_texture()
 		var image: Image = viewport_texture.get_image()
 		if image != null:

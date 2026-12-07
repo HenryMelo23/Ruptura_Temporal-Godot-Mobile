@@ -12,7 +12,6 @@ const REQUIRED_ENEMY_IDS: = [
 const REQUIRED_BOSS_IDS: = [
 	"caranguejo_cosmico", "nevasca", "pai_rato", "nexo_ruptura", "umbra", "matriarca_chaga"
 ]
-const REQUIRED_FACTION_IDS: = ["ruptura", "geovana", "arauto"]
 
 
 static func validate(entries_by_tab: Array) -> Dictionary:
@@ -59,9 +58,6 @@ static func validate(entries_by_tab: Array) -> Dictionary:
 	for required_id in REQUIRED_BOSS_IDS:
 		if not ids.has(required_id):
 			issues.append("chefe obrigatorio ausente: %s" % required_id)
-	for required_id in REQUIRED_FACTION_IDS:
-		if not ids.has(required_id):
-			issues.append("fracao obrigatoria ausente: %s" % required_id)
 	for item in entries:
 		var owner_id: = String(item.get("id", item.get("key", item.get("name", ""))))
 		for related in item.get("related_entry_ids", []):

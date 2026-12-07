@@ -379,11 +379,23 @@ class RunDetailsWindow(tk.Toplevel):
         self.run = run
         self.colors = colors
         self.title(f"Detalhes da partida — {run.get('player', 'Jogador')}")
-        self.geometry("1180x760")
-        self.minsize(920, 620)
+        screen_width = max(960, self.winfo_screenwidth())
+        screen_height = max(640, self.winfo_screenheight())
+        width = min(1180, max(900, screen_width - 80))
+        height = min(760, max(560, screen_height - 100))
+        x = max(0, (screen_width - width) // 2)
+        y = max(0, (screen_height - height) // 2)
+        self.geometry(f"{width}x{height}+{x}+{y}")
+        self.minsize(min(920, width), min(620, height))
         self.configure(bg=colors["bg"])
         self.transient(parent)
         self._build()
+        self.after_idle(self._present)
+
+    def _present(self) -> None:
+        self.deiconify()
+        self.lift()
+        self.focus_force()
 
     def _build(self) -> None:
         fake = bool(self.run.get("manualSynthetic"))
@@ -653,6 +665,7 @@ class RankingAdminApp(tk.Tk):
         self.security: dict[str, Any] = {}
         self.run_by_tree_id: dict[str, dict[str, Any]] = {}
         self.ip_by_tree_id: dict[str, str] = {}
+        self.run_detail_windows: dict[str, RunDetailsWindow] = {}
         self.busy = False
         self._build_style()
         self._build_header()
@@ -755,6 +768,7 @@ class RankingAdminApp(tk.Tk):
         ttk.Label(controls, text="Buscar jogador, ID, versão ou motivo:").pack(side="left")
         ttk.Entry(controls, textvariable=self.search_var, width=34).pack(side="left", padx=(8, 14))
         ttk.Combobox(controls, textvariable=self.filter_var, values=("Todas", "Ativas", "Partidas falsas", "Auditoria automática", "Bloqueadas manualmente", "Liberadas manualmente", "Retiradas"), state="readonly", width=24).pack(side="left")
+        ttk.Button(controls, text="Abrir resumo da partida", command=self._open_run_details).pack(side="left", padx=(12, 0))
         self.filter_var.trace_add("write", lambda *_: self._render_runs())
         self.runs_summary = ttk.Label(controls, text="0 runs", style="Muted.TLabel")
         self.runs_summary.pack(side="right")
@@ -774,7 +788,8 @@ class RankingAdminApp(tk.Tk):
         self.run_tree.tag_configure("synthetic", foreground="#ffb978")
         scroll = ttk.Scrollbar(table, orient="vertical", command=self.run_tree.yview)
         self.run_tree.configure(yscrollcommand=scroll.set)
-        self.run_tree.bind("<Double-1>", lambda _event: self._open_run_details())
+        self.run_tree.bind("<Double-1>", self._open_run_details_from_event)
+        self.run_tree.bind("<Return>", lambda _event: self._open_run_details())
         self.run_tree.pack(side="left", fill="both", expand=True)
         scroll.pack(side="left", fill="y")
 
@@ -1052,12 +1067,32 @@ class RankingAdminApp(tk.Tk):
         selection = self.run_tree.selection()
         return self.run_by_tree_id.get(selection[0]) if selection else None
 
-    def _open_run_details(self) -> None:
+    def _open_run_details_from_event(self, event: tk.Event) -> None:
+        row = self.run_tree.identify_row(event.y)
+        if row:
+            self.run_tree.selection_set(row)
+            self.run_tree.focus(row)
+        self._open_run_details()
+
+    def _open_run_details(self) -> RunDetailsWindow | None:
         run = self._selected_run()
         if not run:
             messagebox.showinfo("Selecione uma partida", "Escolha uma linha e clique em Ver detalhes, ou dê dois cliques nela.", parent=self)
-            return
-        RunDetailsWindow(self, run, self.COLORS)
+            return None
+        key = str(run.get("id") or id(run))
+        existing = self.run_detail_windows.get(key)
+        if existing is not None and existing.winfo_exists():
+            existing._present()
+            return existing
+        window = RunDetailsWindow(self, run, self.COLORS)
+        self.run_detail_windows[key] = window
+
+        def forget(event: tk.Event) -> None:
+            if event.widget is window:
+                self.run_detail_windows.pop(key, None)
+
+        window.bind("<Destroy>", forget, add="+")
+        return window
 
     def _add_synthetic(self) -> None:
         if not self.client.connected:

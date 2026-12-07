@@ -2547,7 +2547,7 @@ static func _draw_boss_attacks(game: Node2D, camera: Vector2) -> void :
 					game.draw_arc(origin, 82.0, 0.0, TAU, 54, Color(1.0, 0.3, 0.1, 0.78), 4.0)
 				elif state == "throw":
 					game.draw_line(game.player_pos - camera - dir * 90.0, game.player_pos - camera + dir * 20.0, Color(1.0, 0.66, 0.16, 0.62), 8.0)
-			"blizzard", "frost_breath", "avalanche", "spin_spit_up", "glacial_stomp", "ice_prison", "flash_freeze", "hunt_mark", "shield", "ice_pillar":
+			"blizzard", "frost_breath", "avalanche", "spin_spit_up", "glacial_stomp", "ice_prison", "flash_freeze", "hunt_mark", "shield", "ice_pillar", "icicle_curtain", "penguin_toboggan":
 				game.Boss2VFX.attack(game, attack, camera, profile == "LOW")
 
 

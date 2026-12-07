@@ -1,5 +1,6 @@
 extends RefCounted
 
+const FrostStacksPresentation = preload("res://scripts/presentation/frost_stacks_presentation.gd")
 const Gravity = preload("res://scripts/presentation/gravitante_vfx_presentation.gd")
 const Lightning = preload("res://scripts/presentation/lightning_presentation.gd")
 const Miasma = preload("res://scripts/presentation/boss3_miasma_presentation.gd")
@@ -164,6 +165,7 @@ static func _draw_game(game: Node2D, viewport: Vector2) -> void :
 	camera += game._screen_shake_offset()
 	RTExecutionCamera.apply(game, viewport, camera)
 	RTRewindCamera.apply(game, viewport, camera)
+	RTAcorrentadaParryCamera.apply(game, viewport, camera)
 	RTDeathCamera.apply(game, viewport, camera)
 	RTRationalVfx.apply(game, viewport, camera)
 	Lightning.begin_frame(game, camera)
@@ -363,7 +365,7 @@ static func _draw_game(game: Node2D, viewport: Vector2) -> void :
 		if not RTDeathCamera.active(game) and not RTLaceranteExecutionVfx.hides_player(game) and not RTUmbraIntroPresentation.hides_player(game) and not RTCriptaPresentation.hides_player(game):
 			game._draw_player(camera)
 			RTParasiticaPresentation.draw_symbiote(game, camera)
-			_draw_frost_stacks(game, camera)
+			FrostStacksPresentation.draw(game, camera)
 	RTLaceranteExecutionVfx.draw_world(game, camera)
 	BossReward.draw(game, camera)
 	game._draw_phantom_player(camera)
@@ -429,6 +431,7 @@ static func _draw_game(game: Node2D, viewport: Vector2) -> void :
 		# Cinematica da Crono-Ruptura: sem HUD; relogio e tela em espaco de tela.
 		RTRewindCamera.draw_overlay(game, viewport, camera)
 		return
+	RTAcorrentadaParryCamera.draw_overlay(game, viewport)
 	if RTDeathCamera.active(game):
 		# Na morte, o corpo e o mundo congelando sao a leitura principal. O HUD
 		# reaparece somente depois, na evolucao dos espectros.
@@ -2019,27 +2022,6 @@ static func _draw_canonical_network_ability(game: Node2D, visual: Dictionary, ca
 	_restore_canonical_context(game, previous)
 
 
-## Geada do Sineiro: cristais em volta do corpo, um por carga, e um halo
-## frio que fecha conforme o congelamento se aproxima.
-static func _draw_frost_stacks(game: Node2D, camera: Vector2) -> void:
-	var stacks: int = int(game.player_frost_stacks)
-	if stacks <= 0:
-		return
-	var center: Vector2 = game.player_pos - camera
-	var t: float = float(game.time_alive)
-	var ratio: float = clampf(float(stacks) / float(game.FROST_MAX_STACKS), 0.0, 1.0)
-	var chill := Color(0.58, 0.9, 1.0, 0.30 + 0.35 * ratio)
-	game.draw_arc(center, 30.0 - 4.0 * ratio, 0.0, TAU, 26, Color(chill.r, chill.g, chill.b, chill.a * 0.5), 1.6, true)
-	for i in range(stacks):
-		var ang: float = t * 1.5 + float(i) * TAU / float(maxi(1, stacks))
-		var at: Vector2 = center + Vector2.from_angle(ang) * (26.0 + sin(t * 3.0 + float(i)) * 2.0) + Vector2(0.0, -18.0)
-		var up: Vector2 = Vector2.from_angle(ang - PI * 0.5) * 7.0
-		var side: Vector2 = Vector2.from_angle(ang) * 3.4
-		var shard := PackedVector2Array([at + up, at + side, at - up * 0.55, at - side])
-		game.draw_colored_polygon(shard, Color(0.72, 0.95, 1.0, 0.86))
-		game.draw_polyline(PackedVector2Array([shard[0], shard[1], shard[2], shard[3], shard[0]]), Color(1.0, 1.0, 1.0, 0.9), 1.0, true)
-
-
 static func _draw_henry_ability_vfx(game: Node2D, camera: Vector2) -> void:
 	HenryBarometric.draw_local(game, camera, game.henry_barometric_ability_controller)
 	HenryColossus.draw_local(game, camera, game.henry_colossus_ability_controller)
@@ -3281,6 +3263,8 @@ static func _draw_projectiles(game: Node2D, camera: Vector2) -> void :
 			game.draw_line(pos - dir * 44.0, pos, Color(0.04, 0.13, 0.24, 0.64), 9.0)
 			game.draw_line(pos - dir * 34.0, pos, Color(0.35, 0.88, 1.0, 0.56), 4.0)
 			game.Boss2VFX.crystal(game, pos, dir, 15.0)
+		elif bullet.get("type") == "boss2_frost_chip":
+			game.Boss2VFX.frost_chip(game, bullet["pos"] - camera, bullet["dir"])
 		else:
 			var t = 0.5 + sin(float(bullet["phase"])) * 0.5
 			var c = Color(0.45 + t * 0.28, 0.42, 0.5 + t * 0.5)

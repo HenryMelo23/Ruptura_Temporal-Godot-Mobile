@@ -30,7 +30,7 @@ func _capture(name: String) -> void:
 func _layout(viewport: Vector2) -> void:
 	var screen := Rect2(Vector2.ZERO, viewport)
 	var gallery: Rect2 = UI.gallery_rect(game, viewport)
-	for category in range(7):
+	for category in range(UI.CATEGORIES.size()):
 		var rect: Rect2 = UI.category_rect(game, category, viewport)
 		_check(screen.encloses(rect) and rect.size.y >= 40.0, "category touch bounds")
 		_check(not rect.intersects(gallery), "category overlaps gallery")
@@ -74,7 +74,7 @@ func _run() -> void:
 		"eco_entropico": "enemy_phase_4_eco",
 	}
 	var item_sprites := 0
-	for category in [1, 2, 6]:
+	for category in [1, 2, UI.TAB_ITEMS]:
 		game._catalog_reset_tab(category)
 		for item in game._catalog_items():
 			# As artes por caminho carregam em thread: espera ficar pronta (como o jogo).
@@ -91,7 +91,7 @@ func _run() -> void:
 			if expected_enemy_art.has(item_id) and portrait != null:
 				var runtime_frame: Texture2D = game._texture_frame(expected_enemy_art[item_id], 0)
 				_check(portrait == runtime_frame, "outdated enemy art for " + item_id)
-			if category == 6 and portrait != null:
+			if category == UI.TAB_ITEMS and portrait != null:
 				var sprite_path: String = UI.ItemShowcase.texture_path(item)
 				if sprite_path != "":
 					item_sprites += 1
@@ -103,7 +103,7 @@ func _run() -> void:
 		root.size = viewport
 		game.ui_platform_override = "desktop" if viewport.x == 1280 else "android"
 		await create_timer(0.1).timeout
-		for tab in range(7):
+		for tab in range(UI.CATEGORIES.size()):
 			game._catalog_reset_tab(tab)
 			_layout(Vector2(viewport))
 			await _capture("%dx%d_category_%d" % [viewport.x, viewport.y, tab])
@@ -156,7 +156,7 @@ func _run() -> void:
 	game._handle_catalog_touch(game._catalog_detail_back_rect(vp).get_center(), vp)
 	_check(not game.catalog_detail_open, "reader back failed")
 	# Lista: arrastar rola sem abrir; toque abre.
-	game._catalog_reset_tab(6)
+	game._catalog_reset_tab(UI.TAB_ITEMS)
 	game.ui_input_block_until_msec = 0
 	var start: Vector2 = game._catalog_item_rect(0, 0, vp).get_center()
 	t.pressed = true
@@ -170,7 +170,7 @@ func _run() -> void:
 	t.position = drag.position
 	UI.handle_event(game, t, vp)
 	_check(float(game.catalog_scroll_px) > 0.0 and not game.catalog_detail_open, "drag should scroll without opening")
-	game._catalog_reset_tab(6)
+	game._catalog_reset_tab(UI.TAB_ITEMS)
 	t.pressed = true
 	t.position = game._catalog_item_rect(1, 0, vp).get_center()
 	UI.handle_event(game, t, vp)
@@ -194,8 +194,8 @@ func _run() -> void:
 	game.ui_input_block_until_msec = 0
 	UI.handle_event(game, shoulder, vp)
 	_check(game.catalog_tab == 2, "controller category navigation")
-	# Carta lacrada nao vaza identidade, mas mostra fragmento do livro.
-	game._catalog_reset_tab(6)
+	# Carta lacrada nao vaza identidade (o trecho do livro saiu do catalogo).
+	game._catalog_reset_tab(UI.TAB_ITEMS)
 	var cards: Array = game._catalog_items()
 	var locked: int = -1
 	for i in range(cards.size()):
@@ -232,7 +232,7 @@ func _run() -> void:
 	await process_frame
 	_check(not game.catalog_detail_text.visible, "reader leaked into menu")
 	if not failed:
-		print("CATALOG_INTERFACE_VISUAL_OK categories=7 desktop=true mobile=true ultrawide=true reader=true drag_scroll=true swipe=true keyboard=true controller=true locks=true")
+		print("CATALOG_INTERFACE_VISUAL_OK categories=%d " % UI.CATEGORIES.size() + "desktop=true mobile=true ultrawide=true reader=true drag_scroll=true swipe=true keyboard=true controller=true locks=true")
 	game.queue_free()
 	await process_frame
 	quit(1 if failed else 0)

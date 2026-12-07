@@ -71,7 +71,8 @@ func _run() -> void:
 	game._clamp_deck_selection(3)
 	_check(game.deck_selected == 0 or game.deck_selected == 2, "deck carousel did not wrap backward")
 
-	_check(game.BOSS2_ULTIMATE_DURATION == 28.0, "boss2 ultimate duration not reduced to 28s")
+	# A nevasca voltou a 40 s com a ultimate em arena (raio seguro + nevoa).
+	_check(game.BOSS2_ULTIMATE_DURATION == 40.0, "boss2 ultimate duration drifted from 40s")
 	game.current_phase = 2
 	game.boss_active = true
 	game.boss_hp = 1000.0

@@ -195,6 +195,12 @@ static func _draw_header(game: Node2D, viewport: Vector2, theme: Dictionary, mod
 		var on: bool = i == step
 		var label := "%02d  %s" % [i + 1, String(steps[i])]
 		game._draw_centered(label, Vector2(rect.position.x + half * (0.5 + float(i)), rect.get_center().y + 4.0), 10 if compact else 12, accent if on else Color(theme["muted"], 0.6))
+	# Sem espectro liberado: aviso curto do que falta (a etapa 02 e pulada).
+	var notice: String = String(model.get("notice", ""))
+	if notice != "":
+		var nw: float = minf(viewport.x - 32.0, rect.size.x + 200.0)
+		var nx: float = viewport.x * 0.5 if portrait else rect.end.x - nw * 0.5
+		game._draw_centered(notice, Vector2(nx, rect.end.y + 16.0), game._fit_text_size(notice, nw, 11 if not compact else 10, 7), Color(1.0, 0.82, 0.42, 0.95))
 
 
 # --- banco (carrossel) ---------------------------------------------------------

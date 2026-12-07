@@ -188,10 +188,15 @@ func _run() -> void:
 	dim.load_state(state)
 	_check(tr.entries == 6, "entries were not restored from the run snapshot (%d)" % tr.entries)
 
-	# Multiplayer continua instantaneo.
+	# Online tambem mostra a cena (todos recebem a mesma); so o servidor
+	# dedicado, que nao desenha, fica sem ela.
 	game.is_multiplayer = true
-	_check(not tr.enabled(), "multiplayer enabled the solo-only scene")
+	_check(tr.enabled(), "multiplayer lost the shared rift scene")
 	game.is_multiplayer = false
+	var was_dedicated: bool = bool(game.dedicated_server_mode)
+	game.dedicated_server_mode = true
+	_check(not tr.enabled(), "dedicated server enabled the rift scene")
+	game.dedicated_server_mode = was_dedicated
 
 	print("RIFT_TRANSITION_SMOKE_%s shots=%d" % ["FAIL" if failed else "OK", shots])
 	root.remove_child(game)

@@ -21,7 +21,11 @@ func _run() -> void:
 	for track in game._shared_phase_music_tracks():
 		_check(game.audio_stream_paths.has(track), "missing shared phase music path: " + String(track))
 		_check(String(game.audio_stream_paths[track]).begins_with("res://Sounds/"), "shared phase track not loaded from Sounds: " + String(track))
-	_check(game.audio_streams.has("Boss1-Music-3.mp3"), "missing boss1 playlist alternate")
+	# As musicas carregam sob demanda (_ensure_audio_loaded). A playlist atual
+	# comeca em Fases2 e o Boss 1 toca Pendulum/Weight of the Aftermath.
+	for track in ["The_Weight_of_the_Aftermath.mp3", "Fases2.mp3"]:
+		game._ensure_audio_loaded(track)
+	_check(game.audio_streams.has("The_Weight_of_the_Aftermath.mp3"), "missing boss1 playlist alternate")
 	_check(game.audio_streams.has("Boss2-Music-4.mp3"), "missing converted boss2 playlist track")
 	for new_boss_track in ["Fase3_Boss-1.mp3.mp3", "Fase3_Boss-2.mp3.mp3", "Fase4_Boss-1.mp3", "Fase4_Boss-2.mp3", "Fase5_Boss-1.mp3", "Fase5_Boss-2.mp3", "Fase5_Boss-3.mp3", "Fase7_Boss-1.mp3", "Fase7_Boss-2.mp3"]:
 		_check(game.audio_streams.has(new_boss_track), "missing new boss playlist track: " + new_boss_track)
@@ -60,10 +64,10 @@ func _run() -> void:
 		player.stream = null
 	game._play_sfx("ult_lacerante")
 	_check(game.sfx_players[0].stream == game.audio_streams["atk_lacerante_3"], "Lacerante ultimate did not redirect to cut 3")
-	_check(game.audio_streams["Fases1.mp3"] is AudioStreamMP3, "Fases1 is not MP3")
-	_check(game.audio_streams["Boss1-Music-3.mp3"] is AudioStreamMP3, "Boss1 is not MP3")
-	_check(not game.audio_streams["Fases1.mp3"].loop, "Fases1 should rotate")
-	_check(not game.audio_streams["Boss1-Music-3.mp3"].loop, "Boss1 should rotate instead of looping")
+	_check(game.audio_streams["Fases2.mp3"] is AudioStreamMP3, "Fases2 is not MP3")
+	_check(game.audio_streams["The_Weight_of_the_Aftermath.mp3"] is AudioStreamMP3, "Boss1 is not MP3")
+	_check(not game.audio_streams["Fases2.mp3"].loop, "Fases2 should rotate")
+	_check(not game.audio_streams["The_Weight_of_the_Aftermath.mp3"].loop, "Boss1 should rotate instead of looping")
 
 	game.current_phase = 1
 	game.rng.seed = 7319
@@ -76,7 +80,7 @@ func _run() -> void:
 		_check(game.music_player.playing, "music did not restart after finished")
 	_check(heard.size() >= 2, "phase1 rotation did not vary with the expanded playlist")
 
-	game._play_music("Fases1.mp3")
+	game._play_music("Fases2.mp3")
 	if game.music_crossfade_active:
 		game._finish_music_crossfade()
 	game.music_pause_fade_mode = ""
@@ -92,8 +96,8 @@ func _run() -> void:
 	game._update_music_pause_fade(0.1)
 	_check(db_to_linear(game.music_player.volume_db) > 0.01, "inaudible phase music did not recover during run")
 
-	game.current_music = "Boss1-Music-3.mp3"
-	game.music_player.stream = game.audio_streams["Boss1-Music-3.mp3"]
+	game.current_music = "The_Weight_of_the_Aftermath.mp3"
+	game.music_player.stream = game.audio_streams["The_Weight_of_the_Aftermath.mp3"]
 	game.music_player.play()
 	game.boss_active = false
 	game.boss_dead = true
@@ -106,8 +110,8 @@ func _run() -> void:
 	game.audio_streams.clear()
 	game.phase_music_bag.clear()
 	game._load_audio_streams()
-	_check(game.audio_stream_paths.has("Fases1.mp3"), "memory saver phase track path was not registered")
-	_check(not game.audio_streams.has("Fases1.mp3"), "memory saver eagerly loaded phase music")
+	_check(game.audio_stream_paths.has("Fases2.mp3"), "memory saver phase track path was not registered")
+	_check(not game.audio_streams.has("Fases2.mp3"), "memory saver eagerly loaded phase music")
 	game._start_game()
 	_check(game.current_music in game._phase_music_tracks(game.current_phase), "memory saver run did not select phase music")
 	_check(game.music_player != null and game.music_player.stream != null and game.music_player.playing, "memory saver run did not start phase music")

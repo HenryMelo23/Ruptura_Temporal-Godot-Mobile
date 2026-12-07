@@ -91,6 +91,8 @@ var fusion_screen := RTBossDnaFusionScreen.new()
 var loan := RTMerchantLoan.new()
 var vitality := RTMerchantVitalityBarrel.new()
 var stats_board := RTMerchantStatsBoard.new()
+## Bau raro a cada 4 fases completadas (04/12).
+var chest := RTMerchantRareChest.new()
 
 
 func configure(runtime_core: Node) -> void:
@@ -101,6 +103,7 @@ func configure(runtime_core: Node) -> void:
 	loan.configure(runtime_core)
 	vitality.configure(runtime_core)
 	stats_board.configure(runtime_core)
+	chest.configure(runtime_core)
 
 
 ## ------------------------------------------- guarda do mundo da fase
@@ -237,6 +240,7 @@ func reset_run() -> void:
 	dna.reset_run()
 	loan.reset_run()
 	vitality.reset_run()
+	chest.reset_run()
 
 
 ## Relogio da partida (tempo de run sem a oficina): HUD, relatorio e escalada.
@@ -302,6 +306,7 @@ func enter() -> bool:
 	], WORLD_SIZE, MERCHANT_POS)
 	machine.on_dimension_entered()
 	loan.on_dimension_entered()
+	chest.on_dimension_entered()
 	active = true
 	entry_age = 0.0
 	# Multiplayer skips narrative: the first approach must open the counter
@@ -510,6 +515,7 @@ func _update_services(delta: float) -> void:
 	loan.update(delta)
 	if not loan.busy():
 		stats_board.update()
+		chest.update_world()
 
 
 ## Abre a loja antiga na bancada do Mercador.
@@ -527,7 +533,7 @@ func _open_counter() -> void:
 
 
 func save_state() -> Dictionary:
-	return {"active": active, "timer": timer, "limit": limit, "confiscated": confiscated, "talked": talked_this_visit, "collapses": collapses, "rift_entries": core._rift_transition().entries if core != null else 0, "npc_run": core._merchant_npc().run_state() if core != null else {}, "dna": dna.save_state(), "frozen_run": frozen_run_seconds, "dna_bonus": dna_bonus, "loan": loan.save_state(), "orbs": vitality.save_state()}
+	return {"active": active, "timer": timer, "limit": limit, "confiscated": confiscated, "talked": talked_this_visit, "collapses": collapses, "rift_entries": core._rift_transition().entries if core != null else 0, "npc_run": core._merchant_npc().run_state() if core != null else {}, "dna": dna.save_state(), "frozen_run": frozen_run_seconds, "dna_bonus": dna_bonus, "loan": loan.save_state(), "orbs": vitality.save_state(), "chest": chest.save_state()}
 
 
 func load_state(data: Dictionary) -> void:
@@ -541,6 +547,7 @@ func load_state(data: Dictionary) -> void:
 	dna.load_state(Dictionary(data.get("dna", {})))
 	loan.load_state(Dictionary(data.get("loan", {})))
 	vitality.load_state(Dictionary(data.get("orbs", {})))
+	chest.load_state(Dictionary(data.get("chest", {})))
 	if core != null:
 		core._rift_transition().load_state({"entries": int(data.get("rift_entries", 0))})
 		core._merchant_npc().load_run_state(Dictionary(data.get("npc_run", {})))

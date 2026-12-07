@@ -100,8 +100,9 @@ func burn_visible(g) -> bool:
 	return g._support_card_count(g.CARD_CINZAS_ID) > 0
 
 
-func reserve_visible(g) -> bool:
-	return g._new_common_card_count(g.CARD_ESCOLHA_ADIADA_ID) > 0 or g._shop_slot_locked(g.shop_selected)
+## A reserva de vaga saiu da loja (a Escolha Adiada foi aposentada).
+func reserve_visible(_g) -> bool:
+	return false
 
 
 ## Nome curto de um botao de controle para a faixa de atalhos.
@@ -123,20 +124,17 @@ func _pad(g, action_name: String) -> String:
 	return joy_button_label(int(g.gamepad_bindings.get(action_name, -1)))
 
 
-## Pares [tecla/botao, funcao] da loja para o dispositivo em uso. Queimar e
-## reservar so aparecem quando a carta de suporte correspondente esta no deck.
+## Pares [tecla/botao, funcao] da loja para o dispositivo em uso. Queimar so
+## aparece quando a carta de suporte correspondente esta no deck.
 func input_hints(g) -> Array:
 	var hints: Array = []
 	var burn: bool = burn_visible(g)
-	var reserve: bool = reserve_visible(g)
 	if bool(g.is_gamepad_active):
 		hints.append(["◀▶", "ESCOLHER"])
 		hints.append([_pad(g, "attack"), "COMPRAR"])
 		hints.append([_pad(g, "skill"), "TROCAR"])
 		if burn:
 			hints.append([_pad(g, "lacerante_empower"), "QUEIMAR"])
-		if reserve:
-			hints.append([_pad(g, "boss"), "TRAVAR"])
 		hints.append([_pad(g, "secondary"), "BOLSO"])
 		hints.append([_pad(g, "pause"), "SAIR"])
 	elif g._uses_touch_ui():
@@ -144,16 +142,12 @@ func input_hints(g) -> Array:
 		hints.append(["COMPRAR", "LEVA O ITEM"])
 		if burn:
 			hints.append(["QUEIMAR", "TROCA O ITEM"])
-		if reserve:
-			hints.append(["RESERVAR", "TRAVA A VAGA"])
 	else:
 		hints.append(["A/D", "ESCOLHER"])
 		hints.append(["ENTER", "COMPRAR"])
 		hints.append(["Q", "TROCAR"])
 		if burn:
 			hints.append(["B", "QUEIMAR"])
-		if reserve:
-			hints.append(["R", "TRAVAR"])
 		hints.append(["E", "BOLSO"])
 		hints.append(["ESC", "SAIR"])
 	return hints
@@ -779,23 +773,15 @@ func draw(g, viewport: Vector2) -> void:
 		if card.has("cinzas_bonus_summary"):
 			copy_y = cinzas_callout_y + 64.0
 		var show_burn: bool = burn_visible(g)
-		var show_reserve: bool = reserve_visible(g)
-		var actions_h: float = 54.0 if (show_burn or show_reserve) else 0.0
+		var actions_h: float = 54.0 if show_burn else 0.0
 		paragraph(g, copy, Rect2(detail.position + Vector2(0, copy_y), Vector2(detail.size.x, maxf(40, detail.size.y - copy_y - actions_h - 6))), 16 if not small else 13)
 		var enabled: bool = not busy() and not g._shop_purchase_animating()
 		var burn_rect: Rect2 = areas.burn
-		var reserve_rect: Rect2 = areas.reserve
-		if show_burn and not show_reserve:
+		if show_burn:
 			burn_rect = Rect2(burn_rect.position, Vector2(detail.size.x, burn_rect.size.y))
-		elif show_reserve and not show_burn:
-			reserve_rect = Rect2(Vector2(detail.position.x, reserve_rect.position.y), Vector2(detail.size.x, reserve_rect.size.y))
 		if show_burn:
 			draw_fire_button(g, burn_rect, "QUEIMAR", enabled and g._can_burn_shop_card(card), now)
 			g.buttons["shop_burn_%d" % g.shop_selected] = burn_rect
-		if show_reserve:
-			button(g, reserve_rect, "SOLTAR" if g._shop_slot_locked(g.shop_selected) else "RESERVAR", CYAN, enabled and g._can_toggle_shop_reserve(g.shop_selected))
-			draw_padlock(g, reserve_rect.position + Vector2(18, reserve_rect.size.y * 0.5), 0.8, Color(CYAN, 0.9 if g._can_toggle_shop_reserve(g.shop_selected) else 0.4), g._shop_slot_locked(g.shop_selected))
-			g.buttons["shop_reserve_%d" % g.shop_selected] = reserve_rect
 		var price: int = g._effective_card_price(card)
 		var label := "COMPRAR  %s PTS" % g._format_points(price)
 		if g._is_empty_shop_slot(card):

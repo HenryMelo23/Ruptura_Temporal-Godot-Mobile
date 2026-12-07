@@ -2,7 +2,7 @@ extends RefCounted
 class_name RTManifestationRosterSaveMigration
 
 const STABLE_MANIFESTATION_KEYS: Array[String] = [
-	"eletrica", "lacerante", "prismatica", "parasitica", "gravitante"
+	"eletrica", "lacerante", "prismatica", "parasitica", "gravitante", "acorrentada"
 ]
 const LEGACY_MANIFESTATION_KEYS: Array[String] = [
 	"eletrica", "lacerante", "prismatica", "retornante", "parasitica",
