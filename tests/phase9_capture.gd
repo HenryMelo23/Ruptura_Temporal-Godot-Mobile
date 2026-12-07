@@ -35,9 +35,7 @@ func _run() -> void:
 	game.qa_data_unlocked = true  # sem avisos de tutorial por cima das capturas
 	await process_frame
 	game._start_game()
-	game._story().queue.clear()
 	game._advance_to_phase(9)
-	game._story().queue.clear()
 	game.mode = "game"
 	game.player_hp_max = 99999
 	game.player_hp = 99999

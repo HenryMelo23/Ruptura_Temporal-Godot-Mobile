@@ -103,8 +103,11 @@ func _record_initial_phase_attempt_before_new_run() -> void:
 	if core.run_finalized_result != "":
 		core.initial_phase_current_recorded = true
 		return
+	# 02/12: sair cedo para trocar de mapa nao e mais punido (antes forcava o
+	# MESMO mapa na proxima run). Agora a troca fica na sorte: o vies de
+	# alternancia 1<->6 armado no inicio da run e desfeito e o sorteio e 50/50.
 	if core.time_alive > 0.0 and core.time_alive <= core.INITIAL_PHASE_QUICK_EXIT_TIME and not core.boss_dead:
-		_set_initial_phase_bias(phase, core.INITIAL_PHASE_QUICK_EXIT_BIAS)
+		_set_initial_phase_bias(0, 0.0)
 	core.initial_phase_current_recorded = true
 
 

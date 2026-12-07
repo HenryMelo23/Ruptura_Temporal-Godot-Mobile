@@ -61,7 +61,6 @@ func _run() -> void:
 	game.locked_target_kind = ""
 	game.enemies.clear()
 	game.bullets.clear()
-	game.return_bullets.clear()
 	game.cards_bought[game.CARD_RANGE_ID] = 0
 
 	var card: Dictionary = game._find_card_by_id(game.CARD_RANGE_ID)
@@ -70,14 +69,13 @@ func _run() -> void:
 	_check(not game._can_burn_shop_card(card), "uncommon_card_is_burnable")
 	_check(not game._card_at_max(card), "card_has_a_finite_limit")
 	_check(game._get_texture("card_" + String(card["name"])) != null, "card_frame_1_missing")
-	_check(game._get_texture("card_" + String(card["name"]) + "_2") != null, "card_frame_2_missing")
 	_check(is_equal_approx(game._ranged_primary_attack_range(), EXPECTED_BASE_RANGE), "base_range_is_not_420")
 
 	# Automatic aim must not spend the shot if no valid target is inside the ring.
 	game.time_alive = 20.0
 	game.last_attack_time = -999.0
 	game._try_attack()
-	_check(game.bullets.is_empty() and game.return_bullets.is_empty(), "automatic_aim_fired_without_target")
+	_check(game.bullets.is_empty(), "automatic_aim_fired_without_target")
 	_check(is_equal_approx(game.last_attack_time, -999.0), "automatic_aim_spent_cooldown_without_target")
 
 	var outside := _spawn_target(Vector2(EXPECTED_BASE_RANGE + 70.0, 0.0))
@@ -221,7 +219,7 @@ func _run() -> void:
 	var prism_details: Dictionary = game._manifestation_details("prismatica")
 	_check(String(prism_details.get("disparo", "")).find("PASSIVA") >= 0, "prismatica_details_missing_passive_label")
 	_check(String(prism_details.get("disparo", "")).find("+3% de critico") >= 0, "prismatica_details_missing_conversion_value")
-	_check(String(card.get("desc", "")).find("+3% de critico nos ricochetes") >= 0, "card_description_missing_prismatica_conversion")
+	_check(String(card.get("desc", "")).find("+3% de crítico nos ricochetes") >= 0, "card_description_missing_prismatica_conversion")
 
 	# Melee identities retain their authored range and never receive the ring rule.
 	game.active_character_key = game.CHARACTER_GEOVANA

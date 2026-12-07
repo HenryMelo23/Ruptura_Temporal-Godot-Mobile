@@ -63,6 +63,8 @@ func kill_drop_chance(enemy: Dictionary) -> float:
 	var chance: float = drop_chance(core.time_alive, active_party_size())
 	if String(enemy.get("type", core.ENEMY_COMMON)) != core.ENEMY_COMMON:
 		chance *= ELITE_DROP_MULT
+	# Dobro de inimigos depois do chefe (interferencia): mais risco, mais item.
+	chance *= core.enemy_manager.interference.rewards.drop_item_multiplier()
 	return minf(0.95, chance + pity_bonus)
 
 

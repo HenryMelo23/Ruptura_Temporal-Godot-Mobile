@@ -2,6 +2,8 @@ extends RefCounted
 const Lightning = preload("res://scripts/presentation/lightning_presentation.gd")
 const HenryQuimeraPresentation = preload("res://scripts/presentation/henry_quimera_presentation.gd")
 const PlayerStatusVfx = preload("res://scripts/presentation/player_status_vfx_presentation.gd")
+const ChronoFx = preload("res://scripts/presentation/chrono_corruption_presentation.gd")
+const Phase6CreatureAnimation := preload("res://scripts/presentation/phase6_creature_animation.gd")
 
 const CROWD_BATCH_THRESHOLD := 32
 const PERFORMANCE_CROWD_BATCH_THRESHOLD := 12
@@ -98,6 +100,8 @@ static func _draw_enemies_body(game: Node2D, camera: Vector2) -> void :
 	var phase2_split: bool = phase == 2 and not common_left_frames.is_empty() and not common_right_frames.is_empty()
 	var common_fast: bool = phase != 3 and phase != 4 and phase != 6 and not common_frames.is_empty()
 	var phase7_kinds := {game.ENEMY_CINERIDO: true, game.ENEMY_PANGOLIRO: true, game.ENEMY_CORVOL: true}
+	# Arte nova da fase 6 ja vem pintada: sem o tom de ENEMY_TINTS.
+	var untinted: Dictionary = Phase6CreatureAnimation.untinted_kinds(game) if phase == 6 else {}
 	var target_uid: int = -1
 	if game.attack_lock_selecting:
 		if game.attack_lock_candidate_kind == "enemy":
@@ -145,7 +149,7 @@ static func _draw_enemies_body(game: Node2D, camera: Vector2) -> void :
 		var size: Vector2 = sizes[kind]
 		var uid: int = int(enemy.get("uid", -1))
 		var alpha: float = float(enemy.get("alpha", 1.0))
-		var modulate_color: Color = ENEMY_TINTS.get(kind, Color.WHITE)
+		var modulate_color: Color = ENEMY_TINTS.get(kind, Color.WHITE) if not (untinted.has(kind) or (kind == game.ENEMY_COUT_ATTACK_SPEED and game._texture_frame("rebobinador", 0) != null)) else Color.WHITE
 		modulate_color.a *= alpha
 		var rolling := false
 		if kind == kind_kamikaze:
@@ -192,6 +196,10 @@ static func _draw_enemies_body(game: Node2D, camera: Vector2) -> void :
 			var hit_flash_k: float = clampf(hit_flash_left / 0.12, 0.0, 1.0)
 			modulate_color = modulate_color.lerp(Color(1.0, 1.0, 1.0, alpha), 0.85 * hit_flash_k)
 			visual_size *= 1.0 + 0.055 * hit_flash_k
+		if enemy.has("chrono"):
+			visual_size *= float(enemy.get("chrono_scale", 1.0))
+			draw_pos.y -= float(enemy.get("chrono_lift", 0.0))
+			modulate_color = ChronoFx.tint(modulate_color, t, uid)
 		var batchable: bool = tex != null and not (tex is AtlasTexture)
 		var shadow_done := false
 		if shadows_on and batchable and alpha > 0.0:
@@ -212,7 +220,9 @@ static func _draw_enemies_body(game: Node2D, camera: Vector2) -> void :
 		if String(special.get("type", "")) == kind_amber_node:
 			game.AmberSuturerPresentation.draw_node(game, special, camera)
 		else:
+			# Rastro embaixo, mergulho por cima (senao o rastro esconde o mergulho).
 			game._draw_miasma_eel_relocation_path(special, camera)
+			Phase6CreatureAnimation.draw_eel_dive(game, special, camera)
 	for record_value in records:
 		var r: Array = record_value
 		var enemy: Dictionary = r[R_ENEMY]
@@ -402,6 +412,8 @@ static func _draw_enemy_overlays(game: Node2D, r: Array, camera: Vector2, t: flo
 # floor instead of washing over neighbouring enemies.
 static func _draw_enemy_ground_decor(game: Node2D, r: Array, camera: Vector2, t: float) -> void:
 	var kind: String = r[R_KIND]
+	if Dictionary(r[R_ENEMY]).has("chrono"):
+		ChronoFx.draw_aura(game, r[R_ENEMY], r[R_POS], r[R_VISUAL_SIZE], t, r[R_UID])
 	if kind == game.ENEMY_COMMON:
 		return
 	var enemy: Dictionary = r[R_ENEMY]
@@ -534,7 +546,7 @@ static func _draw_player(game: Node2D, camera: Vector2) -> void :
 	var tex = game._player_texture()
 	var ground_center = game.player_pos - camera
 	var colossus_leap_height: float = game.henry_colossus_ability_controller.leap_visual_height() if game.active_character_key == game.CHARACTER_HENRY else 0.0
-	var center = ground_center + Vector2(0.0, -colossus_leap_height)
+	var center = ground_center + Vector2(0.0, -colossus_leap_height - RTAcorrentadaChainPresentation.draw_ground(game, camera))
 	var profile = game._player_draw_profile()
 	var move = game._read_move()
 	if game.active_character_key == game.CHARACTER_HENRY and game.player_freeze_visual_timer > 0.0:
@@ -567,7 +579,7 @@ static func _draw_player(game: Node2D, camera: Vector2) -> void :
 			game.draw_texture_rect(tex, Rect2(pos, draw_size), false, shadow_color)
 		game.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 
-	var player_modulate = Color.WHITE
+	var player_modulate = Color(1.0, 1.0, 1.0, game.skirmish_items_controller.player_alpha()) * RTAcorrentadaChainPresentation.body_tint(game)
 	if bool(profile.get("preserve_height", false)):
 		game._draw_entity_by_height_rotated(tex, center + profile["offset"], float(profile.get("height", game.PLAYER_DRAW_LACERAR_HEIGHT)), rotation, player_modulate, flip_h)
 	else:
@@ -576,6 +588,7 @@ static func _draw_player(game: Node2D, camera: Vector2) -> void :
 		else:
 			game._draw_entity_stretched_rotated(tex, center + profile["offset"], profile["size"], rotation, player_modulate, flip_h)
 	HenryQuimeraPresentation.draw_local(game, tex, center, profile, rotation, player_modulate, flip_h)
+	RTAcorrentadaChainPresentation.draw_chains(game, camera)
 	PlayerStatusVfx.draw(game, center)
 	if game.is_multiplayer and game._is_local_run_leader():
 		game._draw_leader_crown(center + Vector2(0.0, -62.0), 0.82, Color(1.0, 0.86, 0.18, 0.95))
@@ -588,6 +601,8 @@ static func _draw_player_start_down(game: Node2D, camera: Vector2) -> bool:
 		return _draw_henry_entry(game, camera)
 	if game._cancel_player_start_down_landing_on_move():
 		return false
+	if game.manifestation_key == "acorrentada":
+		return _draw_acorrentada_start_down(game, camera)
 	var intro_key := "player_start_down"
 	if game.manifestation_key == "lacerante":
 		intro_key = "player_lacerante_start_down"
@@ -638,6 +653,38 @@ static func _draw_player_start_down(game: Node2D, camera: Vector2) -> bool:
 		game._draw_entity_by_height_rotated(tex, center + air_offset + RTGeovanaV2.FEET_OFFSET, RTGeovanaV2.DRAW_HEIGHT, 0.0, Color.WHITE, game._should_flip_player_sprite())
 		return true
 	game._draw_entity_fit(tex, center + air_offset, draw_size, Color.WHITE, game._should_flip_player_sprite())
+	return true
+
+
+static func _draw_acorrentada_start_down(game: Node2D, camera: Vector2) -> bool:
+	var center: Vector2 = game.player_pos - camera
+	var falling: bool = game.player_start_down_fall_timer > 0.0
+	var progress: float
+	var air_offset := Vector2.ZERO
+	if falling:
+		progress = clampf(1.0 - game.player_start_down_fall_timer / game.PLAYER_START_DOWN_FALL_TIME, 0.0, 1.0)
+		var eased := 1.0 - pow(1.0 - progress, 3.0)
+		air_offset.y = -lerpf(game.PLAYER_START_DOWN_HEIGHT, 0.0, eased)
+		var shadow_alpha := lerpf(0.12, 0.38, eased)
+		game.draw_set_transform(center + Vector2(0.0, 40.0), 0.0, Vector2(1.0 + eased * 0.55, 0.26 + eased * 0.12))
+		game.draw_circle(Vector2.ZERO, lerpf(18.0, 42.0, eased), Color(0.0, 0.0, 0.0, shadow_alpha))
+		game.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+	else:
+		progress = clampf(1.0 - game.player_start_down_landing_timer / game.PLAYER_START_DOWN_LAND_TIME, 0.0, 1.0)
+		game.draw_set_transform(center + Vector2(0.0, 40.0), 0.0, Vector2(1.35, 0.32))
+		game.draw_circle(Vector2.ZERO, 40.0, Color(0.0, 0.0, 0.0, 0.36))
+		game.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+	var tex: Texture2D = RTAcorrentadaSprites.start_down_texture(falling, progress)
+	if tex == null:
+		return false
+	game._draw_entity_by_height_rotated(
+		tex,
+		center + air_offset + RTAcorrentadaSprites.FEET_OFFSET,
+		RTAcorrentadaSprites.DRAW_HEIGHT,
+		0.0,
+		Color.WHITE,
+		false
+	)
 	return true
 
 

@@ -1,14 +1,14 @@
 {
-  "version": "2.1.3",
-  "version_code": 27300,
-  "filename": "Ruptura_Temporal_2.1.3.exe",
-  "sha256": "2f5c050b33d1bf929f268978f9818fccfe4077199fa2b491334efcb311826421",
-  "size": 1073917648,
+  "version": "2.1.8",
+  "version_code": 27800,
+  "filename": "Ruptura_Temporal_2.1.8.exe",
+  "sha256": "98571851d7c99cb8cb47f94f26a22d2ab657992ea3f0cbe03b1778931c386438",
+  "size": 1099415888,
   "notes": [
-    "Sertao, Cripta de Seda e Bailao da Dona Boleta entram no ciclo de farm.",
-    "Multiplayer sincroniza as fases 8 a 10, escolhas de manifestacao e loja em equipe.",
-    "Corrigidos o pacote de rede da fase 10 e o encerramento da Lagartona."
+    "Novos desbloqueios, desafios, auras e regras de progressao integrados ao catalogo.",
+    "Correcoes de estabilidade, encerramento de recursos e sincronizacao multiplayer.",
+    "Atualizacao obrigatoria para manter o cliente compativel com as salas 2.1.8."
   ],
   "mandatory": true,
-  "published_at": "2026-11-22T18:10:08Z"
+  "published_at": "2026-12-04T20:41:35Z"
 }

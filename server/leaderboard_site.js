@@ -137,10 +137,21 @@ function normalizedKey(value) {
   return String(value || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^a-z0-9]/g, "");
 }
 
+const PLAYER_NAME_ALIASES = new Map([["leoxiv", "LEÃO XIV"]]);
+
+function canonicalPlayerName(value) {
+  const name = textValue(value, "Jogador");
+  return PLAYER_NAME_ALIASES.get(normalizedKey(name)) || name;
+}
+
+function operatorNameKey(value) {
+  return normalizedKey(canonicalPlayerName(value));
+}
+
 function groupProfiles(runs) {
   const groups = new Map();
   for (const run of runs) {
-    const key = profileKey(run);
+    const key = operatorNameKey(run && run.player) || `profile-${profileKey(run)}`;
     if (!groups.has(key)) groups.set(key, []);
     groups.get(key).push(run);
   }
@@ -172,7 +183,7 @@ function aggregatePlayer(key, runs) {
   const suspiciousRuns = runs.filter(suspiciousRun);
   return {
     key,
-    player: textValue(best.player || (runs[0] && runs[0].player), "Jogador"),
+    player: canonicalPlayerName(best.player || (runs[0] && runs[0].player)),
     runs: runs.length,
     best,
     bestTime,
@@ -193,7 +204,10 @@ function aggregatePlayer(key, runs) {
 }
 
 function playerAggregates(runs) {
-  return Array.from(groupProfiles(runs).entries()).map(([key, playerRuns]) => aggregatePlayer(key, playerRuns));
+  return Array.from(groupProfiles(runs).values()).map((playerRuns) => {
+    const latest = [...playerRuns].sort((a, b) => safeNumber(b.endedUnix) - safeNumber(a.endedUnix))[0];
+    return aggregatePlayer(profileKey(latest), playerRuns);
+  });
 }
 
 function countBy(values) {
@@ -639,7 +653,7 @@ function leaderStrip(label, run, value, detail, tone, publicAssetUrl) {
   return `<a class="operator-highlight tone-${tone}" href="${playerPath(run)}">
     <div class="operator-avatar">${safeImage(manifestationIcon(run, publicAssetUrl), textValue(run.manifestation, "Manifestacao"), "", "RT")}</div>
     <span>${escapeHtml(label)}</span>
-    <b>${escapeHtml(textValue(run.player, "Jogador"))}</b>
+    <b>${escapeHtml(canonicalPlayerName(run && run.player))}</b>
     <strong>${escapeHtml(value)}</strong>
     <small>${escapeHtml(detail)}</small>
   </a>`;
@@ -681,7 +695,7 @@ function runRow(run, index = 0) {
       <time>${escapeHtml(formatDate(run))}</time>
       <div>
         <span>${escapeHtml(runCode(run, index))}</span>
-        <b>${escapeHtml(textValue(run.player, "Jogador"))}</b>
+        <b>${escapeHtml(canonicalPlayerName(run && run.player))}</b>
         <small>${escapeHtml(textValue(run.manifestation, "?"))} + ${escapeHtml(textValue(run.spectrum, "?"))} · v${escapeHtml(textValue(run.version, "?"))}</small>
       </div>
       <strong>${formatNumber(run && run.score)} mérito</strong>
@@ -782,8 +796,14 @@ function renderCatalog(snapshot, cardAssetUrl) {
 function renderPlayer(runKey, snapshot, cardAssetUrl, publicAssetUrl) {
   const analytics = aggregateSnapshot(snapshot);
   const allRuns = analytics.auditedRuns || analytics.runs;
-  const runs = allRuns.filter((run) => profileKey(run) === runKey).sort((a, b) => safeNumber(b.endedUnix) - safeNumber(a.endedUnix));
-  if (!runs.length) return renderNotFound("Jogador nao encontrado", snapshot);
+  const identityRuns = allRuns.filter((run) => profileKey(run) === runKey);
+  if (!identityRuns.length) return renderNotFound("Jogador nao encontrado", snapshot);
+  const latestIdentityRun = [...identityRuns].sort((a, b) => safeNumber(b.endedUnix) - safeNumber(a.endedUnix))[0];
+  const requestedOperatorKey = operatorNameKey(latestIdentityRun && latestIdentityRun.player);
+  const runs = allRuns
+    .filter((run) => profileKey(run) === runKey || (requestedOperatorKey && operatorNameKey(run && run.player) === requestedOperatorKey))
+    .sort((a, b) => safeNumber(b.endedUnix) - safeNumber(a.endedUnix));
+  const identityCount = new Set(runs.map(profileKey)).size;
   const player = aggregatePlayer(runKey, runs);
   const favoriteCards = collectCards(runs).slice(0, 12);
   const umbraRuns = runs.filter((run) => run && run.umbraTrainingEligible);
@@ -812,6 +832,10 @@ function renderPlayer(runKey, snapshot, cardAssetUrl, publicAssetUrl) {
       <small>${escapeHtml(player.suspicionReasons.length ? `Motivos: ${player.suspicionReasons.join(", ")}` : "Motivo: protocolo competitivo recusado.")}</small>
     </div>
   </section>` : "";
+  const identityNotice = identityCount > 1 ? `<section class="precision-banner tone-cyan">
+    <b>HISTORICO CONSOLIDADO</b>
+    <span>Este dossie reuniu ${formatNumber(identityCount)} identidades tecnicas que enviaram partidas como ${escapeHtml(player.player)}. As partidas foram preservadas e o quadro competitivo usa somente a melhor expedicao do operador, sem somar pontuacoes.</span>
+  </section>` : "";
   const content = `
     <section class="profile-hero">
       <div>
@@ -825,6 +849,7 @@ function renderPlayer(runKey, snapshot, cardAssetUrl, publicAssetUrl) {
       </div>
       <a class="button primary" href="${runPath(player.best)}">Ver melhor partida</a>
     </section>
+    ${identityNotice}
     ${loserWarning}
     <section class="pulse-grid">
       ${metric("Melhor mérito", `${formatNumber(player.best.score)}`, `Não são moedas · v${textValue(player.best.version, "?")}`, "cyan", "SCR")}
@@ -864,7 +889,7 @@ function renderPlayer(runKey, snapshot, cardAssetUrl, publicAssetUrl) {
         <div class="deck-grid">${favoriteCards.map((card) => cardTile(card, cardAssetUrl)).join("") || emptyState("Sem cartas registradas", "Nenhuma run deste operador trouxe detalhes de deck.")}</div>
       </div>
       <div class="terminal-panel span-12">
-        ${sectionHeader("Historico", "Arquivo do operador", "Todas as runs preservadas para este perfil.")}
+        ${sectionHeader("Historico", "Arquivo do operador", "Todas as runs preservadas para este nome de operador, inclusive quando a identidade tecnica mudou.")}
         <div class="run-list">${runs.map(runRow).join("")}</div>
       </div>
     </section>`;
@@ -896,7 +921,7 @@ function enemyThreatTile(threat, publicAssetUrl, maxDamage) {
 
 function renderRun(runId, snapshot, cardAssetUrl, publicAssetUrl) {
   const analytics = aggregateSnapshot(snapshot);
-  const run = analytics.runs.find((item) => String(item.id) === runId);
+  const run = analytics.auditedRuns.find((item) => String(item.id) === runId);
   if (!run) return renderNotFound("Partida nao encontrada", snapshot);
   const threats = arrayOf(run.damageThreats);
   const maxThreat = Math.max(1, ...threats.map((row) => safeNumber(row.damage)));
@@ -926,7 +951,7 @@ function renderRun(runId, snapshot, cardAssetUrl, publicAssetUrl) {
       <div>
         <a class="back-link" href="${playerPath(run)}">Voltar ao dossie</a>
         <p class="eyebrow">${escapeHtml(runCode(run))} // ${escapeHtml(formatDate(run))}</p>
-        <h2>${escapeHtml(textValue(run.player, "Jogador"))}</h2>
+        <h2>${escapeHtml(canonicalPlayerName(run && run.player))}</h2>
         <p>${escapeHtml(textValue(run.manifestation, "?"))} + ${escapeHtml(textValue(run.spectrum, "?"))} · versao ${escapeHtml(textValue(run.version, "?"))} · ${escapeHtml(textValue(run.platform, "?"))}</p>
       </div>
       <div class="run-actions">

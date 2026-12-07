@@ -40,7 +40,7 @@ func _test_timing_and_authority() -> void:
 	_check(is_equal_approx(controller.FIRST_SPAWN_TIME, 120.0), "first spawn timing drifted from recurring encounter cadence")
 	_check(is_equal_approx(controller.RESPAWN_MIN_TIME, 120.0), "minimum recurrence drifted")
 	_check(is_equal_approx(controller.RESPAWN_MAX_TIME, 150.0), "maximum recurrence drifted")
-	_check(is_equal_approx(controller.CRYSTAL_SUTURE_COOLDOWN, 60.0), "crystal suture cooldown is not the requested high interval")
+	_check(is_equal_approx(controller.CRYSTAL_SUTURE_COOLDOWN, 85.0), "crystal suture cooldown is not the requested high interval")
 	_check(is_inf(controller.MAX_LIFETIME), "Suturador still has a lifetime timeout")
 	_check(is_equal_approx(controller.MOVE_SPEED, 106.2), "base speed did not receive the requested 80 percent increase")
 	_check(is_equal_approx(controller.hp_multiplier_for_party(1), 1.0), "solo HP multiplier drifted")
@@ -143,7 +143,7 @@ func _test_sutures_nodes_and_damage_gate() -> void:
 	_check(nodes.size() == 4, "cycle did not create four independent crystals")
 	var core_hp_before: float = float(enemy.get("hp", 0.0))
 	game._damage_enemy(enemy, 100.0, "smoke", false, false)
-	_check(is_equal_approx(core_hp_before - float(enemy.get("hp", 0.0)), 28.0), "intact amber armor did not reduce incoming damage by 72 percent")
+	_check(is_equal_approx(core_hp_before - float(enemy.get("hp", 0.0)), 45.0), "intact amber armor did not reduce incoming damage by 55 percent")
 	var expected_node_hp := maxf(100.0, float(enemy.get("max_hp", 0.0)) * 0.04)
 	_check(nodes.all(func(value): return is_equal_approx(float(Dictionary(value).get("max_hp", 0.0)), expected_node_hp)), "crystal HP is not max(100, owner_hp * 0.04)")
 	var common_shots := ceili(expected_node_hp / game.PLAYER_BASE_DAMAGE)
@@ -183,7 +183,7 @@ func _test_sutures_nodes_and_damage_gate() -> void:
 		game._kill_enemy(node)
 		_check(int(enemy.get("suturer_crystal_slow_stacks", 0)) == index + 1, "crystal kill did not add one independent slow stack")
 		_check(is_equal_approx(controller._effective_move_speed(enemy), expected_speeds[index]), "crystal slow did not apply additive 20% base-speed steps")
-		_check(is_equal_approx(controller.armor_reduction(enemy), maxf(0.0, 0.72 - float(index + 1) * 0.17)), "crystal did not permanently fracture amber armor")
+		_check(is_equal_approx(controller.armor_reduction(enemy), maxf(0.0, controller.ARMOR_BASE_REDUCTION - float(index + 1) * controller.ARMOR_REDUCTION_PER_CRYSTAL)), "crystal did not permanently fracture amber armor")
 		_check(is_equal_approx(float(enemy.get("suturer_crystal_slow_timer", 0.0)), controller.CRYSTAL_SLOW_DURATION), "new crystal did not refresh the 7s slow")
 		if index == 0:
 			_check(game.enemies.any(func(value): return int(Dictionary(value).get("uid", -2)) == partner_uid), "breaking one endpoint deleted its partner crystal")
@@ -193,7 +193,7 @@ func _test_sutures_nodes_and_damage_gate() -> void:
 	_check(int(enemy.get("suturer_crystal_slow_stacks", 0)) == 4, "slow expired before seven seconds")
 	controller._update_crystal_slow(enemy, 0.5)
 	_check(int(enemy.get("suturer_crystal_slow_stacks", -1)) == 0 and is_equal_approx(controller._effective_move_speed(enemy), 106.2), "speed did not return to base after slow expiry")
-	_check(is_equal_approx(controller.damage_taken_multiplier(enemy), 0.96), "four destroyed crystals did not leave the core nearly unarmored")
+	_check(is_equal_approx(controller.damage_taken_multiplier(enemy), 1.0), "four destroyed crystals did not leave the core unarmored")
 
 
 func _test_four_attack_rotation_and_hook() -> void:
@@ -207,7 +207,7 @@ func _test_four_attack_rotation_and_hook() -> void:
 	controller._begin_attack_cycle(enemy)
 	_check(String(enemy.get("suturer_current_ability", "")) == "suture", "attack rotation did not start with route sutures")
 	_check(not game.amber_sutures.is_empty(), "route-suture ability did not build its arena hazard")
-	_check(is_equal_approx(float(enemy.get("suturer_crystal_suture_cd", 0.0)), controller.CRYSTAL_SUTURE_COOLDOWN), "crystal formation did not start its 60s cooldown")
+	_check(is_equal_approx(float(enemy.get("suturer_crystal_suture_cd", 0.0)), controller.CRYSTAL_SUTURE_COOLDOWN), "crystal formation did not start its 85s cooldown")
 	controller._clear_sutures("attack_rotation_fixture", false)
 
 	controller._begin_attack_cycle(enemy)
@@ -374,13 +374,15 @@ func _test_multiplayer_cleanup_and_persistence() -> void:
 	game._recalculate_common_card_stat_bonuses()
 	var stolen: Dictionary = controller._steal_card_from_peer(game._mp_unique_id())
 	_check(not stolen.is_empty(), "defeat reward fixture could not steal a card")
-	_check(controller.REWARD_CARD_COUNT == 1, "Suturador card reward was not reduced")
 	_check(int(enemy.get("points", 0)) == controller.REWARD_BASE_POINTS, "Suturador point reward was not buffed")
 	var drops_before: int = game.arauto_card_drops.size()
 	var point_orbs_before: int = game.heal_orbs.size()
+	var score_before: int = int(game.score)
 	game._kill_enemy(enemy)
 	var defeat_drops: Array = game.arauto_card_drops.slice(drops_before)
-	_check(defeat_drops.size() >= controller.REWARD_CARD_COUNT + 1, "Suturador death did not deliver reward cards plus the stolen card")
+	# Inimigo Supremo: so a carta roubada volta; o premio virou pontos.
+	_check(defeat_drops.size() == 1, "Suturador death should return only the stolen card (%d)" % defeat_drops.size())
+	_check(int(game.score) - score_before >= RTSupremeEnemyRewards.points_for("suturador", int(game.card_cost)), "Suturador supreme points missing")
 	_check(defeat_drops.any(func(value): return bool(Dictionary(value).get("suturer_returned", false))), "Suturador death did not mark the stolen card for restoration")
 	_check(game.amber_sutures.is_empty(), "core death did not remove every suture")
 	_check(not game.enemies.any(func(value): return String(Dictionary(value).get("type", "")) == game.ENEMY_AMBER_SUTURE_NODE), "core death left orphan endpoints")
@@ -431,5 +433,5 @@ func _run() -> void:
 			printerr("PHASE6_AMBER_SUTURER_SMOKE_FAIL " + failure)
 		quit(1)
 		return
-	print("PHASE6_AMBER_SUTURER_SMOKE_OK persistent=true speed=106.2 armor_breaks=4 active_time=18 crystal_cd=60 crossfire=true repair=true hook_fast=true fps=30_60 save=true")
+	print("PHASE6_AMBER_SUTURER_SMOKE_OK persistent=true speed=106.2 armor_breaks=4 active_time=18 crystal_cd=85 crossfire=true repair=true hook_fast=true fps=30_60 save=true")
 	quit(0)

@@ -84,12 +84,10 @@ func _run() -> void:
 		game.add_child(ov)
 	game.startup_thanks_done = true
 	game._start_game()
-	game._story().queue.clear()
 	game._advance_to_phase(5)
-	game._story().queue.clear()
 	game.mode = "game"
 	var intro: RTUmbraIntro = game._umbra_intro()
-	game._story().seen[RTUmbraIntro.SEEN_KEY] = true
+	game._umbra_intro().seen[RTUmbraIntro.SEEN_KEY] = true
 	intro.start()
 	intro.skip()
 	_check(game.boss_active, "a batalha deveria comecar")

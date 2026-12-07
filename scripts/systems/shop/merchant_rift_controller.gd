@@ -211,7 +211,7 @@ func spawn(reason: String, forced_pos: Variant = null) -> Dictionary:
 		"expected_count": 1,
 	}
 	core._add_text("FENDA DO MERCADOR ABERTA", core.player_pos + Vector2(0.0, -118.0), Color(0.86, 0.6, 1.0), 1.7, 22)
-	core._play_sfx("shop_countdown_tick", 0.0, 0.62, 0.58)
+	core.get_node("/root/AudioManager").play_sfx_at("shop_countdown_tick", pos, 0.0, 0.62, 0.58)
 	core._vibrate(120, 0.42)
 	return core.shop_rift
 
@@ -241,6 +241,19 @@ func _roll_spawn_position() -> Vector2:
 	return best
 
 
+## Lote 03/12: pulso grave posicional a cada LOCATOR_PULSE_INTERVAL s enquanto a
+## fenda esta aberta, para o jogador achar a fenda pelo ouvido (pan + distancia).
+const LOCATOR_PULSE_INTERVAL := 2.6
+
+
+func _update_locator_pulse(current: Dictionary, delta: float) -> void:
+	var timer: float = float(current.get("locator_pulse", LOCATOR_PULSE_INTERVAL * 0.5)) - delta
+	if timer <= 0.0:
+		timer = LOCATOR_PULSE_INTERVAL
+		core.get_node("/root/AudioManager").play_sfx_at("shop_countdown_tick", Vector2(current.get("pos", core.player_pos)), 0.0, 0.34, 0.46)
+	current["locator_pulse"] = timer
+
+
 func _update_active(delta: float) -> void:
 	var current: Dictionary = core.shop_rift
 	var current_state: String = String(current.get("state", STATE_OPENING))
@@ -264,6 +277,7 @@ func _update_active(delta: float) -> void:
 	if _boss_blocks_rift():
 		collapse(true, "A FENDA RECUOU")
 		return
+	_update_locator_pulse(current, delta)
 	current["age"] = float(current.get("age", 0.0)) + delta
 	if current_state == STATE_OPENING and float(current["state_age"]) >= OPEN_TIME:
 		current["state"] = STATE_OPEN
@@ -397,7 +411,7 @@ func collapse(grant_fragment: bool, message: String = "") -> void:
 	current["grant_fragment"] = grant_fragment
 	if message != "":
 		current["collapse_message"] = message
-	core._play_sfx("Retrocede.mp3", 0.04, 0.42, 1.18)
+	core.get_node("/root/AudioManager").play_sfx_at("Retrocede.mp3", Vector2(current.get("pos", core.player_pos)), 0.04, 0.42, 1.18)
 
 
 func _finish_collapse(current: Dictionary) -> void:

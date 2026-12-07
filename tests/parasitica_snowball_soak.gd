@@ -141,7 +141,9 @@ func _run() -> void:
 	_check(uptime > 0.85, "symbiosis uptime too low %.2f" % uptime)
 	_check(avg_hunger > 6.0, "average Fome too low %.1f" % avg_hunger)
 	_check(e_casts >= 5 and recasts >= 3, "king casts/recasts %d/%d" % [e_casts, recasts])
-	_check(peak_king_mult > first_king_mult * 2.0, "king did not snowball (%.2f -> %.2f)" % [first_king_mult, peak_king_mult])
+	# 2026-11-27: o Alimentado ainda cresce, mas com teto (KING_FED_MAX).
+	_check(peak_king_mult > first_king_mult * 1.2, "king did not grow with Alimentado (%.2f -> %.2f)" % [first_king_mult, peak_king_mult])
+	_check(peak_king_mult <= (RTParasiticaController.KING_DMG_BASE + RTParasiticaController.KING_DMG_PER_LARVA * RTParasiticaController.MAX_LARVAE) * (1.0 + RTParasiticaController.KING_FED_DMG * RTParasiticaController.KING_FED_MAX) + 0.001, "king passed the Alimentado cap (%.2f)" % peak_king_mult)
 	_check(max_events <= RTParasiticaController.EVENT_LIMIT and max_bites <= RTParasiticaController.EVENT_LIMIT and max_trail <= RTParasiticaController.TRAIL_POINTS and max_pending <= 4, "visual/event lists grew unbounded")
 	_check(game.enemies.size() <= 14, "enemy list leaked")
 	# Fim: sem novos casts, tudo expira e limpa.

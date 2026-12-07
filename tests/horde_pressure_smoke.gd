@@ -45,7 +45,8 @@ func _run() -> void:
 		var value: int = horde.growth_for_minutes(minutes)
 		_check(value >= last, "growth decreased at %.0f min" % minutes)
 		last = value
-	_check(horde.growth_for_minutes(3.0) == 0, "growth started before the onboarding delay")
+	_check(horde.growth_for_minutes(5.0) == 0, "growth started before the onboarding delay")
+	_check(horde.growth_for_minutes(7.0) > 0, "growth did not start after the onboarding delay")
 	_check(horde.growth_for_minutes(10.0) <= 12, "early growth is too steep")
 	_check(horde.growth_for_minutes(600.0) > 2000, "growth is not unbounded")
 	game.time_alive = 30.0 * 60.0

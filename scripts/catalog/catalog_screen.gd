@@ -192,7 +192,7 @@ static func short_text(host: Node, item: Dictionary) -> String:
 static func detail_title(kind: String) -> String:
 	match kind:
 		"card":
-			return "CARTA"
+			return "ITEM"
 		"manifestation":
 			return "MANIFESTACAO"
 		"spectrum":
@@ -340,14 +340,8 @@ static func item_texture(host: Node, item: Dictionary) -> Texture2D:
 			return null
 		if value is Texture2D:
 			return value
-	if item.has("icon"):
-		var card_texture = host._get_texture("card_" + String(item["name"]))
-		if card_texture is Texture2D:
-			return card_texture
-		if card_texture == null:
-			card_texture = host._safe_load_sprite_icon(String(item["icon"]), "res://assets/sprites/")
-			if card_texture is Texture2D:
-				return card_texture
+	if String(item.get("kind", "")) == "card":
+		return host._get_texture("card_" + String(item.get("name", "")))
 	return null
 
 
@@ -471,10 +465,7 @@ static func detail_description(host: Node, item: Dictionary) -> String:
 		return String(item.get("identity_text", ""))
 	var kind: = item_kind(host, item)
 	if kind == "card":
-		var lines: = [String(item.get("desc", ""))]
-		for line in host._card_projection_lines(item):
-			lines.append(String(line))
-		return "\n".join(lines)
+		return String(item.get("desc", ""))
 	if kind == "manifestation":
 		var details: Dictionary = host._manifestation_details(String(item.get("key", "")))
 		return "%s\n%s" % [String(details.get("funcao", item.get("desc", ""))), String(details.get("disparo", ""))]
@@ -504,9 +495,8 @@ static func detail_mechanics(host: Node, item: Dictionary) -> String:
 		return String(item.get("mechanics_text", ""))
 	var kind: = item_kind(host, item)
 	if kind == "card":
-		return "%s\nCategoria: %s.\nMarcadores: %s." % [
-			host._card_effect_snapshot(item, max(1, host._card_count(item))), 
-			host._card_category(String(item.get("name", ""))), 
+		return "Categoria: %s.\nMarcadores: %s." % [
+			host._card_category(String(item.get("name", ""))),
 			", ".join(host._card_stat_chips(String(item.get("name", ""))))
 		]
 	if kind == "manifestation":

@@ -65,6 +65,21 @@ var rss_last_kb := 0
 var control_sent := 0
 var control_seen := 0
 
+# ------------------------------------------------------- latencia efetiva
+## Relogio de parede compartilhado pelos processos da mesma maquina: o host
+## anota quando produziu cada geracao, o cliente quando a aplicou.
+var world_produced_unix_ms: Dictionary = {}
+var world_applied_unix_ms: Dictionary = {}
+var host_last_sequence := -1
+## Sonda de posicao: o cliente anda num dente de serra cujo x codifica o
+## relogio; o host decodifica e mede jogador->sala->host.
+const PROBE_PERIOD_MS := 4000
+const PROBE_PX_PER_MS := 0.05
+const PROBE_CELL_PX := 250.0
+var probe_origin := Vector2.INF
+var player_latency_ms: Array[int] = []
+var player_last_snapshot_ms: Dictionary = {}
+
 # ------------------------------------------------------------------ fluxo mp
 var ready_sent := false
 var start_requested := false
@@ -208,6 +223,8 @@ func _close_window(now_ms: int) -> void:
 		"pending_chunks_held": int(game.net_world_pending_chunks.size()),
 		"pending_sequence": int(game.net_world_pending_sequence),
 		"enemies": int(game.enemies.size()),
+		"fps": Engine.get_frames_per_second(),
+		"process_ms": Performance.get_monitor(Performance.TIME_PROCESS) * 1000.0,
 		"enemy_bullets": int(game.enemy_bullets.size()),
 		"connected": bool(game.online_connected),
 		"peers": int(game.online_lobby_connected_count),
@@ -281,11 +298,59 @@ func _run() -> void:
 			ping_all.append(int(game.net_ping_ms))
 		_keep_alive()
 		_sample_world_progress(now_ms)
+		_sample_latency()
 		_drive_flow(now_ms)
 		if now_ms - window_started_ms >= WINDOW_MS:
 			_close_window(now_ms)
 	_close_window(Time.get_ticks_msec())
 	_finish(true, "")
+
+
+static func _unix_ms() -> int:
+	return int(Time.get_unix_time_from_system() * 1000.0)
+
+
+func _sample_latency() -> void:
+	if game.mode != "game":
+		return
+	var unix_ms: int = _unix_ms()
+	if role == "host":
+		var produced: int = int(game.net_world_sequence)
+		if produced != host_last_sequence:
+			host_last_sequence = produced
+			world_produced_unix_ms[produced] = unix_ms
+		for peer_id in game.net_players_by_peer.keys():
+			var state: Dictionary = game.net_players_by_peer[peer_id]
+			var snapshot_ms: int = int(state.get("snapshot_ms", 0))
+			if snapshot_ms <= 0 or snapshot_ms == int(player_last_snapshot_ms.get(peer_id, 0)):
+				continue
+			player_last_snapshot_ms[peer_id] = snapshot_ms
+			var pos: Vector2 = Vector2(state.get("pos", Vector2.ZERO))
+			var phase_ms: int = int(round(fposmod(pos.x, PROBE_CELL_PX) / PROBE_PX_PER_MS))
+			if phase_ms >= PROBE_PERIOD_MS:
+				continue
+			player_latency_ms.append(posmod(unix_ms % PROBE_PERIOD_MS - phase_ms, PROBE_PERIOD_MS))
+		return
+	var applied: int = int(game.net_world_last_sequence)
+	if applied >= 0 and not world_applied_unix_ms.has(applied):
+		world_applied_unix_ms[applied] = unix_ms
+	if probe_origin == Vector2.INF:
+		probe_origin = Vector2(floorf(game.player_pos.x / PROBE_CELL_PX) * PROBE_CELL_PX, game.player_pos.y)
+	game.player_pos = probe_origin + Vector2(float(unix_ms % PROBE_PERIOD_MS) * PROBE_PX_PER_MS, 0.0)
+
+
+func _write_latency() -> void:
+	if result_dir == "":
+		return
+	var file := FileAccess.open(result_dir.path_join("%s_latency.json" % role), FileAccess.WRITE)
+	if file == null:
+		return
+	file.store_string(JSON.stringify({
+		"world_produced_unix_ms": world_produced_unix_ms,
+		"world_applied_unix_ms": world_applied_unix_ms,
+		"player_latency_ms": player_latency_ms,
+	}))
+	file.close()
 
 
 ## O soak mede transporte, nao sobrevivencia: um game_over pararia o mundo e
@@ -479,6 +544,10 @@ func _finish(ok: bool, reason: String) -> void:
 		"ok": ok,
 		"reason": reason,
 	}
+	if not player_latency_ms.is_empty():
+		summary["player_latency_p50_ms"] = _percentile(player_latency_ms, 0.5)
+		summary["player_latency_p95_ms"] = _percentile(player_latency_ms, 0.95)
+	_write_latency()
 	_emit("summary", summary)
 	if result_dir != "":
 		var file := FileAccess.open(result_dir.path_join("%s_summary.json" % role), FileAccess.WRITE)

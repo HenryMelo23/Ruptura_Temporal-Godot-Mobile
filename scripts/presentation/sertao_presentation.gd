@@ -40,8 +40,12 @@ static func load_textures(game: Node) -> void:
 
 
 static func _frame(game: Node, key: String, index: int) -> Texture2D:
-	if not game.textures.has(key):
-		RTRuntimeAssetController.ensure_key(game, key, "res://assets/sprites/")
+	if not game.textures.has(key) and not RTRuntimeAssetController.ensure_key(game, key, "res://assets/sprites/"):
+		# Quadros novos fora do registro: carrega o que existir (vazio = fallback).
+		var found: Array = []
+		while found.size() < 8 and ResourceLoader.exists("%s%s_%d.png" % [DIR, key, found.size()]):
+			found.append(load("%s%s_%d.png" % [DIR, key, found.size()]))
+		game.textures[key] = found
 	var frames: Array = game.textures.get(key, [])
 	if frames.is_empty():
 		return null
@@ -141,13 +145,8 @@ static func draw_ground(game: Node, camera: Vector2) -> void:
 	# Sombra do gnomon.
 	if b8.shadow_on:
 		_draw_shadow_wedge(game, camera, Color(0.04, 0.07, 0.16, 0.32), true)
-	# Rolagem: faixa de aviso.
-	if b8.mode == "roll_prep":
-		var from: Vector2 = Vector2(game.boss_pos) - camera + Vector2(0, -30)
-		var to: Vector2 = from + b8.roll_dir * RTBoss8Controller.ROLL_DISTANCE
-		var pulse2: float = 0.5 + 0.5 * sin(now * 22.0)
-		game.draw_line(from, to, Color(1.0, 0.4, 0.12, 0.18 + 0.12 * pulse2), 96.0)
-		game.draw_line(from, to, Color(1.0, 0.72, 0.3, 0.6), 2.0)
+	# Hora Marcada, Piao do Sol, borda do gnomon e fantasmas do eclipse.
+	RTBoss8SundialPresentation.draw_ground(game, camera)
 	# Ampulheta: feixes de luz marcando as brechas.
 	if b8.mode == "ampulheta":
 		var viewport: Vector2 = game.get_viewport_rect().size
@@ -245,6 +244,8 @@ static func draw_bullets(game: Node, camera: Vector2) -> void:
 static func boss_texture(game: Node) -> Texture2D:
 	var info: Array = game.boss8_controller.frame_info()
 	var tex := _frame(game, String(info[0]), int(info[1]))
+	if tex == null and info.size() >= 4:
+		tex = _frame(game, String(info[2]), int(info[3]))
 	if tex == null:
 		tex = _frame(game, "boss8_walk", 0)
 	return tex
@@ -258,7 +259,7 @@ static func draw_boss(game: Node, camera: Vector2, tex: Texture2D, pos: Vector2,
 	tint.a *= 1.0 - sink * 0.7
 	if b8.mode == "eclipse":
 		tint = tint * Color(0.82, 0.86, 1.1, 1.0)
-	if tex != null:
+	if tex != null and not RTBoss8SundialPresentation.draw_body(game, b8, tex, screen, size, tint):
 		game._draw_entity_fit_flipped(tex, screen, size, b8.facing < 0.0, tint, true)
 	if sink > 0.0:
 		var now: float = game.time_alive
@@ -274,12 +275,7 @@ static func draw_boss(game: Node, camera: Vector2, tex: Texture2D, pos: Vector2,
 		game.draw_circle(shell + hand, 6.0, Color(1.0, 0.95, 0.7))
 		if b8.stage >= 2:
 			game.draw_line(shell, shell - hand, Color(1.0, 0.86, 0.36, 0.8), 4.0)
-	# Badaladas: a hora que acabou de soar brilha.
-	if b8.mode == "badaladas":
-		for i in range(mini(12, b8.count)):
-			var a: float = -PI * 0.5 + TAU * float(i) / 12.0
-			var rp: Vector2 = shell + Vector2(cos(a), sin(a) * RTBoss8Controller.RIM_FLATTEN) * RTBoss8Controller.RIM_RADIUS
-			game.draw_circle(rp, 7.0 if i == b8.count - 1 else 4.0, Color(1.0, 0.86, 0.36, 0.9 if i == b8.count - 1 else 0.5))
+	RTBoss8SundialPresentation.draw_boss_overlay(game, camera)
 	# Gnomon carregando / sol a pino: clarao na ponta.
 	if b8.sun_power > 0.05:
 		var tip: Vector2 = shell + Vector2(0, -78)

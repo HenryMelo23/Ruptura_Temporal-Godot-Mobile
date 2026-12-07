@@ -11,6 +11,8 @@ const UNLOCK_PROGRESS_BATCH_LIMITS := {
 	# tiny signed JSON entries while retaining the exact accumulated amount.
 	"enemy_kills": 20000.0,
 	"boss_kills": 32.0,
+	"pai_rato_kills": 32.0,
+	"capitao_kills": 32.0,
 	"umbra_victories": 1.0,
 	"shop_purchases": 200.0,
 	"shop_rerolls": 400.0,

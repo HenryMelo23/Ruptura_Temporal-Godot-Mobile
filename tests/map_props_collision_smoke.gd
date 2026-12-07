@@ -54,9 +54,7 @@ func _run() -> void:
 	game._start_game()
 	game.gfx_low_resource = "--low" in OS.get_cmdline_user_args()
 	for phase in PHASES.keys():
-		game._story().queue.clear()
 		game._advance_to_phase(phase)
-		game._story().queue.clear()
 		game.mode = "game"
 		game.enemies.clear()
 		_check(RTMapPropColliders.active(game), "fisica inativa na fase %d" % phase)

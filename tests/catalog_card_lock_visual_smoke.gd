@@ -31,7 +31,7 @@ func _run() -> void:
 	game.startup_thanks_fading = false
 	game.startup_thanks_timer = 0.0
 	game.mode = "catalog"
-	game.catalog_tab = 6
+	game.catalog_tab = 5
 	game.catalog_scroll_index = 0
 	game.catalog_detail_open = true
 	game.unlocked_card_ids.clear()

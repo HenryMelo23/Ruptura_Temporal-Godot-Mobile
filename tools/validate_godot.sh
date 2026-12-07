@@ -165,7 +165,14 @@ if [[ $DEEP -eq 1 ]]; then
     safe_relative="$(printf '%s' "$relative" | tr -c 'A-Za-z0-9_.-' '_')"
     printf -v step_name '03_parse_%04d_%s' "$index" "$safe_relative"
     run_step "$step_name" 0 "" --headless --path "$PROJECT_ROOT" --script "$resource_path" --check-only
-  done < <(find "$PROJECT_ROOT" \( -path "$PROJECT_ROOT/.godot" -o -path "$PROJECT_ROOT/.git" \) -prune -o -type f -name '*.gd' -print0 | sort -z)
+  done < <(find "$PROJECT_ROOT" \( \
+    -path "$PROJECT_ROOT/.godot" -o \
+    -path "$PROJECT_ROOT/.git" -o \
+    -path "$PROJECT_ROOT/.claude" -o \
+    -path "$PROJECT_ROOT/builds" -o \
+    -path "$PROJECT_ROOT/exports" -o \
+    -path "$PROJECT_ROOT/generated_images" \
+  \) -prune -o -type f -name '*.gd' -print0 | sort -z)
 fi
 
 if [[ $SKIP_SMOKE -eq 0 ]]; then

@@ -131,16 +131,49 @@ func build_carnage_drop_batch() -> Array:
 	return drops
 
 
-func arena_center() -> Vector2:
+## Centro da luta. Comeca no altar (entrada); depois acompanha a Matriarca
+## pelo mapa e so congela enquanto um evento ancorado (anel do miasma, orgaos
+## do parto, coracao rachado) esta de pe, para ele nao andar junto com ela.
+var fight_anchor := Vector2.INF
+
+
+func altar_center() -> Vector2:
 	return core.experimental_boss_altar_pos if core.experimental_phase_controller.uses_definitive_world() and core.current_phase == 6 else core.WORLD_SIZE * 0.5
 
 
+func arena_center() -> Vector2:
+	return fight_anchor if fight_anchor.is_finite() else altar_center()
+
+
+## 27/11: a Matriarca anda pelo mapa inteiro. Antes o limite era o retangulo
+## de encontro (1600x900 em volta do altar) e ela parava na borda dele
+## enquanto a Geovana seguia pelo mapa de 3200x2250.
 func clamp_to_arena(position: Vector2, margin: Vector2 = Vector2.ZERO) -> Vector2:
-	return core.experimental_phase_controller.clamp_to_boss_encounter(position, margin)
+	return position.clamp(margin, Vector2(core.WORLD_SIZE) - margin)
+
+
+func _anchored_event_active() -> bool:
+	if core._boss6_miasma_ultimate_active() or float(core.boss6_final_birth_timer) > 0.0 or not Dictionary(core.boss6_cracked_heart).is_empty():
+		return true
+	for organ in core.boss6_organs:
+		if bool(Dictionary(organ).get("alive", false)):
+			return true
+	return false
+
+
+func _update_anchor() -> void:
+	if not core.boss_active or core.boss_dead or float(core.boss_entry_timer) > 0.0:
+		fight_anchor = Vector2.INF
+		return
+	if not _anchored_event_active():
+		fight_anchor = clamp_to_arena(Vector2(core.boss_pos), Vector2(150.0, 130.0))
 
 
 func update(delta: float) -> void:
-	if core == null or not core._is_world_authority() or not core.boss_active or core.boss_dead:
+	if core == null:
+		return
+	_update_anchor()
+	if not core._is_world_authority() or not core.boss_active or core.boss_dead:
 		return
 	core.boss6_relocating = false
 	var next_stage: int = core._boss6_stage_for_hp()

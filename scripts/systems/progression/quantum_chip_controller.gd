@@ -15,8 +15,9 @@ const SAVE_PATH := "user://quantum_chips.cfg"
 const CHIPS: Array = [
 	{
 		"id": CORRUPTOR, "name": "Corruptor Mercantil", "short": "CORRUPTOR",
-		"buff": "Cada carta dropada vira um ? da cor da raridade. Na Fenda do Mercador voce escolhe QUALQUER carta daquela raridade.",
-		"debuff": "Voce nao ve a carta ao coletar; so troca o ? quando a fenda abrir.",
+		"buff": "Ativa o modo Drop: inimigos dropam itens como um ? da cor da raridade. A Fenda do Mercador abre para voce escolher QUALQUER item daquela raridade.",
+		"debuff": "Desliga a loja da run. Voce nao ve o item ao coletar; so troca o ? quando a fenda abrir.",
+		"activates_drop_mode": true,
 		"color": Color(0.74, 0.4, 1.0), "glyph": "?",
 	},
 	{
@@ -48,6 +49,45 @@ const GANANCIA_HIT_COST_KILLS := 3.0
 const GANANCIA_MAX_EXTRA_DAMAGE := 0.5
 
 const RARITY_ORDER: Array = ["common", "uncommon", "rare", "legendary"]
+
+
+## Chip que troca a loja pelo modo Drop (o Corruptor). E a UNICA forma de
+## ligar o modo Drop: sem ele, a run e sempre no modo Loja.
+static func activates_drop_mode(id: String) -> bool:
+	return bool(chip_def(id).get("activates_drop_mode", false))
+
+
+## Modo da run para um conjunto de chips ligados.
+static func run_mode_for(chip_ids: Dictionary) -> String:
+	for id in chip_ids.keys():
+		if bool(chip_ids[id]) and activates_drop_mode(String(id)):
+			return RTRuntimeDropModeController.MODE_DROP
+	return RTRuntimeDropModeController.MODE_SHOP
+
+
+## O sorteio do chip ALEATORIO nao troca o modo da run (o Drop e escolha do jogador).
+static func random_eligible(id: String) -> bool:
+	return not activates_drop_mode(id)
+
+
+## Modo que a escolha atual dos chips pede (menus, lobby).
+func selected_run_mode() -> String:
+	return run_mode_for(selected)
+
+
+## Aplica no core o modo pedido pelos chips. `from_active` usa os chips da run
+## (inicio de partida, run restaurada); senao, a escolha da tela de chips.
+## O dono da sala online avisa o servidor, que repassa aos outros jogadores.
+func sync_core_run_mode(from_active: bool = false) -> void:
+	if core == null:
+		return
+	var mode_value: String = run_mode_for(active) if from_active else selected_run_mode()
+	if not from_active and bool(core.is_multiplayer) and not bool(core.online_room_owner) and not bool(core.is_host):
+		return
+	if not from_active and bool(core.online_room_owner) and bool(core.online_connected):
+		core._request_lobby_run_mode(mode_value)
+		return
+	core._set_run_mode_local(mode_value)
 
 var core: Node = null
 var persist := true
@@ -114,12 +154,14 @@ func toggle(id: String) -> void:
 	else:
 		selected[id] = not bool(selected.get(id, false))
 	save()
+	sync_core_run_mode()
 
 
 func clear_selection() -> void:
 	selected.clear()
 	random_mode = false
 	save()
+	sync_core_run_mode()
 
 
 func selected_count() -> int:
@@ -146,7 +188,7 @@ func prepare_team_config() -> Dictionary:
 		var pool: Array[String] = []
 		for chip in CHIPS:
 			var id := String(chip["id"])
-			if not ids.has(id):
+			if not ids.has(id) and random_eligible(id):
 				pool.append(id)
 		if not pool.is_empty():
 			rolled = pool[core.rng.randi_range(0, pool.size() - 1)]
@@ -191,11 +233,14 @@ func on_run_started(team_config: Dictionary = {}) -> void:
 	if not bool(core.is_multiplayer) and random_mode:
 		var pool: Array = []
 		for chip in CHIPS:
-			if not bool(active.get(chip["id"], false)):
+			if not bool(active.get(chip["id"], false)) and random_eligible(String(chip["id"])):
 				pool.append(String(chip["id"]))
 		if not pool.is_empty():
 			random_rolled = String(pool[core.rng.randi_range(0, pool.size() - 1)])
 			active[random_rolled] = true
+	# O Corruptor e a unica chave do modo Drop: sem ele a run e de Loja, mesmo
+	# que um save antigo ou o lobby tenham pedido Drop.
+	sync_core_run_mode(true)
 	if not active.is_empty():
 		var names: Array = []
 		for id in active.keys():

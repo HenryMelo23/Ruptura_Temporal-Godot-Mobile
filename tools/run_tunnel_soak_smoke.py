@@ -119,6 +119,8 @@ def main():
     parser.add_argument("--burst-ms", type=float, default=0.0)
     parser.add_argument("--blackout-at-ms", type=float, default=0.0)
     parser.add_argument("--blackout-ms", type=float, default=0.0)
+    parser.add_argument("--rate-kbps", type=float, default=0.0, help="banda por sentido e cliente no proxy")
+    parser.add_argument("--queue-ms", type=float, default=400.0)
     args = parser.parse_args()
 
     manager = args.manager.rstrip("/")
@@ -160,6 +162,7 @@ def main():
                 "--jitter-ms", str(args.jitter_ms), "--burst-loss", str(args.burst_loss),
                 "--burst-ms", str(args.burst_ms),
                 "--blackout-at-ms", str(args.blackout_at_ms), "--blackout-ms", str(args.blackout_ms),
+                "--rate-kbps", str(args.rate_kbps), "--queue-ms", str(args.queue_ms),
             ]
             chaos_proc = subprocess.Popen(chaos_cmd, cwd=project, stdout=chaos_log,
                                           stderr=subprocess.STDOUT, start_new_session=True)
@@ -170,7 +173,8 @@ def main():
             args.room_port = args.chaos_port
             report["chaos"] = {"loss": args.loss, "delay_ms": args.delay_ms,
                                "jitter_ms": args.jitter_ms, "burst_loss": args.burst_loss,
-                               "burst_ms": args.burst_ms, "port": args.chaos_port}
+                               "burst_ms": args.burst_ms, "port": args.chaos_port,
+                               "rate_kbps": args.rate_kbps, "queue_ms": args.queue_ms}
         print("sala %s em %s:%s" % (room.get("code"), args.room_host, args.room_port), flush=True)
 
         for role in ROLES[: args.peers]:

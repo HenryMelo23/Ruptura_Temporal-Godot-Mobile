@@ -11,6 +11,10 @@ Saida: assets/sprites/experimental/collision/<map_key>.png, 384x384 (4x4 ladrilh
 96 px; 1 texel = 4 unidades do mundo). Distancia com sinal em unidades do mundo
 (positivo fora do objeto) codificada em 16 bits: R*256+G = d*32 + 32768.
 
+Ladrilhos listados em tools/map_prop_mask_hints.json usam o recorte preciso
+(<map_key>_props.png, de tools/build_map_prop_masks.py) no lugar das formas, para a
+colisao bater com o relevo desenhado.
+
 Uso: python3 tools/build_map_collision.py
 """
 import json
@@ -20,6 +24,7 @@ from PIL import Image, ImageDraw
 
 ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), ".."))
 SHAPES = os.path.join(ROOT, "tools", "map_collision_shapes.json")
+PROP_HINTS = os.path.join(ROOT, "tools", "map_prop_mask_hints.json")
 OUT_DIR = os.path.join(ROOT, "assets", "sprites", "experimental", "collision")
 CHUNK = 384.0
 RES = 96            # texels por ladrilho
@@ -48,10 +53,19 @@ def boundary_points(mask):
     return np.stack([xs + 0.5, ys + 0.5], axis=1).astype(np.float32)
 
 
-def tile_sdf(shapes):
-    if not shapes:
+def prop_tile_mask(props, t):
+    """Recorte preciso (canal L do _props.png, 256 px por ladrilho) em MASK x MASK."""
+    n = props.shape[0] // 4
+    tile = props[(t // 4) * n:(t // 4 + 1) * n, (t % 4) * n:(t % 4 + 1) * n]
+    big = Image.fromarray(tile).resize((MASK, MASK), Image.BILINEAR)
+    return np.asarray(big) >= 128
+
+
+def tile_sdf(shapes, mask=None):
+    if mask is None and not shapes:
         return np.full((RES, RES), FAR, dtype=np.float32)
-    mask = tile_mask(shapes)
+    if mask is None:
+        mask = tile_mask(shapes)
     pts = boundary_points(mask)
     step = MASK / RES
     gx, gy = np.meshgrid((np.arange(RES) + 0.5) * step, (np.arange(RES) + 0.5) * step)
@@ -76,11 +90,17 @@ def encode(sdf):
 
 def main():
     data = json.load(open(SHAPES, encoding="utf-8"))
+    hints = json.load(open(PROP_HINTS, encoding="utf-8")) if os.path.exists(PROP_HINTS) else {}
     os.makedirs(OUT_DIR, exist_ok=True)
     for key, tiles in data.items():
+        precise = hints.get(key, {}).get("tiles", {})
+        props = None
+        if precise:
+            props = np.asarray(Image.open(os.path.join(OUT_DIR, key + "_props.png")).convert("LA"))[..., 0]
         atlas = np.zeros((RES * 4, RES * 4, 3), dtype=np.uint8)
         for t in range(16):
-            sdf = tile_sdf(tiles.get(str(t), []))
+            mask = prop_tile_mask(props, t) if props is not None and str(t) in precise else None
+            sdf = tile_sdf(tiles.get(str(t), []), mask)
             tx, ty = t % 4, t // 4
             atlas[ty * RES:(ty + 1) * RES, tx * RES:(tx + 1) * RES] = encode(sdf)
         Image.fromarray(atlas, "RGB").save(os.path.join(OUT_DIR, key + ".png"))

@@ -54,7 +54,12 @@ static func draw_player(game: Node2D, camera: Vector2) -> bool:
 	var foot: Vector2 = Vector2(game.player_pos) - camera + Vector2(profile.get("offset", Vector2.ZERO)) + Vector2(0.0, float(game.PLAYER_DRAW_BOX_SIZE.y) * 0.5)
 	var flip: bool = game._should_flip_player_sprite()
 	var custom: Array = _frames(String(tr.mood), String(tr.phase)) if game.active_character_key == game.CHARACTER_GEOVANA else []
-	if game.active_character_key == game.CHARACTER_GEOVANA and game.manifestation_key == "lacerante":
+	if game.active_character_key == game.CHARACTER_GEOVANA and game.manifestation_key == "acorrentada":
+		custom = _frames("acorrentada_" + String(tr.mood), String(tr.phase))
+		if not custom.is_empty():
+			height = RTAcorrentadaSprites.PLAYER_H
+			foot = Vector2(game.player_pos) - camera + Vector2(0.0, float(game.PLAYER_DRAW_BOX_SIZE.y) * 0.5)
+	elif game.active_character_key == game.CHARACTER_GEOVANA and game.manifestation_key == "lacerante":
 		# A Lacerante tem a propria queda: arte dedicada quando existir, senao
 		# quadros do atlas dela (o sprite de andar girando nao lia como queda).
 		custom = _frames("lacerante_" + String(tr.mood), String(tr.phase))

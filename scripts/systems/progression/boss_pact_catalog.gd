@@ -1,8 +1,9 @@
 class_name RTBossPactCatalog
 extends RefCounted
 
-## Pactos pos-batalha: depois dos chefes 1, 3, 4, 5 e 6 o jogador escolhe 1 de 3
-## (obrigatorio, sem rerrolar). Todo pacto tem um ganho forte e uma marca caotica
+## Pactos pos-batalha: quando o chefe oferece pacto (gatilho com chance e
+## garantia em RTBossPactController.roll_after_boss), o jogador escolhe 1 de 3
+## (sem rerrolar). Todo pacto tem um ganho forte e uma marca caotica
 ## com explicacao historica do que a batalha fez com a personagem. {hero} vira o
 ## nome da personagem ativa.
 ##
@@ -85,6 +86,37 @@ const PACTS: Array[Dictionary] = [
 		"lore": "O cheiro da vitoria de {hero} se espalhou pela dimensao. A horda quer vinganca.", "fx": {"points": 1.4, "atk": 0.9, "enemy_speed": 1.12, "enemy_dmg": 1.1}},
 	{"id": "deriva_temporal", "name": "Deriva Temporal", "buff": "Teleporte 40% mais rapido e +10% de movimento", "debuff": "A cada 16 s voce e arremessada para perto",
 		"lore": "{hero} ficou solta no tempo. Ela se move como quer... e as vezes como o tempo quer.", "fx": {"dash_cd": 0.6, "move": 1.1}, "mech": {"blink": 16.0}},
+	# ---- 2026-11-27: 15 pactos novos (mesmas chaves de efeito/mecanica).
+	{"id": "mare_de_sangue", "name": "Maré de Sangue", "buff": "+12% de dano e +5% de roubo de vida", "debuff": "Sem abater por 3 s, você perde vida",
+		"lore": "O sangue do chefe subiu como maré dentro de {hero}. Enquanto houver luta, ele alimenta; na calmaria, ele cobra.", "fx": {"dmg": 1.12, "lifesteal": 0.05}, "mech": {"drain": 0.004}},
+	{"id": "relogio_partido", "name": "Relógio Partido", "buff": "Teleporte 35% mais rápido e ataque 10% mais rápido", "debuff": "Tremores te deixam lenta por instantes",
+		"lore": "Os ponteiros que o chefe quebrou ficaram cravados em {hero}. Os gestos saltam adiante, mas o chão ainda engasga.", "fx": {"dash_cd": 0.65, "atk": 0.9}, "mech": {"tremor": 10.0}},
+	{"id": "eco_estilhacado", "name": "Eco Estilhaçado", "buff": "+30% de dano contra chefes e +8% de crítico", "debuff": "Estilhaços caem do céu a cada 7 s",
+		"lore": "O grito final do chefe rachou o céu. {hero} guardou o eco; o céu guardou os cacos.", "fx": {"boss_dmg": 1.3, "crit": 0.08}, "mech": {"meteors": 7.0}},
+	{"id": "pele_de_ambar", "name": "Pele de Âmbar", "buff": "+12 de defesa e +15% de vida máxima", "debuff": "Ataque 10% mais lento e -8% de movimento",
+		"lore": "Uma camada de âmbar endureceu sobre {hero}. Ela aguenta pancada como pedra e se mexe quase como pedra.", "fx": {"defense": 12.0, "max_hp": 1.15, "atk": 1.1, "move": 0.92}},
+	{"id": "olho_do_guardiao", "name": "Olho do Guardião", "buff": "+20% de chance de crítico", "debuff": "+15% de dano recebido",
+		"lore": "{hero} arrancou o olho do guardião e agora vê os pontos fracos de tudo, inclusive os próprios.", "fx": {"crit": 0.2, "dmg_taken": 1.15}},
+	{"id": "colheita_amarga", "name": "Colheita Amarga", "buff": "+45% de pontos por abate", "debuff": "-30% de cura e inimigos 8% mais rápidos",
+		"lore": "A dimensão derrotada deu tudo o que tinha para {hero}. O que vem depois chega com pressa e sem remédio.", "fx": {"points": 1.45, "heal": 0.7, "enemy_speed": 1.08}},
+	{"id": "corrente_viva", "name": "Corrente Viva", "buff": "+22% de movimento e +40% de raio de coleta", "debuff": "Raios caem perto de você a cada 8 s",
+		"lore": "A carga que mantinha o chefe de pé passou a correr pelas pernas de {hero}. E carga gosta de descer para o chão.", "fx": {"move": 1.22, "pickup": 1.4}, "mech": {"lightning": 8.0}},
+	{"id": "medula_quente", "name": "Medula Quente", "buff": "Ataque 22% mais rápido", "debuff": "Ficar parada queima sua vida",
+		"lore": "O calor da batalha entrou nos ossos de {hero}. Cada golpe esfria um pouco; ficar quieta é ferver.", "fx": {"atk": 0.78}, "mech": {"stillness": 0.015}},
+	{"id": "sombra_longa", "name": "Sombra Longa", "buff": "+30% de dano", "debuff": "Campo de visão reduzido e inimigos com +10% de vida",
+		"lore": "A sombra do chefe não morreu com ele: agora se estica atrás de {hero}, engolindo a luz e engordando a horda.", "fx": {"dmg": 1.3, "enemy_hp": 1.1}, "mech": {"darkness": 360.0}},
+	{"id": "pulmao_de_vento", "name": "Pulmão de Vento", "buff": "+18% de movimento e teleporte 25% mais rápido", "debuff": "Rajadas te empurram a cada 8 s e -10% de vida máxima",
+		"lore": "{hero} respirou a tempestade do chefe. O fôlego sobra; o corpo, nem tanto, e o vento ainda não foi embora.", "fx": {"move": 1.18, "dash_cd": 0.75, "max_hp": 0.9}, "mech": {"gust": 8.0}},
+	{"id": "dente_por_dente", "name": "Dente por Dente", "buff": "+25% de dano e +3% de roubo de vida", "debuff": "Inimigos causam 12% a mais de dano",
+		"lore": "{hero} venceu mordendo de volta. A dimensão aprendeu a lição e agora morde mais forte também.", "fx": {"dmg": 1.25, "lifesteal": 0.03, "enemy_dmg": 1.12}},
+	{"id": "coroa_de_cinzas", "name": "Coroa de Cinzas", "buff": "+12% de sorte", "debuff": "Inimigos explodem ao morrer",
+		"lore": "As cinzas do chefe pousaram na cabeça de {hero} como uma coroa. Quem cai perto dela vira brasa.", "fx": {"luck": 0.12}, "mech": {"death_burst": 0.3}},
+	{"id": "batimento_duplo", "name": "Batimento Duplo", "buff": "+25% de vida máxima e +60% de cura", "debuff": "-15% de dano",
+		"lore": "O coração do chefe bate junto com o de {hero}. Ela não cai fácil, mas metade da força agora bombeia outro peito.", "fx": {"max_hp": 1.25, "heal": 1.6, "dmg": 0.85}},
+	{"id": "salto_cego", "name": "Salto Cego", "buff": "+15% de dano e +10% de crítico", "debuff": "A cada 18 s você é arremessada para perto",
+		"lore": "A fenda que o chefe usava para fugir ficou presa em {hero}. De vez em quando ela pula sozinha, sem avisar o destino.", "fx": {"dmg": 1.15, "crit": 0.1}, "mech": {"blink": 18.0}},
+	{"id": "fome_do_abismo", "name": "Fome do Abismo", "buff": "+35% de dano contra chefes e +25% de pontos", "debuff": "Só cura quando está parada",
+		"lore": "{hero} olhou para o abismo de onde o chefe veio. Agora tem fome de gigantes, e o corpo só se recompõe em silêncio.", "fx": {"boss_dmg": 1.35, "points": 1.25}, "mech": {"heal_still": 1.0}},
 ]
 
 

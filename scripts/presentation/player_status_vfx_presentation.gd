@@ -9,6 +9,7 @@ static func draw(game: Node2D, center: Vector2) -> void:
 	if game.is_dead or game._spectator_controls_locked():
 		return
 	_draw_aura(game, center)
+	RTPrismaticaPostUltGuard.draw(game, center)
 	_draw_card_readiness(game, center)
 	if game.revive_heal_penalty_timer > 0.0 or game._is_player_calcified():
 		for side in [-1.0, 1.0]:
@@ -112,7 +113,7 @@ static func _draw_card_readiness(game: Node2D, center: Vector2) -> void:
 		if charge > 0.0:
 			stroke(game, center + Vector2(-18, 27), center + Vector2(-18, 27 - charge * 14), GREEN)
 	if game._support_card_count(game.CARD_ESTASE_ID) > 0 and not game.estase_reparadora_active:
-		var charge := clampf(game.estase_reparadora_timer / 5.0, 0.0, 1.0)
+		var charge := clampf(game.estase_reparadora_timer / game.ESTASE_REPARADORA_STILL_TIME, 0.0, 1.0)
 		if charge > 0.0:
 			stroke(game, center + Vector2(18, 27), center + Vector2(18, 27 - charge * 14), GREEN)
 	if game.casulo_reativo_cooldown > 0.0 and game.casulo_reativo_timer <= 0.0:

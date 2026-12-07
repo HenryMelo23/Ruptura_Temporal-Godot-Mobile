@@ -1,5 +1,52 @@
 extends RefCounted
 
+## Ascensao (nivel 10) de cada Espectro, conferida em aura_system.gd
+## (ramos "ascended", ascend() e valores do nivel 10). O titulo vem de AuraSystem.
+const ASCENSIONS := {
+	"Racional": "Na Dilatação o mundo anda a 36% (antes 42%), você fica 45% mais rápida e ataca 34% mais rápido (antes 35% e 28%). O Rebote acelera o mundo só 8% (antes 18%).",
+	"Impulsiva": "Não muda a regra: Frenesi e Pânico seguem iguais, com os valores do nível máximo.",
+	"Devota": "Ao ascender, ganha 1 carga de Fé extra. Toda janela de dano da Fé rende +18% a mais, e as cargas recarregam em 9,5 s.",
+	"Vanguarda": "Anel de fogo de 210 px, Brasa Protetora que reduz 26% do próximo golpe e a primeira queima recupera habilidade.",
+	"Insana": "Não muda a regra: o ciclo dos Ecos encurta 1 s por nível, até 15 s.",
+	"Voraz": "Ao ascender, ganha +35 de Fome. Fome alta passa a dar até +12% de dano extra, ataques até 16% mais rápidos (antes 12%) e o Teleporte devora inimigos com 3% a mais de vida.",
+	"Profetica": "O tiro previsto, guardado ao desviar de um disparo que ela viu chegar, causa +15% de dano a mais.",
+	"Sanguinaria": "Não muda a regra: Feridas, Sede e Caçada seguem iguais, com os valores do nível máximo.",
+	"Peregrino": "+4% de velocidade permanente e, ao ascender, uma Jornada de 3 s na hora.",
+	"Avarento": "Ao ascender, o Cofre rompe por 4 s na hora. No nível 10 o peso do Lastro cai 60%: no máximo 4% mais lenta.",
+	"Oportunista": "Ao ascender, o Golpe de Oportunidade já nasce armado; enquanto ele estiver armado, todo o seu dano sobe 8%.",
+}
+
+
+## Os titulos de AuraSystem.ascension_title vem sem acento (HUD); aqui so exibicao.
+const ASCENSION_TITLE_ACCENTS := {
+	"Ascensao Espectral": "Ascensão Espectral",
+	"Voto Inquebravel": "Voto Inquebrável",
+	"Caminho Inevitavel": "Caminho Inevitável",
+}
+
+
+## Pagina "Em combate" de um Espectro no Catalogo: gatilho, efeito e custo do
+## dossie da escolha de build (fonte unica dos numeros) mais a ascensao.
+static func spectrum_reader_text(aura_name: String, accent_hex: String) -> String:
+	var dossier: Dictionary = RTBuildChoiceDossier.spectrum(aura_name)
+	if dossier.is_empty():
+		return ""
+	var label := func(tag: String, title: String) -> String:
+		return "[color=#%s]%s[/color]  %s" % [accent_hex, tag, title]
+	var parts: PackedStringArray = ["[i]%s[/i]" % String(dossier.get("tagline", ""))]
+	for row in dossier.get("rows", []):
+		parts.append("%s\n%s" % [label.call(String(row.get("label", "")), String(row.get("title", ""))), String(row.get("text", ""))])
+	var ascension: String = String(ASCENSIONS.get(aura_name, ""))
+	if ascension != "":
+		var title: String = AuraSystem.ascension_title(aura_name)
+		title = String(ASCENSION_TITLE_ACCENTS.get(title, title))
+		parts.append("%s\n%s" % [label.call("ASCENSÃO", "Nível 10 · %s" % title), ascension])
+	var note: String = String(dossier.get("note", "")).strip_edges()
+	if note != "" and note != RTBuildChoiceDossier.AURA_LEVEL_NOTE:
+		parts.append(note)
+	parts.append("[color=#7a8f9a]%s[/color]" % RTBuildChoiceDossier.AURA_LEVEL_NOTE)
+	return "\n\n".join(parts)
+
 
 static func aura_details(name: String) -> Dictionary:
 	match name:
@@ -8,7 +55,7 @@ static func aura_details(name: String) -> Dictionary:
 				"funcao": "Controle e leitura. Recompensa ficar calma, parar por instantes e usar o tempo contra a fase.", 
 				"disparo": "Fique imovel para gerar Analise; use Teleporte para ativar Dilatacao.", 
 				"habilidade": "Dilatacao", 
-				"desc_hab": "Desacelera o mundo por 8s e cria Rebote por 3s.", 
+				"desc_hab": "Desacelera o mundo por 11s e cria Rebote por 6s.", 
 				"traco": "Controle, leitura e reposicionamento seguro.", 
 				"risco": "Perde valor se voce nunca para ou teleporta sem plano."
 			}
@@ -125,7 +172,7 @@ static func aura_details(name: String) -> Dictionary:
 				"funcao": "Pontos guardados viram Lastro: defesa e resistencia a impacto em troca de peso.", 
 				"disparo": "Quanto mais pontos em relacao ao custo da loja, maior o Lastro.", 
 				"habilidade": "Rompimento do Cofre", 
-				"desc_hab": "Ao comprar carta, suspende o peso, concede velocidade e escudo.", 
+				"desc_hab": "Gastar na loja arma o Cofre; ao voltar a luta ele explode em moedas, suspende o peso e da velocidade e escudo.",
 				"traco": "Economia defensiva, timing de compra e explosao curta apos gastar.", 
 				"risco": "Guardar muito pesa a movimentacao; fragmentos de TP nao dao pontos."
 			}
@@ -136,7 +183,7 @@ static func aura_details(name: String) -> Dictionary:
 				"habilidade": "Golpe de Oportunidade", 
 				"desc_hab": "O proximo dano direto recebe bonus, atrasa o inimigo e recupera parte de Q ou E.", 
 				"traco": "Precisao, leitura de telegraph e punicao de ataques inimigos.", 
-				"risco": "Dano de cartas, areas persistentes e aliados nao carregam Aberturas."
+				"risco": "Dano de itens, areas persistentes e aliados nao carregam Aberturas."
 			}
 	return {
 		"funcao": "Estado espectral em leitura.", 
@@ -156,7 +203,7 @@ static func manifestation_details(host: Node, key: String) -> Dictionary:
 				"disparo": "ATK: tiro eletrico reto. A passiva marca Sobrecarga apenas enquanto Eletrica esta ativa; a cada 4 tiros, sai um disparo mais forte que explode em area pequena.", 
 				"habilidade": "Q - Onda Cinetica", 
 				"desc_hab": "Empurra inimigos proximos, causa dano em area e abre espaco quando a tela fecha.", 
-				"traco": "E - Bobina de Tesla: recarga de 10s. Cria uma zona eletrica; inimigos dentro do raio tomam choque a cada 0,4s e ficam levemente atordoados.", 
+				"traco": "E - Bobina de Tesla: recarga de 25s. Cria uma zona eletrica; inimigos dentro do raio tomam choque a cada 0,4s e ficam levemente atordoados.", 
 				"risco": "E drena vida depois de 2 minutos. TP: vira eletricidade por 3s e causa 0,5% da vida maxima a cada 300ms nos alvos atravessados; so entao recarrega."
 			}
 		"lacerante":
@@ -201,6 +248,15 @@ static func manifestation_details(host: Node, key: String) -> Dictionary:
 				"desc_hab": "Colide todos os alvos marcados pelos ATKs, causa dano e empurra inimigos nao marcados que estiverem proximos.", 
 				"traco": "E - Nucleo Gravitante: prende e gira inimigos e chefes, causando dano crescente perto da borda antes do colapso.", 
 				"risco": "TP: a origem libera uma onda de 230px que empurra inimigos comuns e elites, mas nao move chefes."
+			}
+		"acorrentada":
+			return {
+				"funcao": "Corpo a corpo de embalo. Recompensa correr antes de bater e apertar o Reforco na hora certa.",
+				"disparo": "ATK: chicotadas de corrente (250 px) em combo esquerda, direita e arco que volta com tudo; correndo com Impulso alto, gira 360 graus. TP vira Pulo: 75% da distancia, recarga menor, passa por cima de paredes, objetos e inimigos pequenos e escapa de tudo no chao enquanto esta no ar (inimigo grande barra). PASSIVA Impulso: correr acumula dano, ate 1 s na velocidade maxima (+60% na velocidade base, mais com velocidade extra).",
+				"habilidade": "Q - Agarrao",
+				"desc_hab": "Lanca a corrente: puxa inimigos pequenos e leva Geovana ate inimigos grandes, chefes e paredes. Cada uso da +22% de dano por 3 s e +35% de velocidade por 1,5 s.",
+				"traco": "E - Correntes em Brasa: 9 s de correntes incandescentes (queimacao), +10 de armadura e o Q vira Absorcao, que drena a vida em volta e cura. Fora da ult, +25% de velocidade de ataque.",
+				"risco": "REFORCO - Parry: apara golpes marcados por seta no chao (amarela = da tempo, vermelha = tarde). Um pouco cedo, ela fica atordoada; cedo demais, ganha um pouco de armadura. Nao apara ultimates de chefe."
 			}
 	return {
 		"funcao": "Forma em leitura.", 

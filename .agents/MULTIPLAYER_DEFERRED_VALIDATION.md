@@ -1151,6 +1151,72 @@ Dever multiplayer:
 - Devido (transporte real): host+1 cliente; host+2 clientes; reconnect durante `unstable` (relógio não reinicia, sem recompensa repetida); reconnect durante `emergency` (mesmo `dst`); um peer dentro e outro fora do portal (todos acompanham a transição do grupo); peer derrubado durante a emergência (é carregado, não bloqueia, piso de 50% de vida não o revive); pacote duplicado e atraso artificial (sem 2º token, Impulso, cura ou transição); host encerrando a dimensão no último segundo (corrida entre consenso de travessia e ejeção); duas travessias rápidas seguidas (Impulso II e token consumido uma vez pelo grupo); ejeção completa sem dividir o grupo (sala P2P e sala dedicada).
 - Risco conhecido: snapshot atrasado de uma run anterior chegando depois do primeiro snapshot da run nova seria aceito (o `run_id` difere); depende da ordenação do pacote de mundo. Em sala dedicada, o caminho da ejeção pelo snapshot depende do envio de pacotes de mundo enquanto o host está em `phase_transition`.
 
+## 2026-11-18 — Lote: escolha aleatória, loja, Cinzas, Mercador, Espreitador, UMBRA (só solo validado)
+
+- **Escolha aleatória no carrossel** (`_build_random_slot_enabled`, `BUILD_RANDOM_INDEX`): só nas telas solo (`manifest`, `mutation_select`, `effect_select`). `manifest_mp`, `mutation_select_mp` e `effect_select_mp` continuam sem o slot e com o giro antigo; o botão ALEATÓRIO antigo do rodapé segue valendo só nesses modos.
+- **Cinzas da Escolha** (`_spawn_supreme_cinzas_drop`): só a autoridade gera, uma por peer (`_reward_peer_ids`), pelo mesmo `arauto_card_drops` dos outros prêmios; marcada `no_rupture_token`. Fontes: Larápio, Sineiro, Suturador, Arauto/Aguilhão. Cinzas e Moeda Estável saíram de `_shop_card_eligible_for_roll` e `_card_available_for_reward` (loja e sorteios de prêmio de todos os peers).
+- **Vaga queimada reabastecida**: loja é local de cada jogador; nenhum pacote novo.
+- **Mercador**: fenda estável e encomendas valem por run (`RTMerchantNpc.begin_run` em `_start_game`; estado em `merchant_dimension_state.npc_run`). Encomendas só existem no balcão narrativo (solo). Física da oficina (`RTMerchantWorkshopPhysics`) é local e cosmética (+ colisão do jogador local); não vai para a rede.
+- **Espreitador camuflado**: `_damage_enemy` recusa dano e a mira automática ignora enquanto `invisible` (já replicado no pacote de inimigos). Recarga `camo_ready_at` só na autoridade.
+- **Racional na oficina**: `_update_shop` passa a rodar `_update_aura` quando a oficina está ativa; o relógio da fenda usa `AuraSystem.world_multiplier` de cada cliente (relógio já era local por cliente, com o maior orçamento da sala).
+- **UMBRA**: arrancada ao centro e giro do laser na autoridade (o hazard já é replicado); desenho do feixe usa o tamanho do mapa local.
+- Evidência solo: `tests/gameplay_batch_nov18_smoke.gd`, `tests/gameplay_batch_nov18_capture.gd` (capturas em `.codex/nov18/`), `tests/boss_farm_balance_smoke.gd`, `tests/umbra_intro_smoke.gd`, `tests/support_cards_smoke.gd`.
+
+Dever multiplayer:
+1. Host e cliente derrotam um Larápio/Arauto: cada um vê e pega só a própria Cinzas; nenhuma Cinzas/Moeda aparece em loja nem em drop de prêmio.
+2. Cliente acerta um Espreitador camuflado com disparo e habilidade: nenhum dano chega ao host; o alvo automático do cliente não o escolhe até revelar.
+3. Cliente Racional dentro da oficina com a loja aberta: Dilatação segura o relógio local sem dessincronizar a saída coletiva.
+4. Laser da UMBRA no cliente: arrancada e giro idênticos ao host, feixe atravessando o mapa inteiro.
+5. Sala com `manifest_mp`/`mutation_select_mp`: confirmar que o carrossel não mostra o slot ALEATÓRIA nem quebra o giro.
+
+## 2026-11-19 — Lote: Lagartona e fenda, atalhos, modo de cor, Espreitador, teleporte, Curater, Rebobinador (só solo validado)
+
+- **Lagartona do Paredão** (`scripts/systems/phase10/baile_lagartona.gd`): Trenzinho 720 px/s e 420 px além do alvo. Com a Fenda do Mercador aberta (`opening`/`open`, sem mergulho), ela deixa de atacar, anda até a fenda a 1,6x e, se a cabeça encostar (`ENTER_RADIUS + SEGMENT_RADIUS`), chama `collapse(false)`: fenda fecha sem fragmento e volta pela cadência normal (`RETRY_AFTER_COLLAPSE`). Tudo dentro de `update_enemy` (autoridade); a fenda colapsada já viaja no snapshot `shop_rift`. Textos "FAREJOU/ENGOLIU A FENDA" são `_add_text` locais do host.
+- **Espreitador**: `stalker_close_mult` calculado na autoridade e aplicado em `_move_enemy`; réplicas só recebem posição.
+- **Rebobinador**: armadura leve (15%) em `_damage_enemy` depois do ramo de pedido do cliente (só a autoridade aplica); +35% de movimento em `_move_enemy` pela flag `reconstituted_once` (autoridade).
+- **Curater**: velocidade de spawn 0,675x (antes 0,45x), autoridade.
+- **Teleporte**: `_player_invulnerable` local; Lacerante sem alvo atravessado não fica imune e a Descarga da Elétrica deixou de dar imunidade.
+- **Atalhos/M1 no cursor, padrão da primeira instalação, modo de cor**: só cliente local, sem rede.
+- Evidência solo: `tests/gameplay_batch_nov19_smoke.gd`.
+
+Dever multiplayer:
+1. Fase 10 com host+cliente: Lagartona viva e fenda aberta — ambos veem ela ir até a fenda e a fenda fechar; nenhum peer entra numa fenda já engolida; ninguém ganha fragmento.
+2. Cliente acerta reconstituído do Rebobinador: o dano que chega ao host sai 15% menor uma única vez (sem dupla redução no cliente).
+3. Cliente Lacerante (sem alvo) ou Elétrica teleporta perto de inimigos do host: o dano de contato chega normalmente.
+4. Espreitador/Curater/reconstituído no cliente: movimento interpolado sem trancos com as velocidades novas.
+
+## 2026-11-19 — Rede do Petro (fusão de DNA dos chefes) e Inimigos Supremos só com pontos (só solo validado)
+
+- **DNA**: `RTBossDnaController.on_boss_defeated` roda onde `_damage_boss` mata o chefe (autoridade). Clientes ainda NÃO recebem DNA por rede: falta replicar a morte do chefe para o banco de cada peer (um DNA por jogador vivo).
+- **Habilidades**: efeitos no mundo (dano, lentidão, congelamento, puxão, onda, zona, órbita, rewind dos inimigos) só rodam se `_is_world_authority()`; efeitos pessoais (cura, escudo, guarda, invulnerabilidade, rewind da própria posição/vida) rodam no dono. Habilidades de cliente hoje só aplicam a parte pessoal; falta pedido ao host (RPC) para a parte de mundo.
+- **Máquina/tela**: em sala multiplayer não há fala; encostar abre a tela direto (`dna_fusion` pausa só o mundo local). Falta validar a saída coletiva da oficina com alguém na tela de fusão.
+- **Supremos**: `RTSupremeEnemyRewards.grant` usa `_apply_score_delta(..., broadcast=true)` na autoridade; Cinzas agora cai do chefe por `_spawn_supreme_cinzas_drop` (já por peer).
+- Evidência solo: `tests/boss_dna_fusion_smoke.gd`, capturas `tests/boss_dna_capture.gd`.
+
+Dever multiplayer:
+1. Host+cliente matam o chefe 1: cada um recebe 1 DNA (hoje só o host) e uma Cinzas.
+2. Cliente com Maré Cósmica: todos os inimigos do host desaceleram 15 s.
+3. Cliente com Distorção do Relógio leva golpe letal: não morre, volta 10 s localmente, inimigos do host não teleportam de forma inconsistente.
+4. Cliente na tela de fusão enquanto o host toca a saída da oficina: a saída espera ou fecha a tela sem perder a fusão paga.
+5. Arauto/Sineiro/Suturador/Larápio mortos por cliente: pontos creditados uma vez para a sala.
+
+## 2026-11-24 — Lote: oficina sala segura, Racional, conversa sem tempo, fonte, UMBRA manual, Corruptor só no Drop, Profecia (só solo validado)
+
+- **Oficina = sala segura** (`RTMerchantDimension.seals_phase_world`): com a oficina ativa a autoridade não atualiza horda, spawns, Arauto/Larápio, chefe, projéteis inimigos, hazards, clima, fragmento nem altar; `enforce_seal` limpa e conta qualquer inimigo/projétil que apareça; `_damage_player` não aplica dano. Réplicas recebem a horda vazia do host (todos entram juntos).
+- **Conversa com o Mercador**: o relógio local da fenda não corre em nenhuma fala (menu incluído); continua local por cliente com o maior orçamento da sala.
+- **Racional**: Análise parada soma 10x no placar interno (+7 visíveis) e congela quando o relógio da oficina está parado; pontos via `_apply_score_delta` (réplica pede à autoridade).
+- **Corruptor Mercantil**: só liga no modo Drop; `prepare_team_config` (host) filtra pelo modo; `on_run_started` também filtra no cliente.
+- **Profecia** (`RTPropheticRewind`): DESLIGADA em multiplayer (`available()` exige solo). Voltar o mundo de uma sala exige autoridade + snapshot replicado.
+- **Fonte das conversas / UMBRA manual**: só cliente local.
+- Evidência solo: `tests/gameplay_batch_nov24_smoke.gd` (fases 1-10 na oficina, Racional, relógio, fonte, chip, Profecia).
+
+Dever multiplayer:
+1. Host+cliente na oficina por 30 s em cada fase (1-10): nenhum inimigo/projétil aparece para nenhum dos dois; ao sair, a horda volta igual nos dois.
+2. Cliente conversando com o Mercador enquanto o host anda: relógios locais coerentes e saída coletiva intacta.
+3. Cliente Racional parado na oficina com a loja aberta: pontos creditados uma vez pela autoridade.
+4. Lobby em modo Loja com Corruptor marcado no host: ninguém recebe fichas "?"; em modo Drop todos recebem.
+5. Profecia em sala: decidir regra (só buff local sem rewind, ou rewind autoritativo da sala) antes de liberar.
+
 ## 2026-11-22 — Fechamento público da 2.1.3
 
 - Fonte e sala dedicada sincronizadas a partir da árvore 2.1.3; backup anterior em
@@ -1191,3 +1257,349 @@ Dever multiplayer:
   não a Roda, Teor, holofote, anel e colisão do palco em combate cooperativo.
   O soak headless não substitui uma run longa com dois dispositivos nem prova
   Windows executado ou Android físico.
+
+## 2026-11-26 — Itens comuns novos: Retorno Voluntário, Estoque da Ganância, Espectro Elétrico, Eco da Ruína (só solo validado)
+
+Owner: `scripts/systems/cards/momentum_items_controller.gd` (estado local do jogador).
+
+**Pendente em sala real:**
+- **Retorno Voluntário:** os usos guardados da HAB1 são locais. Conferir se o host aceita a HAB1 lançada com a recarga ainda correndo, ou se a autoridade da habilidade a rejeita.
+- **Estoque da Ganância:** só conta abate com `killed_by_peer_id` igual ao jogador local. O bônus entra em `_apply_limiar_ruina_damage`, que não recebe o peer. Conferir se o dano de outro jogador, aplicado no host, não usa os acúmulos do host.
+- **Espectro Elétrico:** os orbes não são replicados. Cada cliente vê e pega só os seus.
+- **Eco da Ruína:** os golpes parcelados mexem direto em `player_hp`, como a Margem de Erro. Conferir a reconciliação de vida no cliente e a morte no último golpe.
+
+## 2026-11-26 — 10 itens incomuns (Fé Emaculada … Botas de Veludo) (só solo validado)
+
+Owner: `scripts/systems/cards/skirmish_items_controller.gd`. Os ganchos filtram o peer: só abate e acerto do jogador local contam.
+
+**Pendente em sala real:**
+- **Véu Entrópico:** troca a posição do jogador local em `_combat_targets()` pela posição onde ele sumiu (chamariz). O cliente precisa replicar isso para o host, provavelmente via `stealthed` no estado leve, que hoje só existe para remotos.
+- **Pulso da Conversão:** cura só o jogador local. A cura de aliados próximos exige RPC.
+- **Sangramento dos Espinhos:**
+  - os ticks só causam dano na autoridade (`_is_world_authority`);
+  - a marcação `item_bleed` acontece no acerto local;
+  - conferir a replicação dos acúmulos para o host.
+- **Tornozeleira de Chumbo:** a lentidão em inimigo comum é `evolution_slow`, escrita localmente. Conferir no host.
+- **Sangue Coagulado:** mexe em `player_hp_max` local. Conferir a reconciliação no snapshot do cliente.
+- **Fé Emaculada:** pacote de munição local, sem réplica.
+
+## 2026-11-26 — Foice da Coletora e sprite do Rebobinador (só solo validado)
+- **Foice da Coletora:** a animação (`coletora_scythe_fx`) nasce no `_damage_enemy`/`_damage_boss` de quem executou. Em sala real, conferir se a réplica também vê a foice. Se a execução só roda no host, o cliente precisa de um evento de execução no snapshot.
+- **Rebobinador:** a troca de sprite é só visual (`textures["rebobinador"]`), sem impacto de rede.
+
+## 2026-11-27 — Lote de ajustes (oficina, Elétrica, Pústula, loja, desbloqueios, boss) (só solo validado)
+
+Smoke solo: `tests/gameplay_batch_nov27_smoke.gd`.
+
+**Pendente em sala real:**
+- **Pústula Óssea (cordão e stun):**
+  - o descarte do cordão em voo da pústula morta roda só na autoridade (`_is_world_authority`); o cliente recebe a lista de projéteis pelo snapshot. Conferir se o cordão some no cliente no mesmo instante;
+  - o stun de 1,2 s só vale para o jogador local puxado pelo cordão (`RTFossilPustuleTether`). Um peer remoto atingido continua só reposicionado (`_send_peer_hostile_reposition`), sem stun.
+- **Desbloqueios:** o ícone discreto, o resumo do fim da partida e a etiqueta NOVO são locais (`user://unlock_news.cfg`), sem rede. Conferir só que a loja compartilhada mostra NOVO apenas para quem desbloqueou.
+- **Props da oficina:** sem impacto de rede; a física da oficina já era local.
+- **Matriarca da Chaga (boss 6) pelo mapa todo:**
+  - a posição continua vindo da autoridade. Conferir no cliente a interpolação quando ela cruza o mapa longe do altar;
+  - o centro da luta (`RTBoss6StageController.fight_anchor`) acompanha a Matriarca e congela durante o anel do miasma, os órgãos do parto e o coração rachado. Ele é recalculado em cada máquina a partir de `boss_pos` e do estado sincronizado, sem ir no snapshot. Conferir se o anel do miasma aparece no mesmo lugar no host e no cliente.
+- **Chamar o boss (fase 9):** os ecos da Cripta não viram Aranha Mímica com o boss chamado. O sorteio só roda na autoridade; conferir que o cliente não vê mímica nascer depois do chamado.
+
+## 2026-11-27 (B) — Fratura, oficina, tutorial, Pústula, setas, Verme-Rei, pactos e Caranguejo (só solo validado)
+
+Smoke solo: `tests/gameplay_batch_nov27b_smoke.gd`.
+
+**Pendente em sala real:**
+- **Fratura (Fragmento Instável) em 180/300/420 s:** o relógio continua só na autoridade e vai no snapshot (`rem`). Conferir no cliente a barra e o texto em m:ss com as janelas novas, e a reconexão no meio da janela perfeita (agora de 3 min).
+- **Relógio parado na oficina (`RTMerchantDimension.hold_run_clock`/`run_clock`):** em sala, o mundo da fase não é selado para quem ficou de fora. `frozen_run_seconds` é local de cada máquina, então o tempo da partida, a escalada por tempo e o `phase_started_at` podem divergir entre host e cliente quando só um entra na oficina. Decidir se a escalada usa o relógio do host e conferir o relatório de fim de partida.
+- **Bônus de DNA na oficina (+15 s por DNA):** entra no `_limit_for` local. Com o orçamento da sala (`on_remote_budget`), cada peer soma o próprio DNA. Conferir se todos veem a mesma contagem regressiva.
+- **PULAR (conversa e tutorial):** a narrativa e o tutorial já são só solo (`narrative_enabled`, `_maybe_start_context_tutorial`). Sem rede.
+- **Cordão da Pústula:**
+  - recolher e relançar (`steer_cords`) roda só na autoridade e muda `dir`, `hit_radius` e `speed_mult` do projétil. Conferir se o cliente vê o cordão voltando pelo snapshot de projéteis (o flag `retract` precisa ir junto para a ponta virar);
+  - a desintegração (`dissolving`) nasce na autoridade (`discard_orphan_cords`) ou no jogador puxado. O cliente não recebe a desintegração do cordão em voo; hoje ele só vê o cordão sumir.
+- **Setas das cápsulas e da máquina de DNA:** só HUD local. A missão do Bússola é solo, e a seta da cápsula só aparece com a missão aberta.
+- **Verme-Rei rebalanceado:** os números mudaram só no owner local (`RTParasiticaController`). Conferir em sala o dano no boss com 2 Parasíticas (sem o % de vida, não deve mais derreter o chefe) e o teto de Alimentado.
+- **Gatilho do pacto (45%, nunca dois seguidos, garantido após 2 bosses sem pacto):** a decisão é tomada em `_queue_post_boss_choice` na autoridade e vai em `begin_multiplayer_boss(choice_kind)`. Conferir que o cliente não abre pacto quando o host sorteou "sem pacto". O contador (`bosses_without_pact`) não vai no save da run interrompida (os pactos escolhidos também não iam).
+- **Caranguejo (Boss 1):**
+  - os relâmpagos perseguidores e os 6 jatos (`RTBoss1TideUlt`) rodam só na autoridade, mirando o `target_peer` da onda. Peers remotos levam dano via `_damage_remote_player_in_radius`, mas `strikes`, `aims` e `drops` não vão no snapshot: o cliente não vê nada desses ataques ainda;
+  - a velocidade da onda agora depende do raio (`RTBoss1TideUlt.wave_speed`). A previsão visual do cliente já usa a mesma fórmula; conferir o descompasso no cliente com latência.
+
+## 2026-11-30 — Corrupção Cronológica, catálogo com sprites de itens, "Bolso" e Guindin (só solo validado)
+
+Smoke solo: `tests/chrono_corruption_smoke.gd` (relógio, chance 35%→80%, elegibilidade e as 24 evoluções). Captura: `tests/chrono_corruption_gif_capture.gd`.
+
+**Pendente em sala real:**
+- **Relógio e sorteio (`RTChronoCorruption` em `enemy_manager.chrono`):** rodam só na autoridade, a partir do `_phase_elapsed_time()` local. Com a oficina (`hold_run_clock`) o `phase_started_at` pode divergir entre host e cliente; a corrupção segue o relógio do host. Conferir que o cliente recebe o aviso: hoje `_show_event_alert` só dispara na autoridade, o cliente não vê o banner nem a vinheta.
+- **Visual dos corrompidos:** as chaves `chrono`, `chrono_scale` e `chrono_lift` vivem só no dicionário do inimigo da autoridade e não vão no snapshot (`net_contract.unpack_enemy_snapshot`). O cliente vê o inimigo sem tom, sem aura, sem tamanho dobrado (Pústula, Cristalizador) e sem o pulo (Espreitador, Kamikaze). Decidir se vai um bit `chrono` no snapshot.
+- **Perigos próprios (`hazards`):** poeira, zona de deslize do Guindin, fogo que cresce, laser do Briguer, chicote do Flagelante, onda do Relicário, ecos em 3 níveis, curas do Curater e bênçãos da Enguia são locais da autoridade. O dano e o controle só valem para o jogador local: peers remotos não levam o laser, o chicote, a onda, os ecos, o fogo nem a explosão do Kamikaze corrompido. O cliente também não vê nada disso.
+- **Efeitos no jogador (lentidão 35%, raiz 1,2 s, cegueira do incenso, Necrose, salmo, sangramento):** aplicados só ao jogador local da autoridade, via `player_move_mult()` (entra em `_environment_player_slow_mult`) e `player_stun_timer`. O peer remoto atingido por um disparo marcado não recebe Necrose, deslize, cegueira nem atordoamento.
+- **Disparos marcados:** o rastreio (`tracked`) decide o acerto pela posição final do projétil perto do jogador local. Com peer remoto, o acerto remoto (`_send_peer_damage`) não aplica o efeito.
+- **Rebobinador (segunda vida):** `_kill_enemy` só roda na autoridade; conferir no cliente que o inimigo não pisca morto/vivo e que os 4 Errantes convocados aparecem pelo snapshot.
+- **Fervor 5x do Relicário:** `chrono_fervor_until` só na autoridade; o movimento já é da autoridade, então só conferir a interpolação no cliente com os devotos a 1,8x.
+- **Enguia:** o cuspe corrompido some antes de ir para o snapshot. Conferir que o cliente não vê um projétil fantasma no primeiro quadro.
+- **Pústula (gancho-cobra):** a perseguição muda `aim_dist`, `dir` e `speed_mult` do cordão na autoridade, por cima do `steer_cords` do lote 27/11. Somam-se aqui as pendências do cordão já anotadas acima.
+- **Catálogo, "Bolso" e Guindin:** só texto e arte local, sem rede.
+
+## 2026-11-30 — Fase 6: Enguia olhando para o lado certo, quadros novos da Pústula e da Enguia, nerf do Último Impulso (só solo validado)
+
+Smokes solo: `tests/phase6_eel_facing_smoke.gd` (direção, corrupção, troca de animação) e `tests/skirmish_items_smoke.gd` (Último Impulso). Captura: `tests/phase6_eel_facing_gif_capture.gd`.
+
+**Pendente em sala real:**
+- **Direção da Enguia:** o espelho sai de `facing_dir` do inimigo. Conferir que o snapshot leva `facing_dir` da enguia (ela fica `parado`, então o cliente não pode deduzir a direção pelo deslocamento). A enguia corrompida vira para o aliado só na autoridade (`chrono_corruption_phase6._face_eel_ally`); o cliente só vê isso se o `facing_dir` for no snapshot.
+- **Animação por estado (`scripts/presentation/phase6_creature_animation.gd`):** lê `pustule_spit_cd`, `pustule_spit_flash`, `shoot_cd`, `eel_attack_flash`, `eel_emerged_at` e `eel_relocating` do dicionário do inimigo. No cliente, sem essas chaves no snapshot, a pústula e a enguia ficam só no loop de andar/ondular (sem preparo, disparo nem emersão). `eel_emerged_at` usa o `time_alive` da autoridade.
+- **Último Impulso:** só owner local (`skirmish_items_controller`), sem rede.
+
+## 2026-11-30 — Interferência do chefe aos 10 min e dobro de inimigos depois dele (só solo validado)
+
+Smoke solo: `tests/boss_interference_smoke.gd` (relógio 9:30/10:00, escalada por minuto, maré até o círculo do altar, empurrão do sopro, golpes das fases 3/4/6/7/10, ponteiro, apagão, pausa com o chefe, fim e dobro). Captura: `tests/boss_interference_gif_capture.gd`. Owner: `scripts/systems/bosses/boss_interference_controller.gd` em `enemy_manager.interference` (+ `_fields.gd`, `_strikes.gd`, `scripts/presentation/boss_interference_presentation.gd`).
+
+**Pendente em sala real:**
+- **Relógio e estado:** `update` roda só na autoridade (`enemy_manager.update_enemies`), com o `_phase_elapsed_time()` do host. Nada vai no snapshot: o cliente não vê o aviso dos 9:30/10:00, a água, o vento, a sombra do ponteiro, os círculos, as línguas, as gotas, as faixas de fogo nem os holofotes.
+- **Efeitos no jogador:** lentidão da água (`TIDE_SLOW`), lentidão da sombra do ponteiro e do miasma, empurrão do sopro e puxão da língua (`_shove_player`), dano do ritual, da língua, da chuva ácida, do fogo e do rojão valem só para o jogador local da autoridade. Decidir se cada peer calcula a água/vento/ponteiro localmente (é tudo determinístico a partir de nível, centro do altar e ângulo) e se os golpes passam a usar `_damage_remote_player_in_radius`.
+- **Apagão da Cripta (fase 9):** `cripta_lamp_want` e `cripta_vision_mult` só mudam na autoridade. As lamparinas já vão pelo snapshot da Cripta; o cone de visão do cliente (réplica) continua com o tamanho cheio porque `interference.running()` é falso fora da autoridade.
+- **Holofote (fase 10):** conta as batidas pelo `beat_index` do relógio da autoridade; com `beat.sync` no cliente, conferir que o rojão cai na mesma batida que o cliente ouve.
+- **Dobro de inimigos:** `enemy_multiplier()` entra em `get_desired_enemy_limit` e no `spawn_timer` da autoridade; o teto do aparelho (`horde.clamp_limit`) continua valendo. Conferir com o bônus de multiplayer (`_multiplayer_enemy_limit_bonus`) que o dobro não estoura o orçamento do host, e que `carry_cap` não leva o dobro para a próxima fase.
+- **Save da run interrompida:** `doubled` não vai no save; retomar uma run salva depois do chefe volta ao número normal de inimigos (a interferência em si é recalculada pelo relógio da fase).
+
+## 2026-11-30 — Co-op local no mesmo aparelho (sala ENet loopback dentro do processo)
+
+Arquitetura: o runtime normal (o "shell") abre o lobby de colunas e, ao começar, cria no mesmo processo um servidor dedicado (`_start_dedicated_room_server`) e dois runtimes convidados, cada um com seu `SubViewport` e seu `MultiplayerAPI` (`SceneTree.set_multiplayer` por ramo): Geovana é a dona da sala e a autoridade do mundo; Henry é o cliente 2. Tudo vai pelos contratos online que já existem (RPC, snapshot, seleção, pronto). Owners: `scripts/systems/local_coop/local_coop_{controller,session,lobby,config}.gd` e `scripts/presentation/local_coop_presentation.gd`. Ganchos de uma linha no core: `_process`, `_unhandled_input`, `_draw`, `_activate_menu_option("start")` e `_camera_target_position`. Também são guardas sem linha nova: o dispositivo do analógico de menu, o teclado e o mouse em `_is_keyboard_binding_pressed`.
+
+Smoke: `tests/local_coop_smoke.gd`, com dispositivos simulados (detecção, colunas, troca, sair, seleção dividida, carimbo, B para voltar, entrada conjunta, câmera, Start e configurações do Henry salvas). Captura: `tests/local_coop_gif_capture.gd` (`.agent_logs/gifs/local_coop_{lobby,split,camera}.gif`). Regressões de processo único passaram: cohesion, character_assignment, solo_start_clears, manifest_flow, lobby_rpc_contract, mobile_multiplayer_regressions, three_player_contract, team_revival, network_smoothing, spectator_contract, player_control_controller, gamepad_accessibility, gameplay_batch_nov19 e runtime_save_controller.
+
+**Pendente (co-op local):**
+- **Controles físicos:** só houve dispositivos simulados (eventos injetados). Falta validar com 2 controles reais e com teclado + controle. Pontos a conferir: o analógico de cada convidado lê `Input.get_joy_axis(local_coop.joy_device)`; o mouse da mira por cursor só vale para quem está no teclado; e o `device` de cada `InputEventJoypad*` precisa bater com `Input.get_connected_joypads()`.
+- **Desempenho:** são três runtimes inteiros num processo (servidor leve, Geovana desenhada e Henry sem desenho e sem som). Medir o FPS real em PC fraco e TV box. A carga das três instâncias leva entre 1 e 9 s, com o cartão "PREPARANDO PROTOCOLO" na tela, e a janela trava em cada passo, porque cada passo instancia uma `Main.tscn`.
+- **Porta:** o servidor da sala local usa `_start_dedicated_room_server`, que escuta em todas as interfaces numa porta aleatória entre 47610 e 48510, por toda a sessão. Avaliar se deve ouvir só em 127.0.0.1 (`set_bind_ip`), sem duplicar a função.
+- **Saves:** Henry e o servidor rodam com `persistence_suppressed`, que bloqueia profile, card_unlocks, hud_config e a run interrompida no `runtime_save_controller`. Outros owners ainda podem gravar arquivos próprios pelo runtime do Henry: `story_progress.cfg`, `tutorial_guide.cfg`, `merchant_npc.cfg`, `quantum_chips.cfg` e `unlock_news.cfg`. A Geovana grava o profile normalmente, e o shell relê config, profile e card_unlocks ao fim da sessão. Conferir se o progresso do Henry (desbloqueios ganhos na run) deve ou não entrar no profile.
+- **Pedidos de voto (loja, chefe, fase):** continuam sendo votos de rede. O Henry aceita com o botão de ataque/A, e o shell mostra "HENRY: A PARA ACEITAR" sobre a tela da Geovana. Só a pausa é aceita sozinha. Validar em jogo se a loja e o chefe devem ser automáticos no co-op local.
+- **Fim de run e retorno:** a sessão termina quando a Geovana ou o Henry voltam ao menu/multiplayer_menu ou perdem a conexão; o shell volta ao menu. Não validado: game over, vitória, Espectro (`specter_upgrade`), "tentar de novo" e o retorno ao lobby da sala depois da run.
+- **Telas de seleção a 640×720:** as telas `manifest_mp`/`mutation_select_mp` foram feitas para paisagem cheia; na metade elas ficam apertadas e ainda dizem "EQUIPE ONLINE"/"HOST (você)". Revisar o layout e os textos para o co-op local.
+- **Configurações do segundo jogador:** o Henry abre só a tela de controle (`settings_gamepad`, ou `settings_keys` se ele estiver no teclado). Ela é salva em `user://local_coop.cfg` ao sair e reaplicada na próxima sessão. A tecla de sair do lobby no teclado também fica lá (`exit_keycode`, padrão Backspace), mas ainda não há tela para trocá-la.
+- **Mobile:** o lobby nunca abre em runtime mobile ou de toque (`_is_mobile_runtime`/`_uses_desktop_ui`), por decisão do senhor (co-op local é só desktop/TV).
+- **Select em jogo:** o Select do controle continua chamando o chefe (`gamepad_bindings.boss`); só no lobby ele significa "sair".
+
+## 2026-12-01 — Reconciliação e publicação pública 2.1.6
+
+- O contrato de inimigos passou para o schema 5 (`ENEMY_STRIDE=84`) com leitura
+  retrocompatível dos schemas 4/3/2 e antigos. O snapshot agora leva corrupção
+  cronológica, escala/elevação, estado visual da Pústula e da Enguia, fervor e
+  buffs da fase 6. O smoke determinístico
+  `tests/multiplayer_new_systems_parity_smoke.gd` passou com
+  `MULTIPLAYER_NEW_SYSTEMS_PARITY_OK`.
+- Corrupção Cronológica e Interferência de Chefe passaram a publicar/aplicar
+  snapshot visual nas réplicas. Efeitos hostis remotos de contato, ritual,
+  maré, vento, ponteiro, língua, ácido, fogo, holofote e rojão são enviados pela
+  autoridade com cadência limitada; dano, status e reposicionamento continuam
+  decididos pela autoridade.
+- A reconciliação multiprocessos local passou em `ready`, `spectator`,
+  `owner_leave`, `shop`, `boss1-rewind`, `death-cycle`, `deck`, execução
+  Lacerante, entrada no chefe, loja/mundo, pós-chefe, chips da equipe e fases
+  8/9/10, terminando em `MULTIPLAYER_RECONCILIATION_OK`. Log:
+  `.agent_logs/release_2.1.6_multiplayer_reconciliation_final.log`.
+- A árvore exata do cliente foi importada no Godot 4.7 da VPS com `rc=0` e sem
+  `Parse Error`, `SCRIPT ERROR`, `ERROR:` ou `Invalid`. O smoke público 2.1.6
+  passou em criação/entrada de sala, pronto, espectador, autoridade de combate,
+  altar, ida/volta da loja, pós-chefe, chips e fases 8/9/10:
+  `PUBLIC_RELEASE_SMOKE_OK ready spectator gameplay altar shop_roundtrip aftermath chips phase8 phase9 phase10`.
+  Ping observado no cenário de combate: 32–33 ms. `/health` retornou a
+  `rooms=0`, `standby=1` no fim.
+- Não houve `unknown method`, `invalid packet`, erro de script ou erro de parse
+  nas salas aprovadas. Os cenários `ready` e `spectator` ainda registraram uma
+  mensagem ENet `Unable to send packet on channel 0, max channels: 0` durante o
+  encerramento simultâneo dos dois clientes; a sala encerrou com status 0 e o
+  manager criou o standby seguinte normalmente.
+- **Ainda não exercitado:** Android físico, Windows executado, dois controles
+  físicos no co-op local e uma run cooperativa longa com todos os ataques
+  visuais específicos de cada chefe. O smoke público prova contratos e fluxos,
+  não substitui a inspeção visual simultânea em dois aparelhos.
+
+## 2026-12-02 — Fênix com 7+ passagens por voo e ganchos de quadros da interferência (só solo validado)
+
+Smoke solo: `tests/boss_interference_smoke.gd` (agora confere ≥ 7 passagens por voo e o descanso depois). Os quadros saem de `scripts/presentation/boss_interference_art.gd` (só apresentação; usa o desenho em código quando falta o efeito).
+
+**Pendente em sala real:**
+- **Voo da Fênix:** o estado do voo (`fire_passes_left`, `fire_pass_index`, `fire_angle`, `fire_spin`) roda só na autoridade e não vai no `public_snapshot`. As faixas (`hazards`, com a chave nova `pass`) já vão. Conferir que o cliente vê as 7+ sombras e faixas na mesma ordem e que `remote_cadence` não abre um voo próprio no cliente.
+- **Quadros:** o carregamento é local e só da fase ativa (`Art.warm`). Conferir no cliente que a troca de fase solta os quadros da fase anterior.
+
+## 2026-12-02 — Sem quadrinhos e arte de carta trocada pela sprite do item (só solo validado)
+
+Removido o modo `story_comic` (o `RTStoryController` e as imagens de `assets/story/`). A cena da UMBRA guarda o "já vista" em `RTUmbraIntroProgress`. A textura `card_<nome>` agora é a sprite do item (`assets/sprites/items/`) ou o marcador neutro da raridade; `assets/sprites/Deck/` foi apagado. O ranking (`server/relay_manager.js`) resolve o ícone pelo `items/manifest.json`.
+Validação solo: `tests/story_flow_smoke.gd`, `tests/all_card_frames_smoke.gd`, `tests/umbra_intro_smoke.gd`, `tests/shop_items_capture.gd`, `tests/catalog_interface_visual_smoke.gd`.
+
+**Pendente em sala real:**
+- Itens no chão, Bolso remoto (`deck_view_peer_id`) e pacto no cliente: conferir que aparecem com a sprite do item (os nomes de carta trafegam iguais; só a textura local mudou).
+- `multiplayer_phase8_parity_smoke.gd` perdeu a checagem `_story().open("prologo")` (o controlador não existe mais). `multiplayer_world_interaction_smoke.gd` agora só confere o diálogo. Não foram rodados.
+- Página do ranking: run antiga com `icon: "Deck/..."` deve cair no índice do manifesto (pelo id, nome ou apelido) e mostrar a sprite do item.
+
+## 2026-12-02 — Modo Drop só pelo chip Corruptor Mercantil (só solo validado)
+
+A escolha LOJA/DROP saiu da seleção de personagem e do lobby online (o botão `lobby_mode` virou só um rótulo; o popup `lobby_mode_shop/drop` e `run_mode_popup_*` foram removidos). O modo agora é derivado dos chips (`RTQuantumChipController.run_mode_for` / `sync_core_run_mode`):
+- no início da run, `on_run_started(team_config)` aplica `selected_run_mode` a partir dos chips **ativos** (no online, da `team_config` validada que o host manda em `_start_multiplayer_game`), então todos os pares derivam o mesmo modo;
+- no lobby, ligar/desligar o Corruptor no dono da sala chama `_request_lobby_run_mode`, e o servidor dedicado repassa por `_online_run_mode_state` (só para o rótulo `MODO ...` do cliente);
+- o chip ALEATÓRIO nunca sorteia o Corruptor; run restaurada só mantém o Drop se o Corruptor estiver ativo no snapshot.
+Validação solo: `tests/drop_mode_chip_only_smoke.gd` (inclui `on_run_started` com `team_config` simulando um par), `tests/quantum_chips_drop_smoke.gd`, `tests/gameplay_batch_nov24_smoke.gd`, `tests/drop_journey_mode_smoke.gd`, `tests/runtime_save_controller_smoke.gd`.
+
+**Pendente em sala real:**
+- Sala dedicada: o dono liga o Corruptor no lobby → o rótulo dos clientes mostra `MODO DROP`; ao iniciar, servidor e clientes entram no Drop (inimigos dropam `?`, sem loja) e a Fenda do Corruptor abre para cada um.
+- Sala dedicada sem o Corruptor: mesmo que um cliente antigo envie `_set_lobby_run_mode("drop")`, a run começa na Loja em todos (o `on_run_started` sobrescreve pelo `team_config`).
+- `tests/drop_mode_lobby_wire_smoke.gd` ainda pede Drop por `_request_lobby_run_mode` e só confere o estado do lobby; não foi rodado nem atualizado para o novo fluxo (pede o Drop sem o chip, então a run real começaria na Loja).
+- Host LAN/co-op local (`is_host` sem `online_room_owner`): conferir que o modo do host segue os chips dele e chega igual ao convidado.
+
+## 2026-12-02 — Rework dos chefes 8 e 9 (só solo validado)
+
+A lógica nova mora em owners próprios, que o `RTBoss8Controller` e o `RTBoss9Controller` chamam pelo modo:
+- **Casco-de-Sol** (`scripts/systems/bosses/boss8_sundial_skills.gd`): Hora Marcada substitui as Doze Badaladas; Pião do Sol substitui a Rolagem; Eclipse Rebobinado.
+- **Matriarca** (`scripts/systems/bosses/boss9_silk_skills.gd`): Farol dos Oito Olhos substitui o Olhar; Tear da Cripta; Escuta no Apagão substitui o Apagão dos 60%; Mil Olhos em Órbita.
+
+Os dois `visual_snapshot()` levam a chave nova `"sk"`, com o estado de desenho de cada owner (`snapshot()` e `apply_snapshot()`). O dano e as decisões continuam só na autoridade, contra `_combat_targets()`.
+Validação solo: `tests/boss8_boss9_rework_smoke.gd` (67 checagens, inclui a ida e volta do `snapshot`), `tests/phase8_sertao_smoke.gd`, `tests/phase9_cripta_smoke.gd`, `tests/boss_interference_smoke.gd` e o budget de arquitetura.
+
+**Pendente em sala real:**
+- **Hora Marcada:**
+  - o cliente desenha o mostrador por `"sk"` (`h`, `ht`, `dc`, `bl`, `rv`, `fl`);
+  - conferir que os setores acendem e explodem em sincronia (`ht` só avança no pacote, uns 10 Hz);
+  - conferir que o dano do setor chega ao par remoto por `_damage_target` → `_send_peer_damage`, com o `hit_lock_by_peer` do Sertão.
+- **Pião do Sol:**
+  - o caminho (`path`, `seg`) vai no `"sk"`;
+  - conferir que o cliente vê a faixa no `roll_prep` e as brasas (balas com `delay` no pacote do Sertão).
+- **Eclipse Rebobinado:**
+  - a chave `rewind` das balas **não** vai no pacote do Sertão. As linhas-fantasma do cliente saem de `fc == COL_FROZEN` e `delay > 0`; conferir que aparecem;
+  - conferir que as balas voltam para o casco no cliente (o pacote já leva `v` invertido).
+- **Farol:**
+  - `farol_base`, `farol_base2` e `farol_step` vão no `"sk"`;
+  - a réplica não gira mais por conta própria (o giro antigo por `BEAM_SPIN` saiu do `update_replica`), então a pré-linha depende do `t` que avança no cliente.
+- **Tear e corrida pelo fio:**
+  - os fios do Tear entram em `cr.threads` com `tear=true`, e essa chave **não** vai no pacote da Cripta. O cliente desenha o fio comum (no chão), e o brilho de seda por cima do breu só aparece na autoridade;
+  - a vibração usa a posição de todos os `viewers()`;
+  - conferir que o par remoto que encosta no fio recebe o aviso (`ride_path` no `"sk"`) e o dano do pouso;
+  - o `_warn_local()` da corrida só vibra na autoridade.
+- **Escuta no Apagão:**
+  - o som do par remoto vem de `cr._target_velocity(v)`, que usa `net_players_by_peer[peer].velocity`. Conferir que esse campo existe e vem preenchido no host;
+  - as batidas (`_beat`: vibração e som) só tocam na autoridade. O cliente vê só a vinheta e o aviso pelo `"sk"` (`es`, `et`).
+- **Mil Olhos em Órbita:**
+  - os olhos são inimigos e a posição vem pelo snapshot de inimigos;
+  - o anel, o giro e o aviso vêm do `"sk"` (`oo`, `oc`, `oa`, `ot`);
+  - conferir que `facing_dir` dos olhos chega no cliente para os cones ficarem certos. Se não chegar, o cliente desenha o cone apontando para o centro (fallback no `eye_sees`).
+
+## 2026-12-02 — lote de ajustes (cápsulas, mapa, reroll, horda, dobro, Prismática, emojis)
+Solo validado por `tests/gameplay_batch_dec02_smoke.gd`. Pendências de multiplayer:
+- Cápsulas da Barganha: em MP continuam caindo perto do CENTRO (anel 180–520 px); só o solo usa o anel em volta do jogador. Validar se o host deve ancorar no grupo. A missão do Bússola continua solo.
+- Reroll +4 s (teto +20 s): soma no `limit` local de cada jogador; o relógio da sala usa o maior orçamento anunciado. Validar se o bônus de um jogador precisa ser anunciado à sala (`_announce_merchant_rift_budget`).
+- Dobro de inimigos: cristal bônus nasce só na autoridade por `_spawn_enemy_point_drop`; a chance de item do modo Drop ×1,5 roda na autoridade. Validar replicação do orbe `large_prism_shard` e dos drops para clientes.
+- Prismática 2,5 s pós-ULT: o bloqueio de dano vale no cliente que recebe (`_damage_player`). O halo NÃO é replicado para os outros jogadores (precisa de campo no snapshot visual remoto).
+- Horda: atraso para 5 min usa `run_clock()` da autoridade; validar clientes.
+
+## 2026-12-03 — vida/armadura dos chefes, Pinça Enterrada do boss 1 e Verme-Rei
+Solo validado por `tests/boss_fight_balance_dec03_smoke.gd` (mais as regressões dos chefes, da Parasítica e da interferência). Pendências de multiplayer:
+- **Curva de durabilidade** (`RTBossDurabilityCurve.hp_factor`, ×0,4 até 8 min e volta a 1,0 aos 25 min, armadura −5 pontos):
+  - entra em `_boss_hp_for_phase`, multiplicada pelo coeficiente de grupo, e usa o `time_alive` da autoridade;
+  - validar que os clientes recebem `boss_hp_max` já reduzido pelo snapshot e que a barra de vida bate;
+  - `multiplayer_three_player_contract_smoke` foi ajustado para o fator novo, mas não rodou (multiplayer congelado).
+- **Matriarca:** `BOSS6_HP_SCALE` caiu de 4,5 para 2,0. Mesma checagem de snapshot.
+- **Pinça Enterrada** (`scripts/systems/bosses/boss1_buried_pincer.gd`):
+  - só a autoridade roda; cada pinça mira o alvo do chefe (`_boss_target_entry`) e segue a posição remota de `net_players_by_peer`;
+  - o golpe remoto usa `_damage_remote_player_in_radius`;
+  - `claws` **não** vai no snapshot: o cliente não vê o montinho, o anel nem a pinça. Precisa de campo no snapshot do boss 1 (posição, estado e `t` de cada pinça) para o desenho na réplica;
+  - a pose de garras na areia (`casting()`) também é só local da autoridade.
+- **Verme-Rei:**
+  - o dano ×0,35 em alvo grande e o respingo do Devorar (dano em área e +1 larva em quem estiver a 170 px) rodam onde o Rei roda;
+  - conferir em `multiplayer_parasitica_parity_smoke` que as larvas espalhadas pelo respingo chegam aos clientes (`seeds`, `parasite_mark_time`) e que o evento visual `splash` aparece na réplica.
+- **Tempestade do Anel de Tesla** (`scripts/systems/abilities/eletrica_storm_field.gd`, 03/12):
+  - os raios, os acúmulos (`storm_stacks`) e o anel maior rodam no dono do anel;
+  - `storm_bolts` e `storm_stacks` **não** vão no snapshot visual remoto da Elétrica. Os outros jogadores veem o anel com o raio base (210) e sem os raios;
+  - raio só acerta o próprio dono, não os aliados. Validar se aliados também devem levar raio ou dar acúmulo.
+
+## 2026-12-03 — corpo pesado dos bosses, clones do Pai-Rato, Caranguejo e itens de velocidade
+Solo validado por `tests/boss_body_dec03_smoke.gd` (mais as regressões dos chefes e dos itens). Pendências de multiplayer:
+- **Corpo pesado** (`scripts/systems/bosses/boss_body_physics.gd`, gancho em `_update` logo antes de `u_boss`):
+  - cada peer resolve só o PRÓPRIO jogador contra o `boss_pos` replicado (sem RPC). Validar em host/cliente e no co-op local (Geovana + Henry) que os dois deslizam pela borda e são cuspidos;
+  - na réplica o `boss_pos` chega interpolado: conferir que o salto de snapshot não conta como "chegada brusca" (`ARRIVAL_JUMP` = 12 px por quadro) e cospe o cliente sem motivo;
+  - `solid()` lê estados que podem não estar no snapshot da réplica (rush do boss 1, `boss2_ultimate_timer`, `boss6_relocating`, altitude da Fênix, `mode`/`height` dos bosses 8–10). Se algum não chegar, o cliente pode bater num corpo que está no ar;
+  - o boss agora é desenhado depois de `_draw_phantom_player` (por cima dos jogadores remotos também).
+- **Boss 8 e 9:** o contato passou a usar a borda do corpo (`contact_reach`, `touching`). Validar o dano de contato nos jogadores remotos.
+- **Clones do Pai-Rato** (`scripts/systems/bosses/boss3_clone_burst.gd`):
+  - só a autoridade registra o acerto no clone (`_register_boss3_clone_hit`, tiros locais). Tiros de clientes (`remote_bullets`) não quebram clone;
+  - `bursts` foi para o snapshot visual do boss 3 (`boss3_clone_bursts`); validar o aviso e a explosão na réplica e o dano remoto por `_damage_remote_player_in_radius`;
+  - a mira é o jogador mais próximo do clone (`_combat_targets`).
+- **Volta no tempo do Caranguejo:** o pedágio usa `rewind_catches` de cada peer (sobe em `start_boss1_rewind_sequence`, que também roda na réplica pelo RPC). Validar que a contagem bate entre host e cliente quando alguém entra no meio da luta.
+- **Itens de velocidade:** a curva e o teto total são locais de cada jogador (nada a replicar), só conferir que o cliente usa a mesma contagem de cópias.
+- **Vigília das Velas da UMBRA** (`scripts/systems/bosses/umbra_candle_vigil.gd`, substitui a Missa do Ninho na ação MIASMA):
+  - o campo de velas fica em meta do core da autoridade (`umbra_vigil_field`) e **não** vai no snapshot: o cliente não vê as velas, as acesas nem a aura de quem pega a luz;
+  - qualquer alvo de `_combat_targets` pega a luz e entrega; validar a entrega por um jogador remoto (posição de `net_players_by_peer`) e a fuga da UMBRA atrás dele;
+  - EXPOSTA e o multiplicador de dano são locais (meta do core): só valem para o jogador local da autoridade. O cliente que deixar a luz apagar não fica exposto;
+  - o dano das outras fontes ×0,5 durante a vigília entra em `_damage_boss` antes do pedido de dano do cliente.
+
+## 2026-12-03 — oficina do Mercador: orbes pagos, balança de atributos e cofre de empréstimo
+Solo validado por `tests/merchant_workshop_services_smoke.gd` (mais as regressões do balcão, da oficina, da fenda e dos chips). Pendências de multiplayer:
+- **Cofre de empréstimo** (`scripts/systems/shop/merchant_loan.gd`): **bloqueado em sala multiplayer** (`borrow_block_reason() == "multiplayer"`; o Mercador diz que fiado é olho no olho). Motivos:
+  - `score` de cada jogador é reconciliado pela autoridade (`_rpc_request_score_delta`): crédito e quitação diretos no `core.score` precisariam de evento próprio para não ser desfeitos na réplica;
+  - o calote tira itens com `_consume_card_count`, que sincroniza o deck (`_sync_deck_network`), mas a cena da surra (posição do Mercador, `player_stun_timer`) é local.
+  - Para liberar: crédito/quitação por RPC com id de evento, dívida por peer no snapshot da oficina, cena do calote como evento visual replicado e a regra do tempo coletivo pausando enquanto qualquer jogador apanha.
+- **Barril de orbes** (`merchant_vitality_barrel.gd`): local de cada jogador (bolso e cura próprios, sem rede). Validar que `_heal_player` na réplica não é sobrescrito pelo snapshot de vida da autoridade e que o débito de pontos no cliente não volta no próximo `_rpc_add_score`.
+- **Balança/tabela** (`merchant_stats_board.gd`, modo `merchant_stats`): leitura local. Com o modo aberto o mundo do jogador local para; conferir que o relógio coletivo da fenda continua para os outros e que o modo fecha se a fenda colapsar com a tabela aberta (`leave()` não conhece o modo novo; hoje o jogador fica no modo até tocar).
+
+## 2026-12-03 — lote de gameplay: spawns fora da tela, orbes na luta, som 3D, altar, catálogo
+Solo validado por `tests/gameplay_batch_dec03_smoke.gd` (mais as regressões listadas no relatório do lote). Pendências de multiplayer:
+- **Spawns fora da tela** (`scripts/systems/enemies/offscreen_spawn_policy.gd`, `RTOffscreenSpawnPolicy`):
+  - na autoridade, o teste de "fora da tela" usa a câmera local mais um retângulo nominal de 1366×768 em volta de cada alvo de `_combat_targets`, porque o servidor não sabe o tamanho real da tela de cada cliente;
+  - validar com o cliente em tela mais larga (21:9, tablet), no servidor dedicado (viewport headless) e no co-op local (`local_coop.camera_active`);
+  - com 3 jogadores espalhados, o anel pode não ter ponto livre: aí cai no candidato "mais fora" (pode nascer na borda da tela de alguém).
+- **Orbes de cura na luta** (`scripts/systems/bosses/boss_heal_supply.gd`, gancho logo depois de `_update_boss_poison`):
+  - só a autoridade sorteia; o orbe sai pelo `_spawn_gameplay_orb` normal (RPC `_rpc_gameplay_orb_spawned` com a flag `boss_supply`). Validar que a flag chega ao cliente (seta de borda verde em `RTHealOrbPresentation.draw_overlay`) e que a coleta remota cura quem pegou;
+  - o portão de HP usa `hp`/`hp_max` de `net_players_by_peer`: conferir que os campos estão atualizados durante a luta;
+  - o limite é por luta e por sala (5 no total), não por jogador.
+- **Som 3D** (`AudioManager.play_sfx_at`): risadas, bote e morte do Larápio, abertura, pulso de localização e colapso da Fenda.
+  - Na réplica, só tocam os sons que a réplica já disparava. O pulso de localização da Fenda roda em `_update_active`, que o cliente não executa, então o cliente não ouve o pulso. Para ele ouvir, é preciso calcular o pulso localmente no ramo da réplica de `RTMerchantRiftController.update`.
+- **Alcance do altar** (177 px): `_living_presence(ALTAR_INTERACTION_RADIUS)` usa a mesma constante. Validar a contagem de presença com dois jogadores na borda do anel novo.
+- **Evoluir espectro pelo catálogo** (`scripts/catalog/catalog_specter_upgrade.gd`): só existe no menu (catálogo fora da run) e usa `_confirm_specter_upgrade`, que enfileira o mesmo evento `specter_upgrade` do PlayerProgressSync. Validar a reconciliação no servidor de progresso com dois aparelhos na mesma conta: comprar no catálogo de um e na tela de fim de partida do outro.
+- **Estase 1,5 s:** a cura aos aliados segue pelo relay existente (`estase_ally_heal_*`). Validar a frequência maior de ativação no relay.
+
+## 04/12: desafios novos de Parasítica, Gravitante e Prismática
+
+Código: `scripts/systems/progression/unlock_challenge_tracker.gd` (`unlock_challenges` no core). Prova solo: `tests/manifestation_unlock_challenges_smoke.gd`.
+
+- **Chefe (`pai_rato_kills`, `capitao_kills`)**: na autoridade usa `_confirm_card_unlock_progress_for_active_players`, igual ao `boss_kills`. Validar que cada jogador vivo recebe a métrica e o desbloqueio no host e no cliente.
+- **Desvios na Sapopeia (`sapopeia_dodges`, max_mode)**: medidos só em `_update_enemy_bullets`, que roda só na autoridade e mede contra o `player_pos` do host. Hoje o cliente não conta desvio. Para contar, é preciso medir os tiros contra cada peer (igual a `_remote_peer_in_radius`) e confirmar por `_confirm_card_unlock_progress_for_peer` com max_mode.
+- **Relay de progresso** (`server/relay_manager.js`): regras novas, limites (`pai_rato_kills`/`capitao_kills` 32, `sapopeia_dodges` 400 em max_mode) e `recomputePlayerUnlocks` agora soma o desbloqueio anterior. Falta publicar o relay e validar com um perfil que já tinha a Gravitante pela regra velha.
+- **Espectros (04/12)**: Voraz usa `capitao_kills`, igual à Gravitante. A sequência da Impulsiva (`kill_streak_no_damage`) e o saldo da Avarenta (`points_held`) são max_mode e contados localmente (`on_enemy_killed` só conta o abate do peer local; `on_score_changed` roda em `apply_score_delta`). No cliente, `_card_unlock_metric_client_allowed` descarta max_mode que não seja `survive_seconds`/`unique_cards_bought`, então hoje o cliente não progride nesses dois. Para progredir, é preciso liberar as duas métricas lá e no `_card_unlock_metric_max_delta`, e validar com host e cliente.
+- **Começar sem espectro (04/12, `scripts/systems/progression/spectrum_onboarding.gd`)**: no solo, sem espectro liberado, `_start_spectrum_reveal` pula direto para `_start_game` e a partida roda com `aura_state.name == ""`. No `manifest_mp` o pulo NÃO acontece: um jogador sem espectro ficaria preso na etapa de espectro, sem nada liberado para confirmar. Falta decidir e validar: pular a etapa também no MP e mandar um índice "sem aura" pelo `_rpc_confirm_manifest_mp`, que hoje leva um índice de `AURAS`. Os peers remotos desenham a aura pelo índice (`_draw_remote_aura_world`, `_peer_aura_name`): conferir que um peer sem espectro não aparece com a aura do índice 1.
+
+## 2026-12-04 — Estabilização da rede: snapshot do mundo em ZSTD e geração inteira por quadro
+
+- `world_snapshot_chunker.gd`: corpo em ZSTD (bit 31 do cabeçalho); continua lendo FastLZ. Snapshot de 120 inimigos: 19,8 KB → 12,8 KB, mesmo custo de CPU.
+- `NET_WORLD_CHUNKS_PER_FRAME` 3 → 32 e `NET_VISUAL_CHUNKS_PER_FRAME` 2 → 16: a geração sai inteira num quadro; o ritmo continua vindo do orçamento de bytes.
+- `_update_remote_world_visuals_chunk` passou do canal 4 para o 2: blocos confiáveis dos visuais não seguram mais as balas e patches não confiáveis do canal 4.
+- Evidência local (soak no relay local isolado, proxy 35 ms ±12, 1% de perda, 3 Mbps): latência P95 do mundo 2352 → 333 ms (world), 1222 → 635 ms (boss), 568 → 390 ms (saturação); upload do dono −18 a −30%. Bateria `run_multiplayer_reconciliation_smoke.py` completa passou. Logs em `.agent_logs/net_stabilize/`.
+- **Compatibilidade:** build antigo não lê o ZSTD (descarta o pacote e o mundo para). Todos os jogadores precisam do mesmo build. A sala só repassa os blocos, então funciona com a sala antiga; a troca de canal só vale no trecho sala → cliente depois de publicar o projeto no VPS.
+- **Ainda devido:** duo público no VPS depois da publicação, dois aparelhos Android físicos em 4G e Wi-Fi, e conferir a fluidez visual dos inimigos remotos.
+
+## 04/12: Boss 1 com alcance do mapa, maré do DNA no mundo e baú raro do Mercador
+
+Prova solo: `tests/batch_dec04_reach_tide_chest_smoke.gd`.
+
+- **Boss 1 (`scripts/systems/bosses/boss1_reach.gd`)**: bolhas de pressão/devolução 1,5x e vivas até sair do mapa (antes 2,7 s), teto de 72 bolhas vivas; maré 2,8 s; ondas do cerco 345 px/s até o canto mais distante (antes raio 1250 / 7,5 s); jato d'água 1,4x até sair do mapa. Tudo roda só na autoridade (`_update_enemy_bullets`, `_update_boss_attacks`, `RTBoss1TideUlt`). Validar no cliente: as bolhas vivem mais, então o snapshot leva mais balas (`NET_BULLET_STRIDE` x até 72) durante a devolução; conferir que o orçamento de bytes do snapshot não atrasa o mundo e que as réplicas não somem antes de sair do mapa. A varredura da maré (`tide_crossed`) só protege o host; o dano remoto da maré continua por segmento.
+- **Maré Cósmica (DNA)**: só desenho (coordenadas de mundo). Sem impacto de rede.
+- **Baú raro (`scripts/systems/shop/merchant_rare_chest.gd`)**: desligado em sala online (`available()` recusa com `is_multiplayer` ou `multiplayer_room()`). Para liberar: a autoridade sorteia o raro e manda o id por RPC, cada jogador tem o próprio marco (`claimed_milestone`) e o `commit_purchase` precisa reconciliar pontos e deck replicados como na compra da vitrine.
+
+## 04/12: Boss 2 — geada no lugar de congelar e 2 habilidades só de dano
+
+Código: `scripts/systems/bosses/boss2_frost_skills.gd` (`_boss2_skills()` no core), desenho em `scripts/vfx/boss2_skill_vfx.gd`. Prova solo: `tests/boss2_chill_and_damage_skills_smoke.gd`.
+
+- **Geada por fonte de dano:** os golpes do Boss 2 que não congelam passaram a usar fontes próprias (`boss2_spin_spit`, `boss2_glacial_stomp`, `boss2_ice_prison`, `boss2_blizzard_wave`, `boss2_hunt_mark`, `boss2_frost_chip`, `boss2_shield_pillar`) também no `_damage_remote_player*`/`_send_peer_damage`. A geada é aplicada pelo `_damage_player` de quem levou o dano (`on_phase2_hit`). Validar no cliente: o peer recebe a fonte, empilha a geada e anda mais devagar; o host não deve empilhar geada por golpe do cliente.
+- **Lasca do Escudo (`boss2_frost_chip`)** entrou no fim de `NET_BULLET_TYPES`. Build antigo não conhece o índice novo: todos os jogadores precisam do mesmo build.
+- **Estalactites do Palácio / Tobogã Imperial:** a autoridade sorteia a grade, as faixas e o tempo; tudo vai em `boss_attacks` (snapshot visual do chefe, já replicado inteiro). Estados e ações entraram no fim de `NET_BOSS2_STATES` e `NET_BOSS2_ATTACKS`. Validar: réplica desenha a grade e os pinguins no mesmo tempo da autoridade; dano remoto por raio (estalactite) e por segmento (pinguim), um acerto por peer por estalactite/pinguim (`attack["hit"]`, chave `_remote_<peer>`).
+- **Ainda devido:** host + cliente na luta do Boss 2, conferir réplica das duas habilidades com 35 ms ±12 e 1% de perda, e a geada no cliente.
+
+## 05/12: manifestação Acorrentada (Geovana): correntes, Agarrão, Parry e ult em brasa
+
+Código: `scripts/systems/manifestations/acorrentada_*.gd` (`_acorrentada()` no core), desenho em `scripts/presentation/acorrentada_*.gd`. Prova solo: `tests/acorrentada_manifestation_smoke.gd`. Foco foi o single-player; nada do online foi validado.
+
+- **Relay de progresso (`server/relay_manager.js`)**: falta a regra `acorrentada: { metric: "damage_taken_events", target: 120 }` em `manifestations` e o alias `acorrentada: "acorrentada"` em `MANIFESTATION_UNLOCK_ALIASES`. Sem isso o servidor não confirma o desbloqueio. `damage_taken_events` já é métrica aceita do cliente (limite 500 por envio).
+- **Save legado**: a chave `acorrentada` existia antes numa manifestação removida e agora é a nova. Perfil antigo que tinha `acorrentada` em `unlocked_manifestations` (local ou no servidor) aparece já desbloqueado. Decidir se isso vale ou se precisa de uma migração que limpe a chave velha.
+- **Correntes nos peers remotos**: o rig de corrente (`RTAcorrentadaChainRig`), as poses, o arrasto e os estados por cor (Impulso, Agarrão, Parry e ult) leem o estado local de `_acorrentada()`. O jogador remoto aparece com a Geovana base, sem corrente. Para replicar, é preciso mandar no snapshot do peer: golpe atual (`move.kind`, `t`, `dir`), fase do Agarrão e âncora, `ult_timer`, `impulso_ratio`, cooldowns e `parry.press_t`. Depois, desenhar o rig por peer em `_draw_remote_player*`.
+- **Dano dos golpes e do Agarrão**: `strike`, Agarrão (puxar ou ir até), Absorção e queimadura aplicam dano direto nos inimigos locais (`game.enemies`). No cliente o inimigo é réplica. Validar o caminho de dano remoto (igual aos outros corpo a corpo: `_send_peer_damage`/hit request) e o empurrão e atordoamento, que hoje só mexem no dicionário local.
+- **Agarrão em parede**: usa `RTMapPropColliders.distance_at` e os limites do mundo. Mover o próprio jogador já é sincronizado pela posição, mas o zip a 1500 px/s pode ser corrigido pela reconciliação. Validar com 35 ms ±12.
+- **Parry**: `intercept_hit` roda no `_damage_player` de quem leva o golpe, então bloquear o próprio dano funciona no cliente. As setas de ameaça leem `enemy_bullets` e `enemies` locais (réplicas no cliente) e podem atrasar um pouco em relação à autoridade. Validar a janela de 0,24 s com latência. O contra-golpe tem o mesmo problema de dano remoto do item acima.
+- **Câmera lenta e close do parry**: `world_time_scale` escalaria o delta de `_update_game`, e no host isso desaceleraria a autoridade para todos. Por isso, com `is_multiplayer`, a escala volta 1.0 (feito em `RTAcorrentadaController.world_time_scale`). Online só ficam o close, o tremor e a vinheta, que são locais. Validar que o close não atrapalha a leitura no cliente.
+- **Absorção / cura**: a cura vem do dano causado localmente. No cliente depende do dano remoto confirmado.
+- **Ult (armadura e velocidade de ataque)**: armadura e intervalo de ataque são locais e entram no `_damage_player`/`_attack_interval` do próprio jogador. Duração enviada pela rede: habilidade 0,6 s, ult `ULT_DURATION` (9 s). Validar o visual da ult no peer quando houver réplica da corrente.
+- **Pulo no lugar do TP (05/12, `scripts/systems/manifestations/acorrentada_jump.gd`)**: o pulo move o jogador local por 0,42 s (posição já replicada), manda `NET_ABILITY_TELEPORT` com duração e altura como o salto do Colosso e usa a recarga do TP x0,72. Pendências: no ar, `_damage_player`, `_apply_hostile_reposition`, `_rpc_apply_hostile_status` e o rewind ignoram a Acorrentada local. Validar no cliente que o dano remoto vindo do host (`_send_peer_damage`) também respeita a janela no ar. Inimigo grande barra o pulo lendo `enemies` locais (réplicas no cliente). Validar o esbarrão com latência, e a reconciliação de posição a 625 px/s, que pode puxar de volta.
+- **Ainda devido:** host + cliente com a Acorrentada nos dois lados, escolha na seleção MP (`manifest_mp`), desbloqueio pelo relay depois de publicar a regra.

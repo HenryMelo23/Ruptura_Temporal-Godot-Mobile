@@ -72,7 +72,7 @@ func _load_next_rarity() -> bool:
 		chips().consume_token(rarity)
 		picks_done += 1
 		core._apply_score_delta(int(core._points_for_enemy({"points": 75})) * 4, true, "")
-		core._add_text("SEM CARTAS %s: PONTOS" % rarity.to_upper(), core.player_pos + Vector2(-90, -110), Color(1.0, 0.86, 0.3), 1.2, 18)
+		core._add_text("SEM ITENS %s: PONTOS" % rarity.to_upper(), core.player_pos + Vector2(-90, -110), Color(1.0, 0.86, 0.3), 1.2, 18)
 	index = 0
 	var last: String = String(chips().last_pick_id.get(rarity, ""))
 	for i in range(pool.size()):
@@ -118,7 +118,7 @@ func pick() -> void:
 	chips().consume_token(rarity)
 	picks_done += 1
 	core._spawn_radial_particles(core.player_pos, core._card_rarity_color(card), 20)
-	core._add_text("CARTA: %s" % String(card.get("nick", card.get("name", ""))), core.player_pos + Vector2(-80, -88), core._card_rarity_color(card), 1.2, 20)
+	core._add_text("ITEM: %s" % String(card.get("nick", card.get("name", ""))), core.player_pos + Vector2(-80, -88), core._card_rarity_color(card), 1.2, 20)
 	core._play_sfx("shop_buy", 0.02, 0.6, 1.0)
 	if not _load_next_rarity():
 		close()
@@ -277,7 +277,7 @@ func draw(g: Node2D, viewport: Vector2) -> void:
 	var info := Rect2(Vector2(visor.position.x + 28, inner.end.y + 8), Vector2(visor.size.x - 56, (96 if not small else 72)))
 	if not card_now.is_empty():
 		var max_count: int = g._card_max_count(card_now)
-		var deck_label: String = ("NO DECK: %d/%d" % [g._card_count(card_now), max_count]) if max_count < 100 else ("NO DECK: %d" % g._card_count(card_now))
+		var deck_label: String = ("NO BOLSO: %d/%d" % [g._card_count(card_now), max_count]) if max_count < 100 else ("NO BOLSO: %d" % g._card_count(card_now))
 		sp.text(g, "%s   ·   %s   ·   %d/%d" % [CardCatalogDefinitions.display_name(card_now).to_upper(), deck_label, index + 1, pool.size()], Rect2(info.position, Vector2(info.size.x * 0.68, 24)), 17 if not small else 14, accent)
 		sp.paragraph(g, String(card_now.get("desc", "")), Rect2(info.position + Vector2(0, 26), Vector2(info.size.x * 0.68, info.size.y - 28)), 14 if not small else 12)
 	var pick_rect := Rect2(Vector2(info.end.x - info.size.x * 0.28, info.position.y + 8), Vector2(info.size.x * 0.28, 52 if not small else 42))

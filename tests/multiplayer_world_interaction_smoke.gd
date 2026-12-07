@@ -65,6 +65,8 @@ func _start_role() -> void:
 	game.player_profile_id = "multiplayer-world-interaction-smoke"
 	game.player_identity_auth_token = "local-smoke-token"
 	game.player_progress_sync_timer = INF
+	if scenario == "chips":
+		game._set_run_mode_local(game.RUN_MODE_DROP)
 	game.unlocked_manifestation_ids[game.MANIFESTATIONS[1]["key"]] = true
 	game.unlocked_spectrum_ids[game.AURAS[1]["key"]] = true
 	if role == "server":
@@ -124,6 +126,9 @@ func _run_player_step() -> void:
 
 
 func _lobby_and_selection_step() -> void:
+	if scenario == "chips" and role == "host" and game.online_connected and game.selected_run_mode != game.RUN_MODE_DROP:
+		game._request_lobby_run_mode(game.RUN_MODE_DROP)
+		return
 	if role == "client" and not client_ready_sent and game.online_connected and game.mode == "lobby_online_client":
 		client_ready_sent = true
 		game._set_lobby_ready(true)
@@ -214,7 +219,7 @@ func _run_host_interaction_step() -> void:
 			_write_result("host", "phase10=true authority=true enemy=true beat=true boss_visual=true")
 	else:
 		_check(game.current_phase == 8, "host did not enter phase 8")
-		_check(game._story().active_id == "" and not game._dialogue().busy(), "host opened multiplayer narrative")
+		_check(not game._dialogue().busy(), "host opened multiplayer narrative")
 		# Keep the authority alive until the replica proves it received the state.
 		if _result_exists("client") and not _result_exists("host"):
 			_write_result("host", "phase8=true authority=true enemy=true bullets=true boss_visual=true narrative=false")
@@ -269,7 +274,7 @@ func _run_client_interaction_step() -> void:
 			return
 		if game.boss8_controller.mode != "gnomon" or not game.boss8_controller.shadow_on:
 			return
-		_check(game._story().active_id == "" and not game._dialogue().busy(), "client opened multiplayer narrative")
+		_check(not game._dialogue().busy(), "client opened multiplayer narrative")
 		_write_result("client", "phase8=true replica=true enemy=true bullets=true boss_visual=true narrative=false")
 
 
@@ -299,7 +304,7 @@ func _run_phase10_client_step() -> void:
 		return
 	if game.boss10_controller.mode != "holofote" or game.boss10_controller.stage != 2:
 		return
-	_check(game._story().active_id == "" and not game._dialogue().busy(), "client opened multiplayer narrative in phase 10")
+	_check(not game._dialogue().busy(), "client opened multiplayer narrative in phase 10")
 	_write_result("client", "phase10=true replica=true enemy=true beat=true boss_visual=true narrative=false")
 
 
@@ -347,7 +352,8 @@ func _prepare_phase9_fixture() -> void:
 	game.boss9_controller.mode = "olhar"
 	game.boss9_controller.anim = "gaze"
 	game.boss9_controller.stage = 2
-	game.boss9_controller.beam_angle = 1.2
+	game.boss9_controller.sk.farol_base = 1.2
+	game.boss9_controller.sk.farol_base2 = 1.2 + PI / 8.0
 	game.net_world_sync_last_ms = 0
 	game.net_world_visual_sync_last_ms = 0
 
@@ -387,7 +393,7 @@ func _run_phase9_client_step() -> void:
 			return
 		if not bool(cr.lamps[2].get("on", false)) or game.boss9_controller.mode != "olhar":
 			return
-		_check(game._story().active_id == "" and not game._dialogue().busy(), "phase 9 opened multiplayer narrative")
+		_check(not game._dialogue().busy(), "phase 9 opened multiplayer narrative")
 		game.player_hp = game.player_hp_max / 2
 		_write_result("client_phase9_seen", "world=true boss=true narrative=false")
 		return

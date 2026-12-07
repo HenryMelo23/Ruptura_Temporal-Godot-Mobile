@@ -35,6 +35,14 @@ const MIN_SECONDS := 24.0
 const WARN_SECONDS := 10.0
 ## A partir daqui a contagem regressiva grande aparece na tela.
 const COUNTDOWN_SECONDS := 15.0
+## Cada DNA de chefe ainda nao fundido na entrada da +15 s no relogio da
+## oficina: tempo de ir ate a maquina de fusao sem perder a loja.
+const DNA_BONUS_SECONDS := 15.0
+## 02/12: cada reroll gasto (gratis ou pago) na bancada da +4 s no relogio da
+## oficina, ate +20 s por visita (5 rerolls). Trocar a vitrine custa tempo de
+## leitura; o teto impede esticar a fenda so rolando cartas.
+const REROLL_BONUS_SECONDS := 4.0
+const REROLL_BONUS_MAX_SECONDS := 20.0
 const COLLAPSE_TIME := 1.4
 
 var core: Node = null
@@ -44,6 +52,13 @@ var active := false
 var timer := 0.0
 var limit := 0.0
 var collapsing := 0.0
+## Segundos de run passados aqui dentro. Na oficina o tempo nao corre: o
+## relogio da partida (core._run_clock) e as agendas da fase descontam isso.
+var frozen_run_seconds := 0.0
+## Bonus de DNA aplicado nesta visita (o HUD mostra; o limite ja inclui).
+var dna_bonus := 0.0
+## Bonus de reroll ja somado nesta visita (o limite ja inclui).
+var reroll_bonus := 0.0
 var entry_age := 0.0
 var talked_this_visit := false
 ## A bancada so reabre depois que ela se afasta: senao a loja colaria nela.
@@ -65,10 +80,61 @@ var mp_budget_cards := 0
 ## inteira, senao o relogio correria so para metade dos jogadores.
 var mp_room_stable := false
 var mp_last_second_announced := -1
+## Fisica local da oficina: objetos pesados (solidos) e o proprio Mercador.
+var physics := RTMerchantWorkshopPhysics.new()
+## Rede do Petro: DNA dos chefes, a maquina do canto e a tela de fusao.
+var dna := RTBossDnaController.new()
+var machine := RTBossDnaMachine.new()
+var fusion_screen := RTBossDnaFusionScreen.new()
+## Servicos da oficina (03/12): cofre de emprestimo, barril de orbes de vida
+## e a balanca com a tabela de atributos.
+var loan := RTMerchantLoan.new()
+var vitality := RTMerchantVitalityBarrel.new()
+var stats_board := RTMerchantStatsBoard.new()
+## Bau raro a cada 4 fases completadas (04/12).
+var chest := RTMerchantRareChest.new()
 
 
 func configure(runtime_core: Node) -> void:
 	core = runtime_core
+	dna.configure(runtime_core)
+	machine.configure(runtime_core)
+	fusion_screen.configure(runtime_core)
+	loan.configure(runtime_core)
+	vitality.configure(runtime_core)
+	stats_board.configure(runtime_core)
+	chest.configure(runtime_core)
+
+
+## ------------------------------------------- guarda do mundo da fase
+## A oficina e uma sala segura: com ela ativa NADA da fase atualiza, nasce,
+## atira, desenha no chao dela ou causa dano (horda, Arauto, Larapio,
+## Supremos, chefes, eventos, hazards, fragmento). O core consulta so isto.
+func seals_phase_world() -> bool:
+	return active
+
+
+## Vazamentos removidos no fim do quadro (deve ficar 0; os testes cobram).
+var world_leaks := 0
+var leak_sources: Dictionary = {}
+
+
+## Fim de cada quadro na oficina: qualquer inimigo ou projetil inimigo que
+## tenha escapado da suspensao e removido e contado por origem.
+func enforce_seal() -> void:
+	if not active or core == null:
+		return
+	for entry in core.enemies:
+		_note_leak("enemy:" + String(Dictionary(entry).get("type", "?")))
+	for entry in core.enemy_bullets:
+		_note_leak("bullet:" + String(Dictionary(entry).get("source", "?")))
+	core.enemies.clear()
+	core.enemy_bullets.clear()
+
+
+func _note_leak(source: String) -> void:
+	world_leaks += 1
+	leak_sources[source] = int(leak_sources.get(source, 0)) + 1
 
 
 ## Sinal de "minha fenda esta estavel" dentro do pacote de orcamento.
@@ -79,6 +145,17 @@ func stable() -> bool:
 	if core == null:
 		return false
 	return core._merchant_npc().mission_complete() or mp_room_stable
+
+
+## O relogio da fenda esta correndo agora (mesma regra de update()). Fora
+## dele (conversa, fenda estavel, cena de entrada/saida) nada que dependa de
+## tempo na oficina deve render, ex.: a Analise parada da Racional.
+func clock_running() -> bool:
+	if not active or core == null or stable() or collapsing > 0.0:
+		return false
+	if core._dialogue().busy() or core._rift_transition().busy_in_dimension() or loan.busy():
+		return false
+	return true
 
 
 func remaining() -> float:
@@ -140,7 +217,49 @@ func budget_cards() -> int:
 
 
 func _limit_for(cards: int) -> float:
-	return maxf(float(cards) * SECONDS_PER_CARD, MIN_SECONDS)
+	return maxf(float(cards) * SECONDS_PER_CARD, MIN_SECONDS) + dna_bonus + reroll_bonus
+
+
+## Gancho do reroll da loja: soma tempo na fenda enquanto o relogio corre.
+## Devolve os segundos ganhos (0 fora da oficina, fenda estavel ou no teto).
+func on_shop_reroll() -> float:
+	if not active or core == null or stable():
+		return 0.0
+	var granted: float = minf(REROLL_BONUS_SECONDS, REROLL_BONUS_MAX_SECONDS - reroll_bonus)
+	if granted <= 0.0:
+		return 0.0
+	reroll_bonus += granted
+	limit += granted
+	core._add_text("+%ds NA FENDA" % int(round(granted)), core.player_pos + Vector2(0, -132), Color(0.55, 0.95, 1.0), 1.0, 18)
+	return granted
+
+
+func reset_run() -> void:
+	frozen_run_seconds = 0.0
+	dna_bonus = 0.0
+	dna.reset_run()
+	loan.reset_run()
+	vitality.reset_run()
+	chest.reset_run()
+
+
+## Relogio da partida (tempo de run sem a oficina): HUD, relatorio e escalada.
+func run_clock() -> float:
+	return maxf(0.0, float(core.time_alive) - frozen_run_seconds) if core != null else 0.0
+
+
+## Gancho do _update_game: enquanto ela esta na oficina o relogio da run nao
+## anda. time_alive continua (animacoes), mas o tempo da partida, a escalada
+## por tempo de fase e as agendas da fase sao empurrados junto.
+func hold_run_clock(delta: float) -> void:
+	if not active or core == null or delta <= 0.0:
+		return
+	frozen_run_seconds += delta
+	core.phase_started_at = float(core.phase_started_at) + delta
+	core.next_larapio_spawn_time = float(core.next_larapio_spawn_time) + delta
+	core.bargain_capsule_next_check_time = float(core.bargain_capsule_next_check_time) + delta
+	if core.bargain_capsule_pending_discount.has("claim_deadline"):
+		core.bargain_capsule_pending_discount["claim_deadline"] = float(core.bargain_capsule_pending_discount["claim_deadline"]) + delta
 
 
 ## Orcamento anunciado por um companheiro: a sala passa a usar o maior.
@@ -180,6 +299,14 @@ func enter() -> bool:
 	core.player_pos = PLAYER_ENTRY
 	core.camera_follow_initialized = false
 	core.spawn_timer = 99999.0
+	physics.setup(RTMerchantDimensionPresentation.PROPS, [
+		["counter", RTMerchantDimensionPresentation.COUNTER_POS + Vector2(0.0, -24.0), 62.0],
+		["teleporter", TELEPORTER_POS + Vector2(0.0, 40.0), 72.0],
+		["dna_machine", RTBossDnaMachine.POS + Vector2(0.0, -20.0), RTBossDnaMachine.SOLID_RADIUS],
+	], WORLD_SIZE, MERCHANT_POS)
+	machine.on_dimension_entered()
+	loan.on_dimension_entered()
+	chest.on_dimension_entered()
 	active = true
 	entry_age = 0.0
 	# Multiplayer skips narrative: the first approach must open the counter
@@ -194,6 +321,8 @@ func enter() -> bool:
 	mp_room_stable = false
 	mp_last_second_announced = -1
 	mp_budget_cards = budget_cards()
+	dna_bonus = DNA_BONUS_SECONDS * float(dna.total_dna())
+	reroll_bonus = 0.0
 	limit = _limit_for(mp_budget_cards)
 	if multiplayer_room():
 		# Cada um anuncia o proprio orcamento; a sala fica com o maior.
@@ -240,8 +369,11 @@ func leave(expelled: bool) -> void:
 		core._merchant_npc().on_player_expelled()
 	core.WORLD_SIZE = Vector2(saved.get("world", core.DEFAULT_WORLD_SIZE))
 	core.player_pos = Vector2(saved.get("player_pos", core.player_pos))
-	core.enemies.assign(Array(saved.get("enemies", [])))
-	core.enemy_bullets.assign(Array(saved.get("enemy_bullets", [])))
+	# Boss ja chamado/ativo: a horda guardada nao volta (a chamada do boss
+	# sempre limpa a fase).
+	var boss_started: bool = bool(core.boss_active) or String(core.mode) == "boss_call" or float(core.boss_call_timer) >= 0.0
+	core.enemies.assign([] if boss_started else Array(saved.get("enemies", [])))
+	core.enemy_bullets.assign([] if boss_started else Array(saved.get("enemy_bullets", [])))
 	core.bullets.assign(Array(saved.get("bullets", [])))
 	core.heal_orbs.assign(Array(saved.get("heal_orbs", [])))
 	core.spawn_timer = float(saved.get("spawn_timer", 2.0))
@@ -267,6 +399,9 @@ func update(delta: float) -> void:
 	_refresh_mp_expectation()
 	var npc: RTMerchantNpc = core._merchant_npc()
 	npc.update(delta)
+	physics.update(delta)
+	if physics.consume_complaint() and not core._dialogue().busy():
+		npc.complain_bump()
 	if core._rift_transition().busy_in_dimension():
 		# Chegando ou saindo pela fenda: o relogio e a bancada esperam a cena.
 		return
@@ -278,10 +413,12 @@ func update(delta: float) -> void:
 			leave(true)
 		return
 	# O cronometro corre com a fenda instavel, inclusive com a loja aberta:
-	# escolher carta tambem gasta o tempo dela. Conversa de historia pausa; o
-	# menu do balcao (comprar/perguntar) e decisao de compra e gasta tempo.
-	if not stable() and (not core._dialogue().busy() or not core._dialogue().choices().is_empty()):
-		timer += delta
+	# escolher carta tambem gasta o tempo dela. Qualquer conversa com o
+	# Mercador (historia, perguntas e o proprio menu do balcao) pausa.
+	if not stable() and not core._dialogue().busy() and not loan.busy():
+		# Dilatacao da Racional (e qualquer aura que desacelere o mundo)
+		# tambem segura o relogio da fenda.
+		timer += delta * AuraSystem.world_multiplier(core.aura_state)
 		_tick_countdown_feedback()
 		if timer >= limit:
 			_begin_collapse()
@@ -297,7 +434,9 @@ func update(delta: float) -> void:
 			else:
 				leave(false)
 		return
-	if core.mode != "game" or core._dialogue().busy():
+	machine.update(entry_age)
+	_update_services(delta)
+	if core.mode != "game" or core._dialogue().busy() or loan.busy():
 		return
 	var dist: float = core.player_pos.distance_to(MERCHANT_POS)
 	if dist > TALK_RADIUS * 1.35:
@@ -370,9 +509,22 @@ func _begin_collapse() -> void:
 	core._vibrate(420, 0.9)
 
 
+## Cofre, barril e balanca: a cobranca da divida vem antes de tudo.
+func _update_services(delta: float) -> void:
+	vitality.update(delta)
+	loan.update(delta)
+	if not loan.busy():
+		stats_board.update()
+		chest.update_world()
+
+
 ## Abre a loja antiga na bancada do Mercador.
 func _open_counter() -> void:
 	if core.mode == "shop" or core.mode == "shop_opening":
+		return
+	# Divida de visita anterior: o balcao so vende depois de quitar.
+	if loan.blocks_shop():
+		core._merchant_npc().refuse_for_debt(loan)
 		return
 	if multiplayer_room() and core._corruptor_shop().can_open():
 		core._corruptor_shop().open()
@@ -381,7 +533,7 @@ func _open_counter() -> void:
 
 
 func save_state() -> Dictionary:
-	return {"active": active, "timer": timer, "limit": limit, "confiscated": confiscated, "talked": talked_this_visit, "collapses": collapses, "rift_entries": core._rift_transition().entries if core != null else 0}
+	return {"active": active, "timer": timer, "limit": limit, "confiscated": confiscated, "talked": talked_this_visit, "collapses": collapses, "rift_entries": core._rift_transition().entries if core != null else 0, "npc_run": core._merchant_npc().run_state() if core != null else {}, "dna": dna.save_state(), "frozen_run": frozen_run_seconds, "dna_bonus": dna_bonus, "loan": loan.save_state(), "orbs": vitality.save_state(), "chest": chest.save_state()}
 
 
 func load_state(data: Dictionary) -> void:
@@ -390,5 +542,12 @@ func load_state(data: Dictionary) -> void:
 	confiscated = int(data.get("confiscated", 0))
 	talked_this_visit = bool(data.get("talked", false))
 	collapses = int(data.get("collapses", 0))
+	frozen_run_seconds = float(data.get("frozen_run", 0.0))
+	dna_bonus = float(data.get("dna_bonus", 0.0))
+	dna.load_state(Dictionary(data.get("dna", {})))
+	loan.load_state(Dictionary(data.get("loan", {})))
+	vitality.load_state(Dictionary(data.get("orbs", {})))
+	chest.load_state(Dictionary(data.get("chest", {})))
 	if core != null:
 		core._rift_transition().load_state({"entries": int(data.get("rift_entries", 0))})
+		core._merchant_npc().load_run_state(Dictionary(data.get("npc_run", {})))

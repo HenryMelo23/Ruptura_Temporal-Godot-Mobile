@@ -29,7 +29,7 @@ static func update_button_layout(game: Node2D, viewport: Vector2) -> void:
 	if game._uses_desktop_ui() and game.mode != "edit_layout":
 		var desktop_rects: Dictionary = RTHudLayout.desktop_button_rects(
 			viewport,
-			game.manifestation_key == "lacerante" or henry_colossus,
+			game.manifestation_key in ["lacerante", "acorrentada"] or henry_colossus,
 			false,
 			game._sanitize_desktop_hud_scale(game.desktop_hud_scale)
 		)
@@ -46,13 +46,13 @@ static func update_button_layout(game: Node2D, viewport: Vector2) -> void:
 		game._attack_center(viewport), game._attack_scale(), game._skill_pos(viewport), game._skill_scale(),
 		game._secondary_center(viewport), game._secondary_scale(), game._dash_center(viewport), game._dash_scale(),
 		game._lacerante_empower_center(viewport), game._lacerante_empower_scale(),
-		game.manifestation_key == "lacerante" or henry_colossus or game.mode == "edit_layout",
+		game.manifestation_key in ["lacerante", "acorrentada"] or henry_colossus or game.mode == "edit_layout",
 		game._pause_pos(viewport), game._boss_call_pos(viewport), game._manual_shop_pos(viewport),
 		false
 	)
 	var custom_combat_layout: bool = game.hud_attack_pos != Vector2.ZERO or game.hud_secondary_pos != Vector2.ZERO or game.hud_dash_pos != Vector2.ZERO or game.hud_skill_pos != Vector2(-1, -1) or game.hud_lacerante_empower_pos != Vector2(-1, -1)
 	if game.mode != "edit_layout" and not custom_combat_layout and _touch_hub_has_overlap(touch_rects, viewport):
-		var organized: Dictionary = RTHudLayout.organized_touch_button_rects(viewport, game._attack_scale(), game._skill_scale(), game._secondary_scale(), game._dash_scale(), game._lacerante_empower_scale(), game.manifestation_key == "lacerante" or henry_colossus)
+		var organized: Dictionary = RTHudLayout.organized_touch_button_rects(viewport, game._attack_scale(), game._skill_scale(), game._secondary_scale(), game._dash_scale(), game._lacerante_empower_scale(), game.manifestation_key in ["lacerante", "acorrentada"] or henry_colossus)
 		for key in ["attack", "skill", "secondary", "dash"]:
 			if organized.has(key):
 				touch_rects[key] = organized[key]
@@ -154,6 +154,7 @@ static func _draw_hud(game: Node2D, viewport: Vector2) -> void :
 	var left_rect = Rect2(game._left_panel_pos(viewport), Vector2(left_w, left_h))
 	var left_alpha: float = _hud_rect_player_alpha(game, left_rect, viewport, 84.0)
 	game.hud_feedback.health_panel(game, left_rect, left_alpha)
+	RTPropheticRewindPresentation.draw_hud(game, left_rect)
 	var clock_rect: Rect2 = _clock_rect(game, viewport, true, left_rect.end.y)
 	game.hud_feedback.clock_panel(game, clock_rect, _hud_rect_player_alpha(game, clock_rect, viewport, 84.0), true)
 
@@ -216,7 +217,7 @@ static func _draw_performance_status_hud(game: Node2D, viewport: Vector2) -> voi
 	game.draw_rect(right_rect, Color(0.015, 0.025, 0.035, 0.9), true)
 	game.draw_rect(right_rect, Color(0.12, 0.9, 1.0), false, 1.0)
 	game.draw_string(game.font, right_rect.position + Vector2(10.0, 22.0), "PONTOS  %s" % game.hud_feedback.display_points(game, game.score), HORIZONTAL_ALIGNMENT_LEFT, right_rect.size.x - 20.0, 16, Color.WHITE)
-	game.draw_string(game.font, right_rect.position + Vector2(10.0, 45.0), "CARTAS COMPRAVEIS: %d" % game._affordable_card_count(), HORIZONTAL_ALIGNMENT_LEFT, right_rect.size.x - 20.0, 11, Color(0.72, 0.96, 1.0))
+	game.draw_string(game.font, right_rect.position + Vector2(10.0, 45.0), "ITENS COMPRAVEIS: %d" % game._affordable_card_count(), HORIZONTAL_ALIGNMENT_LEFT, right_rect.size.x - 20.0, 11, Color(0.72, 0.96, 1.0))
 
 	if game.boss_active and game.boss_hp > 0.0 and not game._boss3_miasma_hides_boss_bar() and not game._umbra_miasma_hides_boss_bar():
 		var boss_rect := Rect2(viewport.x * 0.5 - 180.0, 18.0, 360.0, 24.0)
@@ -423,7 +424,7 @@ static func _draw_card_mechanic_huds(game: Node2D, viewport: Vector2, anchor: Re
 	if game._support_card_count(game.CARD_ESTASE_ID) > 0:
 		var rect = Rect2(origin.x, y, width, 38.0)
 		game._draw_combat_panel(rect, Color(0.52, 1.0, 0.86), 0.52)
-		var ratio = 1.0 if game.estase_reparadora_active else clampf(game.estase_reparadora_timer / 5.0, 0.0, 1.0)
+		var ratio = 1.0 if game.estase_reparadora_active else clampf(game.estase_reparadora_timer / game.ESTASE_REPARADORA_STILL_TIME, 0.0, 1.0)
 		game.draw_string(game.font, rect.position + Vector2(10, 17), "ESTASE", HORIZONTAL_ALIGNMENT_LEFT, -1, 12, Color(0.66, 1.0, 0.9))
 		game.draw_string(game.font, rect.position + Vector2(width - 84, 17), "ATIVA" if game.estase_reparadora_active else "%.0f%%" % (ratio * 100.0), HORIZONTAL_ALIGNMENT_RIGHT, 76, 11, Color.WHITE)
 		game.draw_rect(Rect2(rect.position + Vector2(10, 29), Vector2(width - 20, 5)), Color(0.04, 0.1, 0.09, 0.8), true)
@@ -569,7 +570,8 @@ static func _draw_card_mechanic_huds(game: Node2D, viewport: Vector2, anchor: Re
 
 
 static func _draw_aura_hud(game: Node2D, viewport: Vector2, anchor: Rect2) -> void :
-	if game.aura_state.is_empty():
+	# Partida sem espectro (jogador novo): sem painel de aura.
+	if game.aura_state.is_empty() or String(game.aura_state.get("name", "")) == "":
 		return
 	var name = String(game.aura_state.get("name", "Racional"))
 	var color = game._aura_color()
@@ -618,7 +620,7 @@ static func _draw_aura_hud(game: Node2D, viewport: Vector2, anchor: Rect2) -> vo
 			for i in range(6):
 				var x = rect.position.x + 17 + i * 19
 				game.draw_line(Vector2(x - 4, rect.position.y + 36), Vector2(x + 7, rect.position.y + 15), Color(color.r, color.g, color.b, 0.9 if float(i) / 6.0 <= ratio else 0.18), 3.0)
-	game.draw_string(game.font, rect.position + Vector2(126, 20), name.to_upper(), HORIZONTAL_ALIGNMENT_LEFT, 88.0, 12, color)
+	game.draw_string(game.font, rect.position + Vector2(126, 20), AuraSystem.display_name(name).to_upper(), HORIZONTAL_ALIGNMENT_LEFT, 88.0, 12, color)
 	game.draw_string(game.font, rect.position + Vector2(126, 38), game._aura_status_text(), HORIZONTAL_ALIGNMENT_LEFT, 88.0, 10, Color.WHITE)
 	game.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 
@@ -627,6 +629,7 @@ static func _draw_desktop_hud(game: Node2D, viewport: Vector2) -> void:
 	var life_rect = Rect2(18.0, 16.0, 276.0, 76.0)
 	var life_alpha: float = _hud_rect_player_alpha(game, life_rect, viewport, 84.0)
 	game.hud_feedback.health_panel(game, life_rect, life_alpha)
+	RTPropheticRewindPresentation.draw_hud(game, life_rect)
 	var clock_rect: Rect2 = _clock_rect(game, viewport, false)
 	game.hud_feedback.clock_panel(game, clock_rect, _hud_rect_player_alpha(game, clock_rect, viewport, 84.0), false)
 	var right_rect = Rect2(viewport.x - 300.0, 16.0, 220.0, 76.0)
@@ -658,6 +661,11 @@ static func _draw_desktop_hud(game: Node2D, viewport: Vector2) -> void:
 	game._draw_unlock_notifications(viewport)
 
 
+## Acorrentada troca o teleporte por um pulo (RTAcorrentadaJump).
+static func _tp_label(game: Node2D) -> String:
+	return "PULO" if game._acorrentada().enabled() else "TP"
+
+
 static func _draw_desktop_combat_hud(game: Node2D, viewport: Vector2) -> void :
 	var icons = []
 	var henry_colossus: bool = game.active_character_key == game.CHARACTER_HENRY and game.mutation_key == "colosso"
@@ -665,9 +673,9 @@ static func _draw_desktop_combat_hud(game: Node2D, viewport: Vector2) -> void :
 	var active_eletrica_secondary = game._active_eletrica_secondary()
 	var toggle_ultimate_active = (game.manifestation_key == "prismatica" and game.time_alive - game.last_secondary_time < game.SECONDARY_PRISMATICA_DURATION) or (game.manifestation_key == "eletrica" and active_eletrica_secondary)
 	var tp_visual_active = game.tp_cooldown_pending and not game.tp_effects.is_empty()
-	var dash_label = "SALTO" if henry_colossus and game.henry_colossus_ability_controller.giant_active else ("ATIVO" if tp_visual_active else "TP")
+	var dash_label = "SALTO" if henry_colossus and game.henry_colossus_ability_controller.giant_active else ("ATIVO" if tp_visual_active else _tp_label(game))
 
-	var q_charges = 0
+	var q_charges = game.momentum_items_controller.hab1_charges
 
 	var tp_charges = 0
 	if game.manifestation_key == "lacerante":
@@ -705,10 +713,13 @@ static func _draw_desktop_combat_hud(game: Node2D, viewport: Vector2) -> void :
 	icons.append({"id": "attack", "label": "ATK", "sub": "Ataque", "charges": 0, "bind": game._compact_key_binding_name("attack") if game._uses_desktop_ui() else "", "color": Color(1.0, 0.24, 0.28), "cd_elapsed": 100.0, "cd_max": 1.0, "icon_type": "sword"})
 	icons.append({"id": "skill", "label": "HAB 1", "sub": "Hab 1", "charges": q_charges, "bind": game._compact_key_binding_name("skill") if game._uses_desktop_ui() else game._compact_binding_name("skill"), "color": Color(0.2, 0.75, 1.0), "cd_elapsed": game.time_alive - game.last_skill_time, "cd_max": game._skill_cooldown(), "icon_type": "star"})
 	icons.append({"id": "secondary", "label": ult_label, "sub": ult_sub, "active": toggle_ultimate_active, "charges": 0, "bind": game._compact_key_binding_name("secondary") if game._uses_desktop_ui() else "", "color": ult_color, "cd_elapsed": game.henry_colossus_ability_controller.fury if henry_colossus else game.time_alive - game.last_secondary_time, "cd_max": game.henry_colossus_ability_controller.FURY_MAX if henry_colossus else game._secondary_skill_cooldown(), "icon_type": "trident"})
-	icons.append({"id": "dash", "label": "SALTO" if henry_colossus and game.henry_colossus_ability_controller.giant_active else dash_label, "active": dash_label != "TP", "sub": "Impacto" if henry_colossus and game.henry_colossus_ability_controller.giant_active else ("Teleporte" if dash_label == "TP" else ""), "charges": tp_charges, "bind": game._compact_key_binding_name("dash") if game._uses_desktop_ui() else "", "color": Color(1.0, 0.58, 0.18) if henry_colossus and game.henry_colossus_ability_controller.giant_active else Color(0.2, 0.9, 1.0), "cd_elapsed": game.time_alive - game.last_dash_time, "cd_max": game._current_dash_cooldown(), "icon_type": "portal"})
+	icons.append({"id": "dash", "label": "SALTO" if henry_colossus and game.henry_colossus_ability_controller.giant_active else dash_label, "active": dash_label not in ["TP", "PULO"], "sub": "Impacto" if henry_colossus and game.henry_colossus_ability_controller.giant_active else ({"TP": "Teleporte", "PULO": "Pulo"}.get(dash_label, "")), "charges": tp_charges, "bind": game._compact_key_binding_name("dash") if game._uses_desktop_ui() else "", "color": Color(1.0, 0.58, 0.18) if henry_colossus and game.henry_colossus_ability_controller.giant_active else Color(0.2, 0.9, 1.0), "cd_elapsed": game.time_alive - game.last_dash_time, "cd_max": game._current_dash_cooldown(), "icon_type": "portal"})
 
 	if game.manifestation_key == "lacerante":
 		icons.append({"id": "lacerante_empower", "label": "REFORÇO" if game.lacerante_empowered_ready else "+", "sub": "Reforço", "charges": 0, "bind": game._compact_key_binding_name("lacerante_empower") if game._uses_desktop_ui() else "", "color": Color(0.92, 0.03, 0.12, 0.92 if game.lacerante_empowered_ready else 0.68), "cd_elapsed": game._lacerante_exec().reforco_elapsed(), "cd_max": game._lacerante_exec().reforco_total, "icon_type": "star"})
+	if game.manifestation_key == "acorrentada":
+		var parry_icon = game._acorrentada().parry
+		icons.append({"id": "lacerante_empower", "label": "PARRY", "sub": "Reforço", "charges": 0, "bind": game._compact_key_binding_name("lacerante_empower") if game._uses_desktop_ui() else "", "color": Color(1.0, 0.8, 0.28, 0.92 if parry_icon.cooldown <= 0.0 else 0.6), "cd_elapsed": parry_icon.cooldown_ratio(), "cd_max": 1.0, "icon_type": "star"})
 	if henry_colossus:
 		var colossus_controller = game.henry_colossus_ability_controller
 		icons.append({"id": "lacerante_empower", "label": colossus_controller.reinforcement_label(), "sub": "Retaliacao" if colossus_controller.giant_active else "Reforco", "charges": 0, "bind": game._compact_key_binding_name("lacerante_empower") if game._uses_desktop_ui() else "", "color": Color(1.0, 0.54, 0.16, 0.96), "cd_elapsed": colossus_controller.REINFORCEMENT_COOLDOWN - colossus_controller.reinforcement_cooldown, "cd_max": colossus_controller.REINFORCEMENT_COOLDOWN, "icon_type": "star"})
@@ -743,13 +754,11 @@ static func _draw_touch_controls(game: Node2D, viewport: Vector2) -> void :
 			game._draw_desktop_session_buttons(viewport)
 		if game._ability_cancel_active():
 			game._draw_ability_cancel_button(viewport)
-		game._draw_player_dance_emote(game._camera(viewport))
 		return
 	if game.is_gamepad_active:
 		game._draw_desktop_combat_hud(viewport)
 	if game.is_dead or game.player_hp <= 0.0 or game.online_local_spectator:
 		game.buttons.erase("revival_mobile")
-		game._draw_player_dance_emote(game._camera(viewport))
 		return
 	var joy = game._active_joy_center(viewport)
 	var joy_r = 76.0 * game._joy_scale()
@@ -839,7 +848,7 @@ static func _draw_touch_controls(game: Node2D, viewport: Vector2) -> void :
 	var dash_r: float = minf(46.0 * game._dash_scale(), float(game.buttons["dash"].size.x) * 0.5)
 	var dash_alpha: float = _hud_rect_player_alpha(game, Rect2(dash_c - Vector2(dash_r, dash_r), Vector2(dash_r * 2.0, dash_r * 2.0)), viewport)
 	var tp_visual_active = game.tp_cooldown_pending and not game.tp_effects.is_empty()
-	var dash_label = "SALTO" if henry_colossus and game.henry_colossus_ability_controller.giant_active else ("ATIVO" if tp_visual_active else "TP")
+	var dash_label = "SALTO" if henry_colossus and game.henry_colossus_ability_controller.giant_active else ("ATIVO" if tp_visual_active else _tp_label(game))
 	if not game.is_gamepad_active:
 		game._draw_button(dash_c, dash_r, dash_label, _with_alpha(Color(0.42, 0.28, 1.0, 0.88) if dash_label == "VOLTAR" else Color(0.2, 0.85, 1.0, 0.72), dash_alpha))
 	if game.manifestation_key == "lacerante":
@@ -864,6 +873,15 @@ static func _draw_touch_controls(game: Node2D, viewport: Vector2) -> void :
 				game._draw_centered("RETALIAR" if colossus_controller.giant_active else "REFORCO", empower_c + Vector2(0, empower_r + 13.0), 9, Color(1.0, 0.78, 0.48, 0.92))
 			if not colossus_controller.reinforcement_ready():
 				game._draw_cooldown_overlay(empower_c, empower_r, colossus_controller.REINFORCEMENT_COOLDOWN - colossus_controller.reinforcement_cooldown, colossus_controller.REINFORCEMENT_COOLDOWN)
+		elif game.manifestation_key == "acorrentada":
+			var parry_button = game._acorrentada().parry
+			if parry_button.press_t >= 0.0:
+				game.draw_circle(empower_c, empower_r + 7.0 + armed_pulse * 4.0, Color(1.0, 0.86, 0.3, 0.22 + armed_pulse * 0.2))
+			if not game.is_gamepad_active:
+				game._draw_button(empower_c, empower_r, "P", Color(1.0, 0.78, 0.24, 0.92 if parry_button.cooldown <= 0.0 else 0.6))
+				game._draw_centered("PARRY", empower_c + Vector2(0, empower_r + 13.0), 9, Color(1.0, 0.9, 0.62, 0.92))
+			if parry_button.cooldown > 0.0:
+				game._draw_cooldown_overlay(empower_c, empower_r, parry_button.cooldown_ratio(), 1.0)
 		else:
 			if game.lacerante_empowered_ready:
 				game.draw_circle(empower_c, empower_r + 7.0 + armed_pulse * 4.0, Color(1.0, 0.02, 0.1, 0.18 + armed_pulse * 0.18))
@@ -889,15 +907,13 @@ static func _draw_touch_controls(game: Node2D, viewport: Vector2) -> void :
 		game._draw_hud_rect_button(boss_rect, "BOSS", Color(1.0, 0.52, 0.16, boss_alpha))
 	if game._ability_cancel_active():
 		game._draw_ability_cancel_button(viewport)
-	game._draw_dance_wheel(viewport)
-	game._draw_player_dance_emote(game._camera(viewport))
 
 
 static func _draw_performance_desktop_combat_hud(game: Node2D, viewport: Vector2) -> void:
 	var henry_colossus: bool = game.active_character_key == game.CHARACTER_HENRY and game.mutation_key == "colosso"
 	var active_eletrica: Dictionary = game._active_eletrica_secondary()
 	var secondary_active: bool = not active_eletrica.is_empty() or not game._active_prismatica_secondary().is_empty()
-	var dash_label := "SALTO" if henry_colossus and game.henry_colossus_ability_controller.giant_active else "TP"
+	var dash_label := "SALTO" if henry_colossus and game.henry_colossus_ability_controller.giant_active else _tp_label(game)
 	var entries: Array[Dictionary] = [
 		{"label": "ATK", "bind": game._compact_key_binding_name("attack"), "elapsed": game.time_alive - game.last_attack_time, "cooldown": game._current_attack_interval(), "color": Color(1.0, 0.24, 0.28)},
 		{"label": "HAB 1", "bind": game._compact_key_binding_name("skill"), "elapsed": game.time_alive - game.last_skill_time, "cooldown": game._skill_cooldown(), "color": Color(0.2, 0.75, 1.0)},
@@ -906,6 +922,8 @@ static func _draw_performance_desktop_combat_hud(game: Node2D, viewport: Vector2
 	]
 	if game.manifestation_key == "lacerante":
 		entries.append({"label": "REFORCO" if game.lacerante_empowered_ready else "+", "bind": game._compact_key_binding_name("lacerante_empower"), "elapsed": game._lacerante_exec().reforco_elapsed(), "cooldown": game._lacerante_exec().reforco_total, "color": Color(0.92, 0.03, 0.12)})
+	elif game.manifestation_key == "acorrentada":
+		entries.append({"label": "PARRY", "bind": game._compact_key_binding_name("lacerante_empower"), "elapsed": game._acorrentada().parry.cooldown_ratio(), "cooldown": 1.0, "color": Color(1.0, 0.8, 0.28)})
 	elif henry_colossus:
 		var colossus_controller = game.henry_colossus_ability_controller
 		entries.append({"label": colossus_controller.reinforcement_label(), "bind": game._compact_key_binding_name("lacerante_empower"), "elapsed": colossus_controller.REINFORCEMENT_COOLDOWN - colossus_controller.reinforcement_cooldown, "cooldown": colossus_controller.REINFORCEMENT_COOLDOWN, "color": Color(1.0, 0.5, 0.14)})
@@ -1054,7 +1072,7 @@ static func _draw_edit_layout(game: Node2D, viewport: Vector2) -> void :
 	var cards_rect = Rect2(game._cards_panel_pos(viewport, left_rect), Vector2(min(224.0, viewport.x * 0.46), 94.0) * game.hud_cards_panel_scale)
 	var c_cards = Color(1, 1, 0, 0.6) if game.edit_layout_selected == "cards_panel" else Color(1.0, 0.64, 0.18, 0.3)
 	game.draw_rect(cards_rect, c_cards, false, 2)
-	game._draw_centered("CARTAS HUD", cards_rect.get_center(), 13, Color.WHITE)
+	game._draw_centered("ITENS HUD", cards_rect.get_center(), 13, Color.WHITE)
 	if game._edit_layout_scale_controls_visible("cards_panel"):
 		game._draw_layout_scale_controls(cards_rect)
 

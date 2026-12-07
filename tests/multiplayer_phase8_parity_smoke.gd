@@ -32,8 +32,7 @@ func _run() -> void:
 	replica.is_host = false
 	replica.online_room_owner = false
 
-	# Narrativa is deliberately solo-only even if a caller bypasses request().
-	_check(not host._story().open("prologo"), "story opened directly in multiplayer")
+	# Narrativa (mercador e dialogos) is deliberately solo-only.
 	host._merchant_npc().say("nao deve aparecer")
 	_check(host._merchant_npc().bubble == "", "merchant bubble appeared in multiplayer")
 	host._merchant_npc().greet(null)

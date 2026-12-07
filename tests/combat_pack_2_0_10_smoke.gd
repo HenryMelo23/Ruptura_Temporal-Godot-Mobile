@@ -34,6 +34,7 @@ func _run() -> void:
 	game.boss_hp_max = 1000.0
 	game.boss_hp = 1.0
 	var expected_reward := int(round(float(game._points_for_enemy({"points": 75})) * 2.5))
+	game._boss_pacts().bosses_without_pact = RTBossPactController.OFFER_GUARANTEE_AFTER  # pacto garantido (gatilho 2026-11-27)
 	game._damage_boss(99999.0, "test")
 	_check(game.score == expected_reward, "boss reward is not 250 percent of a common enemy")
 	# 2026-11: chefes nao dao cartas; no lugar fica a escolha de pacto (Chefe 1).

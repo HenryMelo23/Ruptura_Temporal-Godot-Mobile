@@ -8,9 +8,14 @@ extends RTAbilityControllerBase
 ## o melhor hospedeiro e cria o Verme-Rei, que implanta larvas e devora hospedeiros
 ## maduros (5 larvas), ficando Alimentado e cada vez mais forte.
 ##
-## Teto de poder alto de proposito: nada aqui tem diminuicao de retorno. Os unicos
-## limites sao tecnicos (intervalo minimo de ataque, 1 ataque por quadro, tamanho
-## visual e listas de efeitos com tamanho fixo).
+## 2026-11-27 (rebalanceamento medido): o Rei passava de 10x o DPS do ataque
+## basico e o Devorar tirava 6% da vida ATUAL do chefe por mordida, sem teto
+## (um cast = 34-45% de um chefe; com ataque 2x, o chefe inteiro). Agora o
+## Devorar em alvo grande e um multiplo do golpe do Rei (nao escala com a vida
+## do chefe) e o Alimentado conta no maximo KING_FED_MAX acumulos para dano e
+## velocidade. Alvo: ~3x o DPS basico enquanto o Rei esta em campo, ~60-80 s de
+## ataque basico por cast. O contador `fed` continua subindo (visual/testes).
+## Limites tecnicos seguem: intervalo minimo, 1 ataque por quadro, listas fixas.
 
 # ------------------------------------------------------------------ numeros
 const MAX_LARVAE := 5
@@ -38,19 +43,25 @@ const BITE_DELAY := 0.08
 
 const KING_COOLDOWN := 75.0
 const KING_BASE_DURATION := 14.0
-const KING_DMG_BASE := 1.10
-const KING_DMG_PER_LARVA := 0.18
+const KING_DMG_BASE := 0.55
+const KING_DMG_PER_LARVA := 0.08
 const KING_INTERVAL_BASE := 0.72
 const KING_INTERVAL_PER_LARVA := 0.04
 const KING_TECH_MIN_INTERVAL := 0.05
-const KING_FED_DMG := 0.08
+const KING_FED_DMG := 0.06
 const KING_FED_ATK := 0.04
 const KING_FED_TIME := 0.8
-const KING_FED_TIME_CAP := 10.0
+const KING_FED_TIME_CAP := 6.0
+## Acumulos de Alimentado que contam para dano/velocidade (o resto e so visual).
+const KING_FED_MAX := 8
 const KING_PERFECT_FED := 2
 const KING_RECAST_FED := 2
 const DEVOUR_DAMAGE := 3.0
-const DEVOUR_BIG_PCT := 0.06
+## Devorar em chefe/miniboss/Arauto: golpe do Rei x (1 + 1.5). Era 6% da vida atual.
+const DEVOUR_BIG_MULT := 1.5
+## 2026-12-03: Rei x0.35 em alvo grande (rendia ~58 s de basico num chefe); o
+## respingo do Devorar em comum mora em parasitica_devour_splash.gd.
+const KING_BIG_TARGET_MULT := 0.35
 const EXEC_NORMAL := 0.20
 const EXEC_PERFECT := 0.25
 
@@ -472,7 +483,12 @@ func cast_king() -> bool:
 func king_damage_multiplier() -> float:
 	if king.is_empty():
 		return 0.0
-	return (KING_DMG_BASE + KING_DMG_PER_LARVA * float(king.get("consumed", 1))) * (1.0 + KING_FED_DMG * float(king.get("fed", 0)))
+	return (KING_DMG_BASE + KING_DMG_PER_LARVA * float(king.get("consumed", 1))) * (1.0 + KING_FED_DMG * float(fed_stacks()))
+
+
+## Acumulos de Alimentado que valem para dano/velocidade (teto KING_FED_MAX).
+func fed_stacks() -> int:
+	return mini(int(king.get("fed", 0)), KING_FED_MAX)
 
 
 func king_damage() -> float:
@@ -485,7 +501,7 @@ func king_interval() -> float:
 	var base: float = KING_INTERVAL_BASE - KING_INTERVAL_PER_LARVA * float(king.get("consumed", 1))
 	# Velocidade de ataque do jogador (cartas, Fome, auras) tambem acelera o rei.
 	var attack_ratio: float = float(core.PLAYER_BASE_ATTACK_INTERVAL) / maxf(0.01, float(core._current_attack_interval()))
-	var interval: float = base / (1.0 + KING_FED_ATK * float(king.get("fed", 0))) / maxf(0.05, attack_ratio)
+	var interval: float = base / (1.0 + KING_FED_ATK * float(fed_stacks())) / maxf(0.05, attack_ratio)
 	return maxf(KING_TECH_MIN_INTERVAL, interval)
 
 
@@ -583,17 +599,18 @@ func _devour(ref: Dictionary) -> void:
 	king["devour"] = 0.5
 	king["devours"] = int(king.get("devours", 0)) + 1
 	_push_event("devour", tpos)
-	var fed_mult: float = 1.0 + KING_FED_DMG * float(king.get("fed", 0))
+	var fed_mult: float = 1.0 + KING_FED_DMG * float(fed_stacks())
 	if ref_is_big(ref):
 		_damage_ref(ref, king_damage(), "parasite_king", "skill_e")
 		if ref_alive(ref):
-			_damage_ref(ref, _ref_current_hp(ref) * DEVOUR_BIG_PCT, "parasite_devour", "skill_e")
+			_damage_ref(ref, king_damage() * DEVOUR_BIG_MULT, "parasite_devour", "skill_e")
 		core._add_text("DEVORAR HOSPEDEIRO", tpos + Vector2(-96, -120), Color(1.0, 0.7, 0.24), 0.9, 21)
 	else:
 		var enemy = core._enemy_by_uid(int(ref.get("uid", -1)))
 		if enemy != null:
 			enemy["parasite_devoured"] = true
 		_damage_ref(ref, float(core.player_damage) * DEVOUR_DAMAGE * fed_mult, "parasite_devour", "skill_e")
+		preload("res://scripts/systems/abilities/parasitica_devour_splash.gd").apply(self, tpos, int(ref.get("uid", -1)), fed_mult)
 		if enemy != null and float(enemy.get("hp", 0.0)) > 0.0:
 			var ratio: float = float(enemy["hp"]) / maxf(1.0, float(enemy.get("max_hp", enemy["hp"])))
 			if ratio < execute_threshold():
@@ -618,6 +635,8 @@ func _ref_current_hp(ref: Dictionary) -> float:
 func _damage_ref(ref: Dictionary, amount: float, source: String, category: String) -> void:
 	if amount <= 0.0 or not ref_alive(ref):
 		return
+	if source in ["parasite_king", "parasite_devour"] and ref_is_big(ref):
+		amount *= KING_BIG_TARGET_MULT
 	var origin: Vector2 = Vector2(king.get("pos", core.player_pos)) if source != "parasite_bite" else Vector2(core.player_pos)
 	match String(ref.get("kind", "")):
 		"boss":

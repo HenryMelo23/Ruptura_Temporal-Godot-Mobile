@@ -52,7 +52,7 @@ static func is_prismatic_primary(game: Node) -> bool:
 static func is_ranged_primary(game: Node) -> bool:
 	if String(game.active_character_key) == String(game.CHARACTER_HENRY):
 		return String(game.mutation_key) != "colosso"
-	return String(game.manifestation_key) != "lacerante"
+	return not String(game.manifestation_key) in ["lacerante", "acorrentada"]
 
 
 static func sanitize_indicator_color_index(value: int) -> int:

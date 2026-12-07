@@ -1,14 +1,16 @@
 extends RefCounted
 
-const CATEGORIES: = ["Manifestacoes", "Inimigos", "Chefes", "Fases", "Fracoes", "Espectros", "Cartas"]
+const CATEGORIES: = ["Manifestacoes", "Inimigos", "Chefes", "Dimensoes", "Espectros", "Itens"]
 const FILTERS: = ["all", "combat", "lore", "support"]
 const EXTERNAL_TEXT_PATH: = "res://docs/catalogo_temporal_textos.json"
 const Lore = preload("res://scripts/catalog/catalog_lore.gd")
+const DimensionNames = preload("res://scripts/catalog/dimension_names.gd")
 ## Grupo do RTCatalogLore -> tipo de entrada, para criar as que so existem
 ## no livro (pessoas, inimigos da fase 7, Fenix).
 const LORE_KIND := {"fracoes": "fraction", "inimigos": "enemy", "chefes": "boss", "fases": "phase"}
 
 static var _external_text_loaded: = false
+static var _archived_ids: Dictionary = {}
 static var _external_text_by_id: = {}
 
 
@@ -35,10 +37,9 @@ static func category_label(index: int) -> String:
 		0: return "MANIF."
 		1: return "INIMIGOS"
 		2: return "CHEFES"
-		3: return "FASES"
-		4: return "FRACOES"
-		5: return "ESPECTROS"
-		_: return "CARTAS"
+		3: return "DIMENSÕES"
+		4: return "ESPECTROS"
+		_: return "ITENS"
 
 
 static func entries_for_tab(tab_index: int, manifestations: Array, auras: Array, cards: Array) -> Array:
@@ -47,8 +48,7 @@ static func entries_for_tab(tab_index: int, manifestations: Array, auras: Array,
 		1: return enemy_entries()
 		2: return boss_entries()
 		3: return phase_entries()
-		4: return faction_entries()
-		5: return specter_entries(auras)
+		4: return specter_entries(auras)
 		_: return card_entries(cards)
 
 
@@ -173,7 +173,7 @@ static func _apply_external_text(base: Dictionary) -> Dictionary:
 
 
 ## Camada do livro: substitui resumo, historia e nota pelos textos de
-## RTCatalogLore e guarda o trecho do livro e a dimensao (filtro).
+## RTCatalogLore e guarda a dimensao (filtro). O trecho do livro nao entra mais.
 static func _apply_book_lore(output: Dictionary, id: String) -> void:
 	var lore: Dictionary = Dictionary(Lore.DATA.get(id, {}))
 	if lore.is_empty():
@@ -188,8 +188,6 @@ static func _apply_book_lore(output: Dictionary, id: String) -> void:
 		output["lore"] = String(lore["h"])
 	if String(lore.get("n", "")) != "":
 		output["field_note"] = String(lore["n"])
-	if String(lore.get("l", "")) != "":
-		output["book_ref"] = String(lore["l"])
 	if lore.has("d"):
 		output["dimension"] = int(lore["d"])
 	if String(lore.get("img", lore.get("texture_path", ""))) != "":
@@ -274,7 +272,7 @@ static func _sanitize_entry(item: Dictionary) -> Dictionary:
 
 
 static func _sanitize_visible_text(value: String) -> String:
-	var output: = value
+	var output: = DimensionNames.fill(value)
 	var removed_upper: = "AP" + "OLO"
 	var removed_title: = "Ap" + "olo"
 	var removed_lower: = _removed_lore_token_lower()
@@ -351,30 +349,30 @@ static func card_entries(cards: Array) -> Array:
 	var output: Array = []
 	for index in range(cards.size()):
 		var base: Dictionary = Dictionary(cards[index]).duplicate(true)
-		var display: = String(base.get("name", "Carta %d" % index))
+		var display: = String(base.get("name", "Item %d" % index))
 		var key: = String(base.get("id", normalize_id(display)))
 		base["id"] = key
 		base["kind"] = "card"
 		base["category"] = "cards"
 		base["source_type"] = "JOGO ATUAL"
 		base["sort_order"] = index
-		base["classification"] = "Carta de run"
+		base["classification"] = "Item de run"
 		base["role"] = "support" if String(base.get("desc", "")).findn("cura") >= 0 or String(base.get("desc", "")).findn("defesa") >= 0 else "combat"
 		base["subtitle"] = String(base.get("nick", "Fragmento de escolha"))
 		base["summary"] = String(base.get("nick", display)) + " - " + String(base.get("desc", "Efeito registrado."))
-		base["identity_text"] = "Carta registrada como %s. Ela representa uma decisao condensada: o jogador compra uma regra pequena e aceita que essa regra passe a deformar o restante da run." % display
-		base["history_text"] = "As cartas nao parecem vir de uma loja comum. A Ruptura as oferece como fragmentos de possibilidades recuperadas, e Geovana as trata como atalhos perigosos: cada uma ajuda agora e muda o peso das proximas escolhas."
-		base["mechanics_text"] = String(base.get("desc", "Efeito ativo durante a run.")) + " No deck, seu valor real depende de quantas copias ja foram compradas, do custo atual da loja e das cartas que combinam com ela."
-		base["field_note"] = "Nota de Geovana: nenhuma carta e gratis; algumas so demoram mais para cobrar."
+		base["identity_text"] = "Item registrado como %s. Ele representa uma decisao condensada: o jogador compra uma regra pequena e aceita que essa regra passe a deformar o restante da run." % display
+		base["history_text"] = "Os itens nao parecem vir de uma loja comum. A Ruptura os oferece como fragmentos de possibilidades recuperadas, e Geovana os trata como atalhos perigosos: cada um ajuda agora e muda o peso das proximas escolhas."
+		base["mechanics_text"] = String(base.get("desc", "Efeito ativo durante a run.")) + " No bolso, seu valor real depende de quantas copias ja foram compradas, do custo atual da loja e dos itens que combinam com ele."
+		base["field_note"] = "Nota de Geovana: nenhum item e gratis; alguns so demoram mais para cobrar."
 		base["related_entry_ids"] = ["ruptura"]
-		base["keywords"] = [key, display, String(base.get("nick", "")), "carta", "deck", "loja"]
+		base["keywords"] = [key, display, String(base.get("nick", "")), "item", "bolso", "loja"]
 		output.append(_apply_external_text(base))
 	return output
 
 
 static func phase_entries() -> Array:
 	return [
-		_phase_entry(1, "Ruinas Cosmicas", "Primeiro rastro do dispositivo", "Geovana acorda no ecossistema mineral onde a Ruptura ainda parece acidente.", "A primeira fase apresenta a linguagem base da travessia: terreno aberto, fauna territorial e pressao crescente. O mapa existe para ensinar que cada escolha de movimento deixa rastro.", "O rastro do dispositivo temporal atravessa as Ruinas Cosmicas como uma cicatriz recente. A natureza local nao foi criada pela Ruptura, mas aprendeu rapido demais que Geovana e uma anomalia.", "Base de leitura. O jogador aprende horda, teleporte, chamadas de loja e decisao de boss antes de aceitar ramificacoes mais instaveis.", "map_phase_1", Color(0.34, 1.0, 0.72), ["fase_2"]),
+		_phase_entry(1, "Ruinas Cosmicas", "Primeiro rastro do dispositivo", "Geovana acorda no ecossistema mineral onde a Ruptura ainda parece acidente.", "As {dim_1} apresentam a linguagem base da travessia: terreno aberto, fauna territorial e pressao crescente. O mapa existe para ensinar que cada escolha de movimento deixa rastro.", "O rastro do dispositivo temporal atravessa as Ruinas Cosmicas como uma cicatriz recente. A natureza local nao foi criada pela Ruptura, mas aprendeu rapido demais que Geovana e uma anomalia.", "Base de leitura. O jogador aprende horda, teleporte, chamadas de loja e decisao de boss antes de aceitar ramificacoes mais instaveis.", "map_phase_1", Color(0.34, 1.0, 0.72), ["fase_2"]),
 		_phase_entry(2, "Dimensao Gelada", "Territorio militar dos pinguins", "A segunda ruptura transforma deslocamento em controle de frio, vento e projeteis.", "O gelo muda a forma como o jogador entende distancia. Os inimigos da fase trabalham por cadencia: alguns fecham rota, outros explodem a pressa, e o boss tenta decidir onde voce acredita que pode ficar.", "A Dimensao Gelada existia antes da chegada da anomalia. A Ruptura apenas atravessou o reino, tornando sua defesa local hostil a qualquer corpo vindo de fora.", "Pressao de rota, tiros gelados, kamikazes e zonas de boss. Boa fase para testar resposta a deslocamento e leitura de arena.", "map_phase_2", Color(0.48, 0.9, 1.0), ["fase_3"]),
 		_phase_entry(3, "Catedral dos Ratos", "Ritual, miasma e insistencia", "A terceira fase troca limpeza simples por zonas impuras, guardioes e leitura de prioridade.", "A arena deixa de parecer natureza e vira liturgia quebrada. O jogador precisa separar ameaca real de excesso visual sem perder a posicao.", "Os ratos nao se veem como monstros; defendem um templo que a anomalia transformou em maquina de fe hostil.", "Controle de area, nuvens, guardioes e pressao em camadas. Prioridade e mais importante que dano bruto.", "map_phase_3", Color(0.68, 1.0, 0.3), ["fase_4"]),
 		_phase_entry(4, "Nexo Anfibio", "O traje que voltou respirando", "A quarta fase e o ponto em que um sapo astronauta colossal transforma mapa, gravidade e trajetoria em armas.", "A Ruptura alimenta o traje fundido ao corpo do anfibio. Portais e transicoes deixam claro que a jornada nao e reta: uma escolha de rota pode puxar a run para outro corpo de mundo.", "O astronauta voltou sem missao, sem tripulacao e sem um limite claro entre carne, traje e energia.", "Fase de ramificacao. Em multiplayer, o lider/host decide o portal ativo; se o lider cai, a run escolhe outro vivo ate o retorno.", "map_phase_4", Color(0.52, 1.0, 0.66), ["fase_5", "fase_6"]),
@@ -387,11 +385,12 @@ static func phase_entries() -> Array:
 
 static func _phase_entry(index: int, display_name: String, subtitle: String, summary: String, identity: String, history: String, mechanics: String, texture: String, color: Color, next_ids: Array) -> Dictionary:
 	var id: = "fase_%d" % index
-	var entry: Dictionary = _entry("phase", id, "Fase %d - %s" % [index, display_name], subtitle, summary, identity, history, mechanics, texture, color, ["ruptura"] + next_ids, "lore")
+	var dimension_name: String = DimensionNames.name_for(index)
+	var entry: Dictionary = _entry("phase", id, dimension_name, subtitle, summary, identity, history, mechanics, texture, color, ["ruptura"] + next_ids, "lore")
 	entry["phase_index"] = index
 	entry["sort_order"] = index
 	entry["next_ids"] = next_ids
-	entry["keywords"] = [id, display_name, "fase", "mapa", "transicao", "ramificacao"]
+	entry["keywords"] = [id, dimension_name, display_name, "dimensao", "mapa", "transicao", "ramificacao"]
 	return entry
 
 
@@ -409,9 +408,9 @@ static func _enemy_entries_base() -> Array:
 		_entry("enemy", "cristalizado", "Cristalizador", "Organismo de couraça mineralizada", "Variante cuja derme incorporou alta concentração de minerais.", "Variante mineralizada dos organismos das Ruínas Cósmicas, cuja derme absorveu altas concentrações de geodos de quartzo e ferro mineral.", "Metaboliza a sílica do solo ao longo de sua vida, expelindo-a para a epiderme até formar uma armadura rígida de cristais facetados.", "Atua como barreira pesada de alta resistência mecânica, absorvendo impactos e bloqueando rotas de movimentação do jogador.", "crystal", Color(0.56, 1.0, 0.96), ["briguer_escudeiro", "ruptura"], "combat"), 
 		_entry("enemy", "curater", "Curater", "Hospedeiro simbiótico de esporos curativos", "Organismo em simbiose com fungos regenerativos que cura aliados.", "Organismo simbiótico que carrega colônias de fungos bioluminosos com alta capacidade de regeneração tecidual, atuando como restaurador da fauna local.", "Evoluiu em simbiose com os esporos curativos dos fungos das cavernas profundas das Ruínas Cósmicas. O metabólito requer um hospedeiro receptor compatível, sendo incapaz de curar a si próprio.", "Em combate, canaliza jatos de esporos regenerativos para restaurar a saúde de inimigos aliados próximos.", "curater", Color(0.34, 1.0, 0.42), ["aglomerador", "ruptura"], "support"), 
 		_entry("enemy", "larapio", "Larápio", "Coletor inteligente e manipulador espacial", "Espécie inteligente com obsessão por objetos valiosos e capacidade de abrir micro-portais.", "Humanoide bípede altamente inteligente e oportunista nativo das Ruínas Cósmicas, caracterizado por sua cultura de coleta e habilidade biológica de manipulação micro-focal de dobras espaciais.", "Pertence a uma espécie ancestral de catadores bípedes. Sua anatomia possui órgãos de ressonância vestigiais que lhes permitem dobrar o espaço em uma escala microscópica.", "Arremessa pedras compactas para atordoar a presa, aproxima-se para roubar recursos e abre um micro-portal sob os próprios pés para fugir.", "larapio", Color(0.74, 0.24, 1.0), ["avarento", "cartas"], "combat"), 
-		_entry("enemy", "rebobinador", "Rebobinador", "Catalisador de reinjeção energética", "Organismo composto por 80% de energia cósmica que re-injeta carga em corpos derrotados.", "Entidade energética das Ruínas Cósmicas composta por 80% de energia cósmica purificada e 20% de casca mineral.", "Formado em jazidas saturadas de radiação cósmica nas profundezas do planeta. Sua biologia consegue absorver, armazenar e re-injetar surtos violentos de energia cósmica em corpos orgânicos recém-colapsados.", "Emite uma onda de reinjeção energética que restaura inimigos abatidos nas proximidades.", "enemy_common_phase_1", Color(1.0, 0.58, 0.16), ["cronofago"], "support"),
-		_entry("enemy", "briguer_escudeiro", "Briguer Escudeiro", "Defensor de repulsão bioenergética", "Organismo especializado que emite um campo bioelétrico frontal refletindo disparos.", "Defensor especializado da fauna das Ruínas Cósmicas, equipado com órgãos vitais frontais que geram uma membrana de repulsão cinético-energética.", "Desenvolvido nas zonas de constante queda de meteoritos, evoluiu placas peitorais condutoras que expelem um campo bioelétrico frontal denso que absorve e devolve o vetor de movimento.", "Ergue uma barreira bioenergética frontal que reflete disparos e projéteis de volta para o atacante.", "enemy_common_phase_1", Color(0.42, 0.92, 1.0), ["cristalizado", "comum"], "combat"), 
-		_entry("enemy", "pinguim_atirador", "Pinguim Atirador", "Soldado territorial da Dimensão Gelada", "Defensor padrão que projeta disparos salivares glaciais a temperaturas anômalas.", "Habitante nativo e soldado territorial da civilização aviária da Dimensão Gelada, adaptado para a defesa de seu reino e habitat.", "Os Pinguns são os defensores da sociedade organizada que prospera nas estepes congeladas sob a autoridade de seu Rei. Identificam Geovana como invasora hostil.", "Condensa o ar congelante em suas glândulas salivares e projeta cuspes/disparos glaciais que atingem temperaturas anômalas de até -280 °C na física local.", "enemy_common_phase_2_left", Color(0.54, 0.88, 1.0), ["nevasca", "pinguim_incendiario"], "combat"), 
+		_entry("enemy", "rebobinador", "Rebobinador", "Catalisador de reinjeção energética", "Organismo composto por 80% de energia cósmica que re-injeta carga em corpos derrotados.", "Entidade energética das Ruínas Cósmicas composta por 80% de energia cósmica purificada e 20% de casca mineral.", "Formado em jazidas saturadas de radiação cósmica nas profundezas do planeta. Sua biologia consegue absorver, armazenar e re-injetar surtos violentos de energia cósmica em corpos orgânicos recém-colapsados.", "Após 15 minutos de run, emite uma onda de reinjeção energética que restaura inimigos abatidos nas proximidades.", "enemy_common_phase_1", Color(1.0, 0.58, 0.16), ["cronofago"], "support"),
+		_entry("enemy", "briguer_escudeiro", "Briguer Escudeiro", "Defensor de repulsão bioenergética", "Organismo especializado que emite um campo bioelétrico frontal refletindo disparos.", "Defensor especializado da fauna das Ruínas Cósmicas, equipado com órgãos vitais frontais que geram uma membrana de repulsão cinético-energética.", "Desenvolvido nas zonas de constante queda de meteoritos, evoluiu placas peitorais condutoras que expelem um campo bioelétrico frontal denso que absorve e devolve o vetor de movimento.", "Após 9 minutos de run, ergue uma barreira bioenergética frontal que reflete disparos e projéteis de volta para o atacante.", "enemy_common_phase_1", Color(0.42, 0.92, 1.0), ["cristalizado", "comum"], "combat"),
+		_entry("enemy", "pinguim_atirador", "Guindin", "Soldado territorial da Dimensão Gelada", "Defensor padrão que projeta disparos salivares glaciais a temperaturas anômalas.", "Habitante nativo e soldado territorial da civilização aviária da Dimensão Gelada, adaptado para a defesa de seu reino e habitat.", "Os Pinguns são os defensores da sociedade organizada que prospera nas estepes congeladas sob a autoridade de seu Rei. Identificam Geovana como invasora hostil.", "Condensa o ar congelante em suas glândulas salivares e projeta cuspes/disparos glaciais que atingem temperaturas anômalas de até -280 °C na física local.", "enemy_common_phase_2_left", Color(0.54, 0.88, 1.0), ["nevasca", "pinguim_incendiario"], "combat"), 
 		_entry("enemy", "pinguim_kamikaze", "Pinguim Kamikaze", "Defensor militar voluntário", "Soldado voluntário que aceita o próprio fim para proteger seu reino.", "Defensor militar voluntário da Dimensão Gelada, equipado com cargas minerais explosivas para a proteção de pontos estratégicos de seu território.", "Na cultura militar da sociedade dos pinguins, o sacrifício pessoal pela preservação da colônia é a mais alta honra defensiva.", "Avança em alta velocidade diretamente contra a invasora e detona sua carga explosiva ao encurtar a distância.", "enemy_phase_2_kamikaze", Color(0.82, 0.94, 1.0), ["nevasca", "pinguim_atirador"], "combat"),
 		_entry("enemy", "pinguim_incendiario", "Pinguim Incendiario", "Variação biológica térmica", "Variação rara capaz de sintetizar fósforo e emitir massas de fogo para controlar território.", "Variação biológica térmica da espécie aviária, cujos órgãos internos sintetizam vesículas de fósforo mineral e óleo térmico.", "Desenvolveu glândulas pirofóricas capazes de gerar combustão endotérmica para derreter galerias no gelo e aquecer ninhos reais. Em guerra, usa fogo para conter invasores.", "Projeta blocos e massas de fogo que permanecem queimando no terreno, cortando rotas de fuga.", "enemy_phase_2_pyro", Color(1.0, 0.46, 0.2), ["nevasca", "pinguim_atirador"], "combat"),
 		_entry("enemy", "sineiro_boreal", "Sineiro Boreal", "Guardião dos Ecos Congelados", "Miniboss cerimonial que aprisiona movimentos passados em marcas de gelo.", "Antigo guardião imperial da Dimensão Gelada, protegido por placas irregulares de gelo e por um sino cristalizado preso em correntes temporais.", "Suas badaladas cristalizam ecos recentes dos invasores, transformando caminhos já percorridos em zonas de ruptura.", "Mantém média distância, fixa marcas em posições históricas, lança três estilhaços em leque e fica vulnerável após a Badalada do Passado.", "sineiro_boreal_motion", Color(0.52, 0.92, 1.0), ["nevasca", "pinguim_atirador", "pinguim_incendiario"], "combat"),
@@ -426,10 +425,10 @@ static func _enemy_entries_base() -> Array:
 		_entry("enemy", "refrator_hostil", "Refrator Hostil", "Espelho do erro", "Desvia intencao e devolve confusao.", "Parece estar no caminho, mas o perigo real e fazer o jogador mirar como sempre e receber uma resposta torta.", "Refratores sao espelhos da quarta ruptura. Eles nao copiam imagem; copiam erro.", "Altera leitura de disparos e posicionamento. Observe antes de despejar habilidade.", "enemy_phase_4_refrator", Color(0.6, 0.86, 1.0), ["nexo_ruptura", "prismatica"], "combat"),
 		_entry("enemy", "tecelao_vetorial", "Tecelao Vetorial", "Costureiro de trajetorias", "Costura trajetorias invisiveis.", "O problema aparece quando o mapa inteiro comeca a obedecer linhas que voce nao escolheu.", "O Tecelao trata movimento como tecido. Cada rota repetida vira fio facil de puxar.", "Manipula espaco e favorece combate consciente de rota. Jogar em linha reta e aceitar o desenho da fase.", "enemy_phase_4_tecelao", Color(1.0, 0.74, 0.3), ["nexo_ruptura"], "combat"),
 		_entry("enemy", "eco_entropico", "Eco Entropico", "Acao que nao terminou", "O resto de uma acao que nao terminou.", "Alguns inimigos morrem. O Eco parece continuar vindo de uma decisao antiga, repetindo um perigo que ja devia ter passado.", "Sobra de calculos falhos da Ruptura, presa no mesmo impulso ate alguem interromper.", "Cria repeticao e distracao visual/tatica; limpe prioridade antes que o campo acumule ruido.", "enemy_phase_4_eco", Color(1.0, 0.42, 0.86), ["nexo_ruptura"], "combat"),
-		_entry("enemy", "enguia_miasma", "Enguia do Miasma", "Febre subterranea", "Uma febre que aprendeu a nadar na fenda.", "Desliza como se o ar fosse lama. Nao ocupa muito espaco, mas deixa a leitura da arena mais venenosa.", "Sintoma da sexta ruptura: um corpo fino carregando o odor vivo de algo que apodreceu fora do tempo.", "Pressao movel da fase 6. Fica parada apos se deslocar e prepara terreno para ameacas mais pesadas.", "enemy_phase_6_enguia_miasma", Color(0.58, 1.0, 0.78), ["matriarca_chaga", "pustula_fossil"], "combat"), 
+		_entry("enemy", "enguia_miasma", "Enguia do Miasma", "Febre subterranea", "Uma febre que aprendeu a nadar na fenda.", "Desliza como se o ar fosse lama. Nao ocupa muito espaco, mas deixa a leitura da arena mais venenosa.", "Sintoma da sexta ruptura: um corpo fino carregando o odor vivo de algo que apodreceu fora do tempo.", "Pressao movel do {dim_6}. Fica parada apos se deslocar e prepara terreno para ameacas mais pesadas.", "enemy_phase_6_enguia_miasma", Color(0.58, 1.0, 0.78), ["matriarca_chaga", "pustula_fossil"], "combat"),
 		_entry("enemy", "lodario", "Lodario", "Peso mole da Chaga", "O peso mole da Chaga.", "Arrasta-se como lama com vontade propria. Onde passa, a fase parece ficar mais espessa e menos generosa com erro.", "Mistura de sedimento, memoria e carne cansada. A Matriarca nao o comanda como soldado; ela o derrama pelo mapa.", "Corpo de bloqueio que salta em intervalos. Feromonios de pustulas deixam seus saltos mais agressivos.", "enemy_phase_6_lodario", Color(0.86, 0.7, 0.46), ["matriarca_chaga", "pustula_fossil"], "combat"), 
 		_entry("enemy", "pustula_fossil", "Pustula Fossil", "Ferida antiga", "Uma ferida antiga que ainda pulsa.", "Parece parada demais para ser urgente, ate a arena obrigar Geovana a encostar no que devia estar enterrado.", "A sexta ruptura conserva suas dores como reliquias. Cada pustula tenta voltar a ser carne.", "Explode perto do jogador, deixa area perigosa e contamina com feromonios que atraem Lodarios.", "enemy_phase_6_pustula_fossil", Color(1.0, 0.62, 0.32), ["matriarca_chaga", "lodario"], "combat"), 
-		_entry("enemy", "sanguessuga_cronal", "Sanguessuga Cronal", "Parasita de instante", "Bebe segundos antes de beber sangue.", "Primeiro cai, se enterra no mapa e espera Geovana cruzar perto demais para saltar em linha reta.", "Parasita de instante: gruda no presente e tenta tornar todo futuro curto demais para escapar.", "Armadilha viva da fase 6. Ativa perto do jogador e aplica parasitismo temporario com lentidao e sangramento leve.", "enemy_phase_6_sanguessuga_cronal", Color(0.92, 0.42, 0.72), ["matriarca_chaga", "enguia_miasma"], "combat"),
+		_entry("enemy", "sanguessuga_cronal", "Sanguessuga Cronal", "Parasita de instante", "Bebe segundos antes de beber sangue.", "Primeiro cai, se enterra no mapa e espera Geovana cruzar perto demais para saltar em linha reta.", "Parasita de instante: gruda no presente e tenta tornar todo futuro curto demais para escapar.", "Armadilha viva do {dim_6}. Ativa perto do jogador e aplica parasitismo temporario com lentidao e sangramento leve.", "enemy_phase_6_sanguessuga_cronal", Color(0.92, 0.42, 0.72), ["matriarca_chaga", "enguia_miasma"], "combat"),
 		_entry("enemy", "suturador_ambar", "Suturador de Ambar", "Cicatriz que caça caminho", "Ele nao persegue o corpo; guarda o lugar onde voce acabara passando.", "O ambar vivo endurece a ferida da Chaga em linhas que atravessam a arena. As pontas osseas sustentam cada sutura.", "Uma cicatriz que ainda trabalha: nao quer matar depressa, quer decidir por onde o futuro pode passar.", "Alterna tres ataques: suturas que fecham corredores, um leque mirado de agulhas e uma coroa radial. Destrua os nos nas extremidades para reabrir a passagem ou elimine o nucleo para encerrar o evento.", "enemy_phase_6_suturador_ambar", Color(1.0, 0.66, 0.18), ["matriarca_chaga", "lodario", "pustula_fossil"], "combat")
 	]
 
@@ -442,12 +441,21 @@ static func boss_entries() -> Array:
 static func _boss_entries_base() -> Array:
 	return [
 		_entry("boss", "caranguejo_cosmico", "Caranguejo Cosmico", "Primeira muralha viva", "A primeira muralha viva da Ruptura.", "Grande demais para parecer justo e antigo demais para parecer perdido. Ele testa se Geovana aprendeu a ler areas, janelas e reposicionamento.", "O primeiro chefe e a fenda usando um corpo simples para perguntar uma coisa cruel: voce sabe sair do lugar certo na hora certa?", "Alterna perseguicao, saltos, ondas, bolhas e eventos de tempo. O combate ensina leitura de telegráficos e punicao de ganancia.", "boss_stage1", Color(1.0, 0.32, 0.18), ["comum", "rebobinador"], "combat"), 
-		_entry("boss", "nevasca", "Nevasca", "Centro frio da segunda ruptura", "O centro frio da segunda ruptura.", "A Nevasca nao quer apenas acertar Geovana. Quer controlar onde ela acredita que pode ficar.", "Nasceu quando o mapa congelado parou de ser cenario e virou vontade. Cada vento tenta empurrar o jogador para uma decisao ruim.", "Usa vento, gelo, zonas seguras e congelamento. A luta e leitura de arena, nao corrida cega.", "boss2", Color(0.62, 0.94, 1.0), ["pinguim_atirador", "pinguim_kamikaze", "pinguim_incendiario"], "combat"), 
+		_entry("boss", "nevasca", "Nevasca", "Centro frio da segunda ruptura", "O centro frio da segunda ruptura.", "A Nevasca nao quer apenas acertar Geovana. Quer controlar onde ela acredita que pode ficar.", "Nasceu quando o mapa congelado parou de ser cenario e virou vontade. Cada vento tenta empurrar o jogador para uma decisao ruim.", "So o Sopro Congelante, o Congelamento Subito e a Nevasca do Sentinela congelam. Os outros golpes empilham geada, ate 4 cargas de -10% de velocidade cada. As Estalactites do Palacio (grade em xadrez) e o Toboga Imperial (pinguins de barriga em faixas) so ferem: leitura de arena, nao corrida cega.", "boss2", Color(0.62, 0.94, 1.0), ["pinguim_atirador", "pinguim_kamikaze", "pinguim_incendiario"], "combat"),
 		_entry("boss", "pai_rato", "Pai-Rato", "Ritual e miasma", "Ritual, miasma e provocacao.", "Mistura nojo, humor ruim e perigo real. Parece baguncado ate os rituais tomarem partes da tela.", "Comanda a terceira ruptura como culto de sobreviventes deformados. Nao vence por honra; vence por insistencia.", "Trabalha com nuvens, clones, rituais e perseguicao. Tira conforto e forca resposta ativa.", "boss3", Color(0.74, 1.0, 0.3), ["devoto", "incensario", "guardiao"], "combat"), 
 		_entry("boss", "nexo_ruptura", "Nexo Anfibio", "Astronauta monstruoso", "Um sapo bipede de tres metros com um traje que absorve a Ruptura.", "Na quarta ruptura, o colosso anfibio usa massa corporal, lingua e propulsores quebrados antes de dobrar a arena.", "Carne e traje regressaram fundidos. Vazamentos luminosos mostram que a energia que o mantem vivo tambem o esta transformando.", "Caminha, golpeia, salta, abre fendas, usa gravidade e canaliza tres ancoras atacaveis. Destrua todas para interromper a Singularidade Absoluta.", "boss4", Color(0.52, 1.0, 0.66), ["cartografo_vazio", "cronofago", "tecelao_vetorial"], "combat"),
 		_entry("boss", "umbra", "UMBRA", "Mente inevitavel", "A mente inevitavel da quinta fase.", "UMBRA nao e so chefe. E uma leitura do jogador tentando aprender, responder e usar memoria contra habitos repetidos.", "Os registros da Ruptura tratam UMBRA com cautela incomum. Alguns arquivos sugerem que ela conversa com o modo como Geovana joga.", "Alterna dimensoes, teletransportes, prisao, descarga e adaptacao. Pune rotina e recompensa variacao consciente.", "boss5", Color(0.56, 1.0, 0.68), ["ruptura"], "lore"),
-		_entry("boss", "matriarca_chaga", "Matriarca da Chaga", "Sexta ruptura em corpo aberto", "A sexta ruptura em corpo aberto.", "Nao corre atras do jogador: controla o mapa como organismo parado, escolhendo quando fermentar o chao, rachar a arena e expor o nucleo.", "A Matriarca parece uma mae de sintomas: nada nela nasce inteiro, mas tudo que perde tenta voltar com fome.", "Chefe de estados da fase 6: carapaca quebravel, poças acidas, rachaduras perseguidoras, foices vertebrais, cauda condutiva, mare de carnificina, nevoa e refluxo organico.", "boss6_form_1", Color(1.0, 0.64, 0.18), ["enguia_miasma", "lodario", "pustula_fossil", "sanguessuga_cronal"], "combat")
+		_entry("boss", "matriarca_chaga", "Matriarca da Chaga", "Sexta ruptura em corpo aberto", "A sexta ruptura em corpo aberto.", "Nao corre atras do jogador: controla o mapa como organismo parado, escolhendo quando fermentar o chao, rachar a arena e expor o nucleo.", "A Matriarca parece uma mae de sintomas: nada nela nasce inteiro, mas tudo que perde tenta voltar com fome.", "Chefe de estados do {dim_6}: carapaca quebravel, poças acidas, rachaduras perseguidoras, foices vertebrais, cauda condutiva, mare de carnificina, nevoa e refluxo organico.", "boss6_form_1", Color(1.0, 0.64, 0.18), ["enguia_miasma", "lodario", "pustula_fossil", "sanguessuga_cronal"], "combat")
 	]
+
+
+## Ids dos registros de fracao/pessoa. A aba Arquivos saiu do catalogo
+## (04/12): ecos que apontam para eles nao tem mais destino.
+static func archived_ids() -> Dictionary:
+	if _archived_ids.is_empty():
+		for entry in faction_entries():
+			_archived_ids[String(Dictionary(entry).get("id", ""))] = true
+	return _archived_ids
 
 
 static func faction_entries() -> Array:
@@ -458,10 +466,10 @@ static func faction_entries() -> Array:
 static func _faction_entries_base() -> Array:
 	return [
 		_entry("fraction", "ruptura", "Ruptura", "Cicatriz temporal e colapso espacial", "O acidente dimensional gerado pela explosão do dispositivo temporal.", "A Ruptura foi o acidente provocado pela explosão do dispositivo temporal. A violenta descarga espacial rasgou o tecido entre as dimensões, quase destruindo a realidade original de Geovana e espalhando os componentes por universos preexistentes.", "A Ruptura não criou as dimensões nem as criaturas que habitam cada mundo. A energia viva do dispositivo rasgou o espaço-tempo e deixou um rastro dimensional pontilhado entre os locais por onde suas peças passaram. A jornada de Geovana consiste em seguir esse rastro, recuperar cada peça e atravessar para a próxima dimensão.", "Conecta as diferentes dimensões da travessia e dita o rastro energético que Geovana deve seguir.", "map_phase_1", Color(1.0, 0.08, 0.78), ["geovana", "arauto"], "lore"), 
-		_entry("fraction", "geovana", "Geovana", "Pessoa no centro da anomalia", "A pessoa no centro da anomalia.", "Geovana nao recebe poderes limpos; recebe formas de sobreviver a um mundo que insiste em desmontar.", "O catalogo evita chama-la de arma. Ela e testemunha, erro, chave e alguem tentando atravessar tudo isso ainda sendo alguem.", "O jogador escolhe Manifestacao, Espectro e cartas para transformar uma run em estilo proprio.", "player_idle", Color(0.72, 0.92, 1.0), ["henrique", "ruptura"], "lore"), 
+		_entry("fraction", "geovana", "Geovana", "Pessoa no centro da anomalia", "A pessoa no centro da anomalia.", "Geovana nao recebe poderes limpos; recebe formas de sobreviver a um mundo que insiste em desmontar.", "O catalogo evita chama-la de arma. Ela e testemunha, erro, chave e alguem tentando atravessar tudo isso ainda sendo alguem.", "O jogador escolhe Manifestacao, Espectro e itens para transformar uma run em estilo proprio.", "player_idle", Color(0.72, 0.92, 1.0), ["henrique", "ruptura"], "lore"), 
 		_entry("fraction", "arauto", "Arauto", "Mensageiro entre limiares", "O mensageiro que interrompe a run.", "Aparece como aviso vivo: a Ruptura percebeu que Geovana esta crescendo e envia uma prova entre fase e chefe.", "Carrega fragmentos de evolucao. Mata-lo nao encerra uma ameaca; abre uma escolha.", "Entrega fragmento de evolucao de Manifestacao. O jogador escolhe opcoes que mudam comportamento da Manifestacao.", "arauto", Color(0.78, 0.52, 1.0), ["manifestacoes", "ruptura", "geovana"], "combat"), 
 		_entry("fraction", "manifestacoes", "Manifestacoes", "Assinaturas da Ressonancia", "Poderes que traduzem trauma em metodo.", "Cada Manifestacao e uma forma de Geovana sobreviver sem virar apenas ferramenta da Ruptura. Elas estabilizam disparos, habilidades e ultimates como assinaturas reconheciveis.", "O catalogo as organiza como padroes de combate, mas o campo mostra algo mais pessoal: cada forma parece responder a um tipo de medo, insistencia ou lembranca.", "A escolha define ataque base, HAB1, ultimate, leitura de posicionamento e estilo de risco. Evolucoes do Arauto alteram comportamento sem trocar a identidade central.", "choice_bg", Color(0.64, 0.44, 1.0), ["geovana", "arauto", "ruptura"], "lore"), 
-		_entry("fraction", "cartas", "Cartas", "Fragmentos compraveis", "Escolhas pequenas que mudam a run inteira.", "As Cartas condensam possibilidades recuperadas dentro da partida. Algumas aumentam forca bruta; outras mudam economia, seguranca, cura, leitura de perigo ou rotas de sobrevivencia.", "Geovana as compra como quem aceita um atalho que ainda nao revelou o custo inteiro. O deck vira historico da run e tambem sua assinatura.", "Cada compra altera estatisticas ou regras ativas. Cartas consumiveis somem ao uso, cartas raras exigem sorte desbloqueada e o valor da loja cresce conforme a partida amadurece.", "choice_bg", Color(1.0, 0.76, 0.26), ["geovana", "ruptura"], "support"), 
+		_entry("fraction", "cartas", "Itens", "Fragmentos compraveis", "Escolhas pequenas que mudam a run inteira.", "Os Itens condensam possibilidades recuperadas dentro da partida. Alguns aumentam forca bruta; outros mudam economia, seguranca, cura, leitura de perigo ou rotas de sobrevivencia.", "Geovana as compra como quem aceita um atalho que ainda nao revelou o custo inteiro. O bolso vira historico da run e tambem sua assinatura.", "Cada compra altera estatisticas ou regras ativas. Itens consumiveis somem ao uso, itens raros exigem sorte desbloqueada e o valor da loja cresce conforme a partida amadurece.", "choice_bg", Color(1.0, 0.76, 0.26), ["geovana", "ruptura"], "support"), 
 		_entry("fraction", "henrique", "Henrique", "Ausencia que move a travessia", "O nome que transforma fuga em busca.", "Henrique aparece no nucleo emocional da jornada: nao como estatistica, mas como a razao pela qual Geovana continua atravessando mundos que nao prometem volta.", "Sem o manuscrito disponivel nesta maquina, o catalogo registra Henrique como eixo emocional apontado pelos documentos do projeto e pela estrutura narrativa ja citada nas tarefas.", "Funciona como ancora narrativa. Nao controla mecanicas diretas de combate, mas orienta a leitura de Geovana, da Ruptura e dos fragmentos.", "choice_bg", Color(1.0, 0.82, 0.36), ["geovana", "ruptura"], "lore"), 
 		_entry("fraction", "d37", "D37", "Codigo de travessia", "O nome tecnico que a Ruptura deixa nos arquivos.", "D37 e tratado como assinatura de anomalia e como marcador de investigacao. Ele ajuda a separar fenomeno, rastro e consequencia.", "Nos arquivos recuperados, D37 aparece menos como resposta e mais como coordenada: um ponto que insiste em aparecer quando Geovana chega perto demais da verdade.", "Funciona como conceito de canon para conectar fragmentos, mundos, leituras de catalogo e classificacoes de ameaca.", "choice_bg", Color(0.34, 1.0, 0.62), ["ruptura", "geovana"], "lore")
 	]

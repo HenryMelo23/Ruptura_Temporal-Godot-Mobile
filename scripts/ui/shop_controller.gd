@@ -382,6 +382,7 @@ func open_shop(forced: bool) -> void:
 	game.shop_mp_partner_ready = false
 	clear_mp_request()
 	game._begin_shop_visit()
+	game.unlock_feed.begin_shop_visit()
 	game.shop_cards = game._roll_shop_cards("open")
 	game.shop_selected = 0
 	game._record_telemetry_shop_open(forced)
@@ -603,6 +604,7 @@ func reroll() -> void:
 		game.shop_reroll_index += 1
 		game._record_telemetry_shop_reroll(is_free, paid_cost)
 		game._add_card_unlock_progress("shop_rerolls", 1.0)
+		game._merchant_dimension().on_shop_reroll()
 		game.shop_cards = game._roll_shop_cards("reroll")
 		game.shop_selected = 0
 		game.shop_select_pulse_index = 0
@@ -742,6 +744,8 @@ func update(delta: float) -> void:
 	if game == null:
 		return
 	presentation.update(delta)
+	# Item desbloqueado aparecendo pela primeira vez ganha a etiqueta NOVO.
+	game.unlock_feed.note_shop_cards(game.shop_cards)
 	game.shop_select_pulse_timer = max(0.0, game.shop_select_pulse_timer - delta)
 	game.shop_spend_anim_timer = max(0.0, game.shop_spend_anim_timer - delta)
 	game.shop_manual_cooldown_pulse = maxf(0.0, game.shop_manual_cooldown_pulse - delta * 1.8)
@@ -755,6 +759,23 @@ func update(delta: float) -> void:
 	var paid_price: int = game.shop_purchase_pending_price
 	game.shop_purchase_pending_card = {}
 	game.shop_purchase_pending_price = 0
+	commit_purchase(card, paid_price, true)
+	game.shop_locked_slots.clear()
+	game.shop_cards = game._roll_shop_cards("purchase")
+	game.shop_selected = clamp(game.shop_selected, 0, max(0, game.shop_cards.size() - 1))
+	game.shop_select_pulse_index = game.shop_selected
+	game.shop_select_pulse_timer = 0.22
+	game.shop_last_tap_index = -1
+	game.shop_last_tap_msec = 0
+	game.shop_purchase_pending_can_continue = false
+	purchase_committed.emit(card, paid_price)
+	interaction_changed.emit("purchase_committed")
+
+
+## Debito e entrega de uma compra. A vitrine chama com from_showcase (ela
+## mesma rola a vitrine de novo e avisa depois); fora dela (bau raro do
+## Mercador) o caminho e o mesmo, sem mexer na vitrine.
+func commit_purchase(card: Dictionary, paid_price: int, from_showcase: bool = false) -> void:
 	game.shop_purchases_this_visit += 1
 	game.run_points_spent += paid_price
 	game._record_telemetry_score_delta(-paid_price, "shop_purchase")
@@ -767,16 +788,12 @@ func update(delta: float) -> void:
 	game._apply_card(card)
 	game._register_card_purchase_unlock_progress(card)
 	game.card_cost += game._shop_price_increment_after_purchase()
-	game.shop_locked_slots.clear()
-	game.shop_cards = game._roll_shop_cards("purchase")
-	game.shop_selected = clamp(game.shop_selected, 0, max(0, game.shop_cards.size() - 1))
-	game.shop_select_pulse_index = game.shop_selected
-	game.shop_select_pulse_timer = 0.22
-	game.shop_last_tap_index = -1
-	game.shop_last_tap_msec = 0
-	game.shop_purchase_pending_can_continue = false
+	if from_showcase:
+		return
+	# A animacao do gasto e da tela da loja; fora dela vira texto no mundo.
+	game.shop_spend_anim_timer = 0.0
+	game._add_text("-%s" % String(game._format_points(paid_price)), game.player_pos + Vector2(0, -96), Color(1.0, 0.76, 0.12), 1.3, 22)
 	purchase_committed.emit(card, paid_price)
-	interaction_changed.emit("purchase_committed")
 
 
 func draw(viewport: Vector2) -> void:
@@ -825,8 +842,6 @@ func handle_touch(pos: Vector2, viewport: Vector2) -> void:
 			game._open_deck("shop")
 		elif game.buttons.has("shop_burn_%d" % game.shop_selected) and Rect2(game.buttons["shop_burn_%d" % game.shop_selected]).has_point(pos):
 			game._burn_shop_card(game.shop_selected)
-		elif game.buttons.has("shop_reserve_%d" % game.shop_selected) and Rect2(game.buttons["shop_reserve_%d" % game.shop_selected]).has_point(pos):
-			game._reserve_shop_card(game.shop_selected)
 		else:
 			for i in range(mini(3, game.shop_cards.size())):
 				if Rect2(areas.cards[i]).has_point(pos):
@@ -836,10 +851,6 @@ func handle_touch(pos: Vector2, viewport: Vector2) -> void:
 		var burn_key: = "shop_burn_%d" % i
 		if game.buttons.has(burn_key) and Rect2(game.buttons[burn_key]).has_point(pos):
 			game._burn_shop_card(i)
-			return
-		var reserve_key: = "shop_reserve_%d" % i
-		if game.buttons.has(reserve_key) and Rect2(game.buttons[reserve_key]).has_point(pos):
-			game._reserve_shop_card(i)
 			return
 	var round_r: float = game._shop_round_button_radius(viewport) + 10.0
 	if pos.distance_to(game._shop_reroll_center(viewport)) <= round_r:

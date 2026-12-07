@@ -55,9 +55,7 @@ func _run() -> void:
 		var card := _card(ids[index])
 		_check(not card.is_empty(), "missing_card_%s" % ids[index])
 		_check(game._card_rarity_key(card) == expected_rarities[index], "wrong_rarity_%s" % ids[index])
-		_check(card.has("frame_2"), "missing_second_frame_%s" % ids[index])
 		_check(game._get_texture("card_" + String(card["name"])) != null, "missing_first_texture_%s" % ids[index])
-		_check(game._get_texture("card_" + String(card["name"]) + "_2") != null, "missing_second_texture_%s" % ids[index])
 
 	for card in game.CARDS:
 		var card_id: String = game._card_id(card)

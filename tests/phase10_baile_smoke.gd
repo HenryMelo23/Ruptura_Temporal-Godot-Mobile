@@ -67,7 +67,6 @@ func _run() -> void:
 
 	# ---------------- entrar
 	game._advance_to_phase(10)
-	game._story().queue.clear()
 	game.mode = "game"
 	_check(game.current_phase == 10, "nao entrou na fase 10")
 	var boss_packet: PackedFloat32Array = game.RTNetContractScript.pack_boss(Vector2(640, 400), 800.0, false, true, 10, 1200.0, 2.0)

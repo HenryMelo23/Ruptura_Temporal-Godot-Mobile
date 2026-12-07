@@ -275,6 +275,12 @@ static func _draw_event(game: Node2D, event: Dictionary, camera: Vector2) -> voi
 			for i in range(10):
 				var a: float = float(i) * TAU / 10.0
 				game.draw_line(p + Vector2.from_angle(a) * (20.0 + grow * 20.0), p + Vector2.from_angle(a) * (34.0 + grow * 52.0), Color(1.0, 0.64, 0.18, 0.8 * k), 3.0, true)
+		"splash":
+			# Respingo do Devorar (2026-12-03): onda verde-ambar no raio do respingo.
+			game.draw_set_transform(p, 0.0, Vector2(1.0, 0.55))
+			game.draw_arc(Vector2.ZERO, 40.0 + grow * 130.0, 0.0, TAU, 32, Color(0.62, 0.9, 0.24, 0.6 * k), 4.0)
+			game.draw_arc(Vector2.ZERO, 30.0 + grow * 110.0, 0.0, TAU, 32, Color(1.0, 0.64, 0.18, 0.45 * k), 2.0)
+			game.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 		"leave":
 			game.draw_set_transform(p, 0.0, Vector2(1.0, 0.42))
 			game.draw_arc(Vector2.ZERO, 26.0 + grow * 30.0, 0.0, TAU, 24, Color(0.34, 0.24, 0.1, 0.7 * k), 3.0)

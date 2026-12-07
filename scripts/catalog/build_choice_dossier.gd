@@ -21,7 +21,7 @@ static func manifestation(key: String) -> Dictionary:
 					{"label": "PASSIVA", "title": "Estática", "text": "Acertar o mesmo alvo alternando fontes (ATK, Q, E, TP) soma cargas. Na terceira cai um raio de 340% do dano (10% de crítico) que respinga 50% em 140 px."},
 					{"label": "Q · 10 s", "title": "Onda Cinética", "text": "Onda na mira que para no primeiro inimigo e eletrifica a corrente em até 250 px por 5 s: 10% da vida máx. + 30% do dano por segundo, dividido entre os alvos, e atordoa 0,5 s. Chefes levam 500% do dano. Empurra a Geovana para trás."},
 					{"label": "E · 10 s", "title": "Anel de Tesla", "text": "Anel de 156 px que dá choque a cada 0,4 s (0,5% da vida máx. + 50% do dano, crescendo com o tempo) e atordoa 0,2 s. Fica ligado até apertar E de novo; após 15 s drena sua vida (1% da vida atual/s, dobrando a cada 4 s)."},
-					{"label": "TP · 4 s", "title": "Descarga", "text": "Vira eletricidade por 3 s no caminho, invulnerável: quem for atravessado leva 0,5% da vida máx. a cada 0,3 s."},
+					{"label": "TP · 4 s", "title": "Descarga", "text": "Vira eletricidade por 3 s no caminho: quem for atravessado leva 0,5% da vida máx. e um choque que o prende por um instante a cada 0,3 s."},
 				],
 				"note": "",
 			}
@@ -33,7 +33,7 @@ static func manifestation(key: String) -> Dictionary:
 				"rows": [
 					{"label": "ATAQUE", "title": "Três lâminas", "text": "Sequência de 3 cortes de perto; cada corte soma 1 Laceração (o terceiro soma 2). +5 px de alcance a cada 20 Coágulos; alvos grandes levam até +18%."},
 					{"label": "PASSIVA", "title": "Caçadora", "text": "Recebe 22% menos dano. Laceração: até 5 cargas por 4 s; cada uma dá +4% de dano dos cortes e sangra 5% do dano a cada 0,5 s. Incomuns valem +50% de pontos. Cada Coágulo: +0,3% de dano e +0,25% de velocidade de ataque."},
-					{"label": "REFORÇO · 10 s", "title": "Execução", "text": "Arma o próximo ATK. Se o corte pegar um inimigo dentro da barra de execução, a Geovana o executa: 0,9 s invulnerável, alvo reservado só para ela e 1 Coágulo garantido (recarga de 10 s). Se não, sai um golpe com +45% sem execução (recarga de 15 s). Cada ATK que acerta adianta a recarga em 0,3 s, até um piso de 4 s; a carta Intervalo Fraturado baixa esse piso."},
+					{"label": "REFORÇO · 10 s", "title": "Execução", "text": "Arma o próximo ATK. Se o corte pegar um inimigo dentro da barra de execução, a Geovana o executa: 0,9 s invulnerável, alvo reservado só para ela e 1 Coágulo garantido (recarga de 10 s). Se não, sai um golpe com +45% sem execução (recarga de 15 s). Cada ATK que acerta adianta a recarga em 0,3 s, até um piso de 4 s; o item Intervalo Fraturado baixa esse piso."},
 					{"label": "Q · 10 s", "title": "Círculo Lacerante", "text": "A lâmina dá 5 voltas em 1,5 s (128 px). Cada volta fere e cura 0,25% da vida perdida por alvo. +1 volta a cada 10 Coágulos."},
 					{"label": "E · 75 s", "title": "Carnificina Temporal", "text": "15 cortes em 3 s na área mirada, com a Geovana parada e invulnerável. Cada corte: 6% da vida máx. ou 65% do dano (o maior); alvos já lacerados levam 10% / 115%. +2 cortes a cada 20 Coágulos."},
 					{"label": "TP · 2 cargas", "title": "Execução", "text": "Depois do primeiro teleporte há 2,5 s para o segundo. Atravessar até 3 alvos aplica 10 cortes em 3 s (50 + 0,5% da vida máx. cada), invulnerável. Recarga de 2 s após os cortes."},
@@ -46,8 +46,8 @@ static func manifestation(key: String) -> Dictionary:
 				"style": "Longo alcance · médio",
 				"difficulty": 2,
 				"rows": [
-					{"label": "ATAQUE", "title": "Feixe", "text": "Feixe rápido (60% do dano) que atravessa inimigos e ricocheteia nas bordas até 3 vezes, +2% de dano por ricochete. A mira automática só dispara em alvos até 420 px."},
-					{"label": "PASSIVA", "title": "Horizonte refratado", "text": "Cada carta Horizonte da Ruptura vira +3% de crítico nos feixes que já ricochetearam, em vez de alcance."},
+					{"label": "ATAQUE", "title": "Feixe", "text": "Feixe rápido (90% do dano) que atravessa inimigos e ricocheteia nas bordas até 3 vezes, +2% de dano por ricochete. A mira automática só dispara em alvos até 420 px."},
+					{"label": "PASSIVA", "title": "Horizonte refratado", "text": "Cada item Horizonte da Ruptura vira +3% de crítico nos feixes que já ricochetearam, em vez de alcance."},
 					{"label": "Q · 7,5 s", "title": "Prisma de Refração", "text": "Prisma no ponto mirado por 6,2 s. Feixes que passam por ele viram 5 (mais abertos quanto mais perto você atira). O prisma queima 75% do dano/s em volta."},
 					{"label": "E · 75 s", "title": "Coroa Espectral", "text": "Até 10 s parada e invulnerável: feixes giram (350 px) e descargas acertam até 4 alvos a cada 0,24 s (430 px). Aperte E para encerrar antes."},
 					{"label": "TP · 4 s", "title": "Prisma de chegada", "text": "Deixa um prisma grande (76 px) no destino por 10 s, que também divide feixes. A recarga começa quando ele some."},
@@ -81,6 +81,21 @@ static func manifestation(key: String) -> Dictionary:
 				],
 				"note": "",
 			}
+		"acorrentada":
+			return {
+				"tagline": "Corpo a corpo de embalo: corra, puxe e apare na hora certa.",
+				"style": "Corpo a corpo · difícil",
+				"difficulty": 3,
+				"rows": [
+					{"label": "ATAQUE", "title": "Correntes", "text": "Chicotadas de %d px com 118%% do dano: esquerda, direita e o arco que volta com tudo (138%%); correndo com Impulso alto, gira 360 graus." % int(RTAcorrentadaController.REACH)},
+					{"label": "TP", "title": "Pulo", "text": "No lugar do teleporte: %d%% da distância e %d%% da recarga. Passa por cima de paredes, objetos e inimigos pequenos; no ar não toma dano nem efeito do chão (ex.: ult do Caranguejo). Inimigo grande barra." % [int(round(RTAcorrentadaJump.DISTANCE_RATIO * 100.0)), int(round(RTAcorrentadaJump.COOLDOWN_RATIO * 100.0))]},
+					{"label": "PASSIVA", "title": "Impulso", "text": "Correr antes de bater acumula dano: até 1 s correndo na velocidade máxima, +60% na velocidade base. Mais velocidade, teto maior."},
+					{"label": "Q · %d s" % int(RTAcorrentadaController.SKILL_COOLDOWN), "title": "Agarrão", "text": "Puxa inimigo pequeno; leva Geovana até inimigo grande, chefe ou parede. Cada uso: +22% de dano por 3 s e +35% de velocidade por 1,5 s."},
+					{"label": "E · 75 s", "title": "Correntes em Brasa", "text": "Por %d s cada golpe queima, Geovana ganha +%d de armadura e o Q vira Absorção (drena vida e cura). Fora da ult, +25%% de velocidade de ataque." % [int(RTAcorrentadaController.ULT_DURATION), int(RTAcorrentadaController.ULT_ARMOR)]},
+					{"label": "REFORÇO", "title": "Parry", "text": "Apara golpes com seta no chão (vermelha = tarde): close, câmera lenta e contra-golpe. Um pouco cedo atordoa; cedo demais dá armadura. Ultimates de chefe não."},
+				],
+				"note": "Dica: corra até a ponta da corrente acender em dourado antes de entrar na briga.",
+			}
 	return {}
 
 
@@ -89,8 +104,8 @@ static func spectrum(name: String) -> Dictionary:
 		"Racional":
 			return _aura("Controle do tempo para quem joga com calma.", [
 				["GATILHO", "Parar e teleportar", "Fique parada 4,5 s: +7 pontos (Análise). O Teleporte ativa a Dilatação."],
-				["EFEITO", "Dilatação", "Por 8 s o mundo anda a 42% da velocidade; você fica 35% mais rápida e ataca 28% mais rápido."],
-				["CUSTO", "Rebote", "Depois, 3 s com o mundo 18% mais rápido. Nova Dilatação só 30 s após o fim."],
+				["EFEITO", "Dilatação", "Por 11 s o mundo anda a 42% da velocidade; você fica 35% mais rápida e ataca 28% mais rápido."],
+				["CUSTO", "Rebote", "Depois, 6 s com o mundo 18% mais rápido. Nova Dilatação só 30 s após o fim."],
 			])
 		"Impulsiva":
 			return _aura("Ritmo agressivo: abates em sequência viram Frenesi.", [
@@ -119,7 +134,7 @@ static func spectrum(name: String) -> Dictionary:
 		"Voraz":
 			return _aura("Fome: colete Coágulos para curar e acelerar.", [
 				["GATILHO", "Coágulos", "Inimigos mortos soltam Coágulos (somem em 6,8 s); chefes soltam ao serem atingidos."],
-				["EFEITO", "Fome", "Coletar cura 2% da vida perdida (até 14,5% em ciclos altos). Fome alta dá mais dano por tiro e ataques até 12% mais rápidos."],
+				["EFEITO", "Fome", "Coletar cura 2% da vida perdida (até 14,5% em ciclos altos). Fome alta dá mais dano por tiro e ataques até 12% mais rápidos. Teleportar através de inimigos com até 8% da vida (até 20% com Fome cheia) os devora."],
 				["CUSTO", "Abstinência", "A Fome cai sozinha. 30 s sem coletar drena 1% da vida a cada 1,5 s."],
 			])
 		"Nula":
@@ -139,12 +154,12 @@ static func spectrum(name: String) -> Dictionary:
 				["GATILHO", "Presságio", "A cada 10 s, um inimigo é marcado por 6,4 s."],
 				["EFEITO", "Cumprir", "Acertar o marcado causa +26% de dano nesse golpe e sobe a sequência."],
 				["CUSTO", "Destino quebrado", "Se o tempo acabar, a sequência zera e o Teleporte fica 12% mais lento por 3,5 s."],
-			])
+			], "PROFECIA: um olho dourado abre e por %d s ela anda e ataca mais rápido. Atingida nesse tempo, o golpe não entra e o tempo volta: os inimigos repetem tudo. Recarga %d s (%d s sem golpe)." % [int(RTPropheticRewind.WINDOW), int(RTPropheticRewind.COOLDOWN_SPENT), int(RTPropheticRewind.COOLDOWN_UNSPENT)])
 		"Sanguinaria":
 			return _aura("Foco no mesmo alvo e caçadas com regra.", [
-				["GATILHO", "Feridas e Caçada", "3 acertos no mesmo alvo abrem uma Ferida por 8 s. Um inimigo é marcado para Caçada com uma regra de abate."],
-				["EFEITO", "Sede e combo", "Feridos levam +15,5% de dano (mais com Sede). Com 4 Feridas, o próximo golpe num ferido faz +35%. Cumprir a Caçada soma combo: +dano, +velocidade e +recarga em rodízio."],
-				["CUSTO", "Abstinência", "8,5 s sem ferir faz a Sede cair; zerada, 5% mais lenta. Matar o caçado do jeito errado perde o combo."],
+				["GATILHO", "Feridas e Caçada", "3 acertos no mesmo alvo abrem uma Ferida por 8 s. Um inimigo vira a presa da Caçada, com uma regra de abate: ataque básico, Q, E ou um quadrante da arena."],
+				["EFEITO", "Sede e combo", "Feridos levam +15,5% de dano (mais com Sede). Com 4 Feridas, o próximo golpe num ferido faz +35%. Matar a presa pela regra soma 1 de combo: +3,5% de dano, +1,2% de velocidade e ataques 1% mais rápidos por ponto, e devolve recarga."],
+				["CUSTO", "Fúria e Abstinência", "Só a presa conta: matá-la fora da regra arma Fúria por 10 s; errar de novo ou deixar a Fúria acabar perde o combo. Outros abates não punem. 8,5 s sem ferir faz a Sede cair; zerada, 5% mais lenta."],
 			])
 		"Crepuscular":
 			return _aura("Duas fases que se alternam e um Eclipse na virada.", [
@@ -167,14 +182,14 @@ static func spectrum(name: String) -> Dictionary:
 		"Avarento":
 			return _aura("Economia defensiva: guardar pesa, gastar explode.", [
 				["GATILHO", "Lastro", "Quanto mais pontos guardados em relação ao preço da loja, maior o Lastro."],
-				["EFEITO", "Cofre", "Lastro reduz o dano recebido (até 30%). Gastar pontos rompe o Cofre por 3,9 s: velocidade, sem peso e escudo. O Teleporte deixa 3 fragmentos que dão escudo curto."],
-				["CUSTO", "Peso", "Lastro alto te deixa até 15% mais lenta."],
+				["EFEITO", "Cofre", "Lastro reduz o dano recebido (até 35%). Gastar pontos na loja arma o Cofre; ao voltar à luta ele rompe por 5 s: chuva de moedas, velocidade, sem peso e escudo. O Teleporte deixa 3 fragmentos que dão escudo por 2,5 s."],
+				["CUSTO", "Peso", "Lastro alto te deixa até 10% mais lenta (menos nos níveis altos)."],
 			])
 		"Oportunista":
 			return _aura("Punição: ataque quando o inimigo se expõe.", [
 				["GATILHO", "Aberturas", "Acertar inimigos preparando ataque, se recuperando, atordoados ou prestes a atirar dá cargas; desviar de um ataque telegrafado com Teleporte dá 2."],
 				["EFEITO", "Golpe de Oportunidade", "Com 4 cargas, o próximo dano direto causa +62% do seu dano, atrasa o inimigo e devolve parte da recarga de Q/E."],
-				["CUSTO", "Janela", "12 s sem Abertura começa a perder cargas. Cartas, áreas persistentes e aliados não contam."],
+				["CUSTO", "Janela", "12 s sem Abertura começa a perder cargas. Itens, áreas persistentes e aliados não contam."],
 			])
 	return {}
 

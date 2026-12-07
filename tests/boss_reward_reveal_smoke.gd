@@ -41,6 +41,7 @@ func _run() -> void:
 	game.boss_dead = false
 	game.boss_hp_max = 1000.0
 	game.boss_hp = 1.0
+	game._boss_pacts().bosses_without_pact = RTBossPactController.OFFER_GUARANTEE_AFTER  # pacto garantido (gatilho 2026-11-27)
 	game._damage_boss(99999.0, "boss_reward_reveal_test")
 	# 2026-11: chefe nao concede mais cartas (vira escolha de pacto/evolucao).
 	_check(game.boss_reward_reveal.is_empty(), "boss_kill_still_reveals_cards")

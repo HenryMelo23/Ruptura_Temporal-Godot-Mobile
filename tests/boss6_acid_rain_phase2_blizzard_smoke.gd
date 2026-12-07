@@ -57,32 +57,24 @@ func _run() -> void:
 	game.boss_hp = 890.0
 	game.boss_pos = game.WORLD_SIZE * 0.5
 	game.boss_attacks.clear()
-	game.boss6_acid_poison_timer = 0.0
-	game._update_boss6_acid_rain(0.05)
-	_check(game.boss6_acid_rain_unlocked, "acid rain did not unlock below 90 percent")
-	_check(game.boss_attacks.size() >= game.BOSS6_ACID_RAIN_DROP_COUNT, "acid rain did not spawn 35 drops")
-	var rain_attack: Dictionary = game.boss_attacks[0]
-	rain_attack["target"] = game.player_pos
-	rain_attack["age"] = game.BOSS6_ACID_RAIN_WARNING
-	game.boss_attacks[0] = rain_attack
-	game._update_boss_attacks(0.02)
-	_check(game.boss6_acid_poison_timer > 0.0, "acid rain impact did not apply poison")
-	var hp_before_poison := int(game.player_hp)
-	game._update_boss6_acid_poison(1.05)
-	_check(game.player_hp < hp_before_poison, "acid poison did not tick damage")
+	# A Chuva Acida (com veneno) saiu; o acido do Boss 6 agora sao pocas
+	# (acid_bloom) que ferem por tique quem fica dentro.
+	game.boss6_lodarian_pools.clear()
+	game._add_boss6_acid_pool(game.player_pos)
+	_check(game.boss6_lodarian_pools.size() == 1, "acid pool was not created")
+	game.player_pos = Vector2(game.boss6_lodarian_pools[0]["pos"])
+	var hp_before_acid := int(game.player_hp)
+	game._update_boss6_lodarian_pools(0.3)
+	_check(game.player_hp < hp_before_acid, "acid pool did not tick damage")
 
 	game.current_phase = 2
 	game._reset_boss2_state()
-	game.phase2_ambient_blizzard_timer = 0.0
-	game._update_phase2_ambient_blizzard(0.02)
-	_check(game.phase2_ambient_blizzard_active > 0.0, "ambient phase 2 blizzard did not start")
-	_check(game._environment_player_slow_mult() <= game.PHASE2_AMBIENT_BLIZZARD_SLOW_MULT + 0.001, "ambient blizzard slow is not applied")
-	game._update_phase2_ambient_blizzard(0.12)
-	_check(not game.phase2_ambient_snowflakes.is_empty(), "ambient blizzard did not emit snowflakes")
+	# A nevasca ambiente da fase 2 saiu do jogo; a nevasca agora e so a
+	# ultimate do Boss 2 (coberta pelos smokes do Boss 2).
 
 	game.current_phase = 1
 	game.mode = "game"
-	game.boss_attacks = [{"kind": game.BOSS6_ABILITY_ACID_RAIN, "age": 0.0, "duration": 2.0}]
+	game.boss_attacks = [{"kind": "bubble", "age": 0.0, "duration": 2.0}]
 	game.boss_transition_waves = [{"pos": game.player_pos, "life": 1.0}]
 	game.boss_active = true
 	game.boss_dead = false
@@ -103,7 +95,7 @@ func _run() -> void:
 	game._spawn_wave()
 	_check(game.enemies.size() > enemies_before, "enemy spawning did not resume after phase advance")
 
-	print("BOSS6_ACID_RAIN_PHASE2_BLIZZARD_SMOKE_OK acid=true phase2_blizzard=true penguin_pass=true boss_cleanup=true")
+	print("BOSS6_ACID_RAIN_PHASE2_BLIZZARD_SMOKE_OK acid_pool=true penguin_pass=true boss_cleanup=true")
 	_cleanup()
 	for _i in range(4):
 		await process_frame

@@ -1,8 +1,11 @@
 extends RefCounted
 
+const FrostStacksPresentation = preload("res://scripts/presentation/frost_stacks_presentation.gd")
 const Gravity = preload("res://scripts/presentation/gravitante_vfx_presentation.gd")
 const Lightning = preload("res://scripts/presentation/lightning_presentation.gd")
 const Miasma = preload("res://scripts/presentation/boss3_miasma_presentation.gd")
+const CloneBurstFx = preload("res://scripts/presentation/boss3_clone_burst_presentation.gd")
+const VigilFx = preload("res://scripts/presentation/umbra_candle_vigil_presentation.gd")
 const BargainCapsule = preload("res://scripts/presentation/bargain_capsule_presentation.gd")
 const BossReward = preload("res://scripts/presentation/boss_reward_presentation.gd")
 const PrismaticaEvolution = preload("res://scripts/presentation/prismatica_evolution_presentation.gd")
@@ -10,11 +13,15 @@ const HenryFire = preload("res://scripts/presentation/henry_fire_presentation.gd
 const HenryBarometric = preload("res://scripts/presentation/henry_barometric_presentation.gd")
 const HenryColossus = preload("res://scripts/presentation/henry_colossus_presentation.gd")
 const ReactiveSurvivalCards = preload("res://scripts/presentation/reactive_survival_card_presentation.gd")
+const MomentumItems = preload("res://scripts/presentation/momentum_items_presentation.gd")
+const SkirmishItems = preload("res://scripts/presentation/skirmish_items_presentation.gd")
 const CardPowerFeedback = preload("res://scripts/presentation/card_power_feedback_presentation.gd")
 const Devorador = preload("res://scripts/presentation/devorador_destinos_presentation.gd")
 const LaceranteVfx = preload("res://scripts/presentation/lacerante_vfx_presentation.gd")
 const MerchantRiftPresentation = preload("res://scripts/presentation/merchant_rift_presentation.gd")
 const MistGuidePresentation = preload("res://scripts/presentation/mist_guide_presentation.gd")
+const ChronoFx = preload("res://scripts/presentation/chrono_corruption_presentation.gd")
+const BossInterferenceFx = preload("res://scripts/presentation/boss_interference_presentation.gd")
 const ADVANCED_WORLD_CHANNELS: Array[String] = []
 
 # Draws through the main CanvasItem; state stays on the host during migration.
@@ -158,10 +165,13 @@ static func _draw_game(game: Node2D, viewport: Vector2) -> void :
 	camera += game._screen_shake_offset()
 	RTExecutionCamera.apply(game, viewport, camera)
 	RTRewindCamera.apply(game, viewport, camera)
+	RTAcorrentadaParryCamera.apply(game, viewport, camera)
 	RTDeathCamera.apply(game, viewport, camera)
 	RTRationalVfx.apply(game, viewport, camera)
 	Lightning.begin_frame(game, camera)
-	var map_texture = null if game._merchant_dimension().active else game._current_map_texture()
+	# Oficina do Mercador: nada do mundo da fase e desenhado no chao dela.
+	var phase_world: bool = not game._merchant_dimension().seals_phase_world()
+	var map_texture = null if not phase_world else game._current_map_texture()
 	if RTFrameProfiler.skipped("map"):
 		map_texture = null
 	if map_texture:
@@ -194,11 +204,11 @@ static func _draw_game(game: Node2D, viewport: Vector2) -> void :
 	game._draw_event_alert_world(camera, viewport)
 	# Dentro da oficina a fenda de origem ficaria desenhada por cima do chao,
 	# em coordenadas de um mundo que nao esta mais carregado.
-	if not game._merchant_dimension().active:
+	if phase_world:
 		MerchantRiftPresentation.draw_world(game, camera, viewport)
-	game._draw_boss6_necro_erosion(camera)
-	game._draw_phase5_transmute_particles(camera)
-	RTUmbraTransmuteVfx.draw_floor(game, camera)
+		game._draw_boss6_necro_erosion(camera)
+		game._draw_phase5_transmute_particles(camera)
+		RTUmbraTransmuteVfx.draw_floor(game, camera)
 	if game.vfx_director:
 		game.vfx_director.draw_floor_effects(game, camera)
 
@@ -241,7 +251,7 @@ static func _draw_game(game: Node2D, viewport: Vector2) -> void :
 				game.draw_circle(p_pos, r, c)
 
 	RTFrameProfiler.mark("dm_floor_misc")
-	if game.boss1_rain_active and game.weather_kind == "rain":
+	if game.boss1_rain_active and game.weather_kind == "rain" and phase_world:
 		game._draw_rain_puddles(camera)
 	game.RangedAttackRange.draw_range_indicator(game, camera)
 	RTLaceranteExecutionVfx.draw_reach_indicator(game, camera)
@@ -272,35 +282,13 @@ static func _draw_game(game: Node2D, viewport: Vector2) -> void :
 		game.vfx_director.draw_world_vfx(game, camera)
 	RTFrameProfiler.mark("dm_henry_net_director")
 	LaceranteVfx.draw_blood_spurts(game, camera)
-	game._draw_parasite_spit_zones(camera)
-	game._draw_phase6_pustule_pools(camera)
-	game._draw_phase7_ember_patches(camera)
-	# Na oficina do Mercador o mundo da fase nao esta carregado: nada do Sertao/Cripta.
-	if not game._merchant_dimension().active and game.current_phase == RTSertaoController.PHASE:
-		RTSertaoPresentation.draw_ground(game, camera)
-	if not game._merchant_dimension().active and game.current_phase == RTCriptaController.PHASE:
-		RTCriptaPresentation.draw_ground(game, camera)
-	if not game._merchant_dimension().active and game.current_phase == RTBaileController.PHASE:
-		RTBailePresentation.draw_ground(game, camera)
+	if phase_world:
+		_draw_phase_world_ground(game, camera)
 	else:
 		RTBaileCrowdPresentation.hide(game)
-	game._draw_boss7_flame_waves(camera)
-	game._draw_boss7_ultimate(camera)
-	game._draw_boss7_ground_indicators(camera)
-	game._draw_boss2_environment(camera)
-	game._draw_phase3_environment(camera)
-	game._draw_phase4_environment(camera)
-	game._draw_phase5_environment(camera)
-	if game.boss1_rain_active and game.current_phase == 2:
-		game._draw_weather_precipitation(camera)
 	RTFrameProfiler.mark("dm_env")
-	game._draw_boss_attacks(camera)
+	RTMapEdgeFramePresentation.draw_world(game, camera, viewport)
 	RTBossPactPresentation.draw_world(game, camera)
-	game._draw_boss6_miasma_ultimate(camera)
-	game._draw_boss3_faith_link(camera)
-	game._draw_boss1_rewind_world(camera)
-	game._draw_network_rewind_visuals(camera)
-	_draw_bargain_capsule(game, camera)
 	RTFrameProfiler.mark("dm_boss_attacks")
 	for orb in game.heal_orbs:
 		if not is_world_point_visible(Vector2(orb.get("pos", Vector2.ZERO)), camera, viewport):
@@ -314,29 +302,28 @@ static func _draw_game(game: Node2D, viewport: Vector2) -> void :
 		if String(orb.get("kind", "heal")) == game.ENEMY_POINT_ORB_KIND:
 			_draw_enemy_point_orb(game, orb, camera)
 			continue
-		var orb_pos: Vector2 = Vector2(orb.get("pos", Vector2.ZERO)) - camera
-		if String(orb.get("kind", "heal")) == "voraz_hunger":
-			var pulse: float = 0.5 + sin(game.time_alive * 8.0 + orb_pos.x) * 0.5
-			game.draw_circle(orb_pos, 8.0 + pulse * 3.0, Color(0.68, 0.02, 0.03, 0.84))
-			game.draw_arc(orb_pos, 13.0 + pulse * 3.0, - game.time_alive * 2.8, TAU - game.time_alive * 2.8, 20, Color(1.0, 0.34, 0.08, 0.56), 2.0)
-		else:
-			game.draw_circle(orb_pos, 15, Color(0.25, 1.0, 0.42, 0.78))
-			game.draw_arc(orb_pos, 22, 0, TAU, 32, Color(0.65, 1.0, 0.75, 0.65), 2)
+		RTHealOrbPresentation.draw(game, orb, camera)
 	RTFrameProfiler.mark("dm_orbs")
-	game._draw_larapio_ultimate_portals(camera)
-	RTLarapioPresentation.draw_world(game, camera)
-	RTSuturerThreatPresentation.draw_world(game, camera)
-	game._draw_larapio_coin_drops(camera)
-	game._draw_arauto_card_drops(camera)
-	game._draw_arauto_evolution_fragment(camera)
+	if phase_world:
+		game._draw_larapio_ultimate_portals(camera)
+		RTLarapioPresentation.draw_world(game, camera)
+		RTSuturerThreatPresentation.draw_world(game, camera)
+		ChronoFx.draw_world(game, camera)
+		BossInterferenceFx.draw_world(game, camera)
+		game._draw_larapio_coin_drops(camera)
+		game._draw_arauto_card_drops(camera)
+		game._draw_arauto_evolution_fragment(camera)
+	RTMerchantDimensionPresentation.draw_mission_world(game, camera)
+	RTBossDnaFx.draw_ground(game, camera)
 	game._draw_aura_world(camera)
 	game._draw_remote_aura_world(camera)
 	game._draw_devorador_world(camera)
 	game._draw_common_card_world(camera)
 	game._draw_rare_card_world(camera)
-	game._draw_arauto(camera)
-	RTArautoThreatPresentation.draw_world(game, camera)
-	game._draw_crepuscular_arauto_cracks(camera)
+	if phase_world:
+		game._draw_arauto(camera)
+		RTArautoThreatPresentation.draw_world(game, camera)
+		game._draw_crepuscular_arauto_cracks(camera)
 	RTGravitanteMassVfx.draw_ground(game, camera)
 	Gravity.orbitals(game, camera, true)
 	RTFrameProfiler.mark("d_map_floor_world")
@@ -348,13 +335,13 @@ static func _draw_game(game: Node2D, viewport: Vector2) -> void :
 	game._draw_projectiles(camera)
 	RTSuturerThreatPresentation.draw_over(game, camera)
 	RTFrameProfiler.mark("d_projectiles")
-	game._draw_boss3_miasma_clones(camera)
-	if game.current_phase != 6:
-		game._draw_boss_world(camera)
-		game._draw_crepuscular_boss_cracks(camera)
-	RTUmbraTransmuteVfx.draw_front(game, camera)
-	if game.current_phase == 5:
+	if phase_world:
+		game._draw_boss3_miasma_clones(camera)
+	if phase_world:
+		RTUmbraTransmuteVfx.draw_front(game, camera)
+	if game.current_phase == 5 and phase_world:
 		RTUmbraNecrosePresentation.draw_front(game, camera)
+		VigilFx.draw_front(game, camera)
 	if game.mode == RTUmbraIntro.MODE:
 		RTUmbraIntroPresentation.draw_world(game, camera)
 	if not game._merchant_dimension().active and game.current_phase == RTSertaoController.PHASE:
@@ -367,23 +354,26 @@ static func _draw_game(game: Node2D, viewport: Vector2) -> void :
 		game._draw_parasite_marks(camera)
 		game._draw_parasite_foreground(camera)
 		RTParasiticaPresentation.draw_world(game, camera)
-	if not game.phase_fragment.is_empty():
+	if not game.phase_fragment.is_empty() and phase_world:
 		game._draw_phase_fragment(camera)
 	RTDimensionRupturePresentation.draw_world(game, camera)
 	game._draw_team_revival_world(camera)
 	if not game.online_local_spectator:
 		game._draw_companions(camera)
-		game._draw_boss6_fossil_echo(camera)
+		if phase_world:
+			game._draw_boss6_fossil_echo(camera)
 		if not RTDeathCamera.active(game) and not RTLaceranteExecutionVfx.hides_player(game) and not RTUmbraIntroPresentation.hides_player(game) and not RTCriptaPresentation.hides_player(game):
 			game._draw_player(camera)
 			RTParasiticaPresentation.draw_symbiote(game, camera)
-			_draw_frost_stacks(game, camera)
+			FrostStacksPresentation.draw(game, camera)
 	RTLaceranteExecutionVfx.draw_world(game, camera)
 	BossReward.draw(game, camera)
-	if game.current_phase == 6:
+	game._draw_phantom_player(camera)
+	# Boss pesado: sempre por cima dos jogadores (local e remotos).
+	if phase_world:
 		game._draw_boss_world(camera)
 		game._draw_crepuscular_boss_cracks(camera)
-	game._draw_phantom_player(camera)
+	RTPropheticRewindPresentation.draw_world(game, camera)
 	Devorador.draw_foreground(game, camera)
 	Gravity.orbitals(game, camera, false)
 	RTGravitanteMassVfx.draw_front(game, camera)
@@ -392,15 +382,21 @@ static func _draw_game(game: Node2D, viewport: Vector2) -> void :
 	if not RTFrameProfiler.skipped("effects"):
 		game._draw_effects(camera)
 	RTFrameProfiler.mark("d_effects")
-	if game.boss1_rain_active and game.current_phase != 2:
+	if game.boss1_rain_active and game.current_phase != 2 and phase_world:
 		game._draw_weather_precipitation(camera)
 	if game.boss1_rewind_sequence.is_empty() and (game.mode == "game" or game.mode == "shop_countdown" or game.mode == "boss_call" or game.mode == "pause_countdown"):
 		game._draw_ground_target_preview(viewport, camera)
-	if not game._boss3_miasma_qte_active():
+	if not game._boss3_miasma_qte_active() and phase_world:
 		game._draw_boss3_miasma_overlay(viewport, camera)
-	if game._is_umbra_miasma_active():
+	if phase_world and game.current_phase == 3:
+		CloneBurstFx.draw(game, camera)
+	if game._is_umbra_miasma_active() and phase_world:
 		game._draw_umbra_miasma_overlay(viewport, camera)
-	game._draw_apolo_phase5_exhibition_world(camera)
+	if phase_world:
+		ChronoFx.draw_screen(game, viewport, camera)
+		BossInterferenceFx.draw_screen(game, viewport, camera)
+	if phase_world:
+		game._draw_apolo_phase5_exhibition_world(camera)
 	if not game._merchant_dimension().active and game.current_phase == RTSertaoController.PHASE:
 		RTSertaoPresentation.draw_screen(game, viewport, camera)
 	if not game._merchant_dimension().active and game.current_phase == RTCriptaController.PHASE:
@@ -410,9 +406,12 @@ static func _draw_game(game: Node2D, viewport: Vector2) -> void :
 	Lightning.end_frame(game)
 	HenryFire.draw_entrance(game, camera, viewport)
 	RTWorldLighting.draw_screen(game, viewport, game.PhaseMapPresentation.surface_for(game))
-	RTUmbraTransmuteVfx.draw_screen(game, viewport)
-	if game.current_phase == 5:
+	if phase_world:
+		RTUmbraTransmuteVfx.draw_screen(game, viewport)
+	if game.current_phase == 5 and phase_world:
 		RTUmbraNecrosePresentation.draw_screen(game, viewport)
+		VigilFx.draw_screen(game, viewport)
+	RTPropheticRewindPresentation.draw_screen(game, viewport)
 	RTMerchantDimensionPresentation.draw_overlay(game, viewport)
 	if game.preview_capture_mode:
 		return
@@ -422,6 +421,8 @@ static func _draw_game(game: Node2D, viewport: Vector2) -> void :
 		return
 	RTBossPactPresentation.draw_darkness(game, camera, viewport)
 	MistGuidePresentation.draw_overlay(game, camera, viewport)
+	RTMapEdgeFramePresentation.draw_overlay(game, camera, viewport)
+	RTHealOrbPresentation.draw_overlay(game, camera, viewport)
 	var execution_focus: bool = RTExecutionCamera.active(game)
 	if execution_focus:
 		RTExecutionCamera.draw_overlay(game, viewport)
@@ -430,6 +431,7 @@ static func _draw_game(game: Node2D, viewport: Vector2) -> void :
 		# Cinematica da Crono-Ruptura: sem HUD; relogio e tela em espaco de tela.
 		RTRewindCamera.draw_overlay(game, viewport, camera)
 		return
+	RTAcorrentadaParryCamera.draw_overlay(game, viewport)
 	if RTDeathCamera.active(game):
 		# Na morte, o corpo e o mundo congelando sao a leitura principal. O HUD
 		# reaparece somente depois, na evolucao dos espectros.
@@ -713,6 +715,9 @@ static func _draw_common_card_world(game: Node2D, camera: Vector2) -> void :
 		game.draw_arc(anchor_pos, radius, t * 1.4, TAU + t * 1.4, 72, Color(0.34, 1.0, 0.66, 0.42 * ancora_world_ratio), 2.4)
 		game.draw_circle(anchor_pos, 13.0 + sin(t * 7.0) * 2.0, Color(0.34, 1.0, 0.66, 0.48 * ancora_world_ratio))
 	ReactiveSurvivalCards.draw(game, camera)
+	MomentumItems.draw(game, camera)
+	SkirmishItems.draw(game, camera)
+	game.coletora_scythe_fx.draw(game, camera)
 
 
 static func _draw_rare_card_world(game: Node2D, camera: Vector2) -> void :
@@ -1344,9 +1349,9 @@ static func _draw_arauto_card_drops(game: Node2D, camera: Vector2) -> void :
 			var arrow := PackedVector2Array([arrow_tip, arrow_tip + Vector2(-7.0, -10.0), arrow_tip + Vector2(7.0, -10.0)])
 			game.draw_colored_polygon(arrow, Color(owner_color.r, owner_color.g, owner_color.b, alpha))
 			game._draw_centered(owner_name, p + Vector2(0.0, -58.0 + bob), 12, Color(owner_color.r, owner_color.g, owner_color.b, alpha))
-			game._draw_centered("SUA CARTA" if game._reward_owned_by_local(drop) else "RESERVADA", p + Vector2(0, 42 + bob), 10, Color(owner_color.r, owner_color.g, owner_color.b, 0.9 * alpha))
+			game._draw_centered("SEU ITEM" if game._reward_owned_by_local(drop) else "RESERVADA", p + Vector2(0, 42 + bob), 10, Color(owner_color.r, owner_color.g, owner_color.b, 0.9 * alpha))
 		else:
-			game._draw_centered("CARTA", p + Vector2(0, 42 + bob), 10, Color(0.88, 0.96, 1.0, 0.86 * alpha))
+			game._draw_centered("ITEM", p + Vector2(0, 42 + bob), 10, Color(0.88, 0.96, 1.0, 0.86 * alpha))
 
 
 static func _draw_arauto_evolution_fragment(game: Node2D, camera: Vector2) -> void :
@@ -2017,27 +2022,6 @@ static func _draw_canonical_network_ability(game: Node2D, visual: Dictionary, ca
 	_restore_canonical_context(game, previous)
 
 
-## Geada do Sineiro: cristais em volta do corpo, um por carga, e um halo
-## frio que fecha conforme o congelamento se aproxima.
-static func _draw_frost_stacks(game: Node2D, camera: Vector2) -> void:
-	var stacks: int = int(game.player_frost_stacks)
-	if stacks <= 0:
-		return
-	var center: Vector2 = game.player_pos - camera
-	var t: float = float(game.time_alive)
-	var ratio: float = clampf(float(stacks) / float(game.FROST_MAX_STACKS), 0.0, 1.0)
-	var chill := Color(0.58, 0.9, 1.0, 0.30 + 0.35 * ratio)
-	game.draw_arc(center, 30.0 - 4.0 * ratio, 0.0, TAU, 26, Color(chill.r, chill.g, chill.b, chill.a * 0.5), 1.6, true)
-	for i in range(stacks):
-		var ang: float = t * 1.5 + float(i) * TAU / float(maxi(1, stacks))
-		var at: Vector2 = center + Vector2.from_angle(ang) * (26.0 + sin(t * 3.0 + float(i)) * 2.0) + Vector2(0.0, -18.0)
-		var up: Vector2 = Vector2.from_angle(ang - PI * 0.5) * 7.0
-		var side: Vector2 = Vector2.from_angle(ang) * 3.4
-		var shard := PackedVector2Array([at + up, at + side, at - up * 0.55, at - side])
-		game.draw_colored_polygon(shard, Color(0.72, 0.95, 1.0, 0.86))
-		game.draw_polyline(PackedVector2Array([shard[0], shard[1], shard[2], shard[3], shard[0]]), Color(1.0, 1.0, 1.0, 0.9), 1.0, true)
-
-
 static func _draw_henry_ability_vfx(game: Node2D, camera: Vector2) -> void:
 	HenryBarometric.draw_local(game, camera, game.henry_barometric_ability_controller)
 	HenryColossus.draw_local(game, camera, game.henry_colossus_ability_controller)
@@ -2418,9 +2402,10 @@ static func _draw_network_teleport_replica(game: Node2D, visual: Dictionary, cam
 
 static func _draw_secondary_eletrica(game: Node2D, secondary: Dictionary, camera: Vector2) -> void :
 	var active_time = float(secondary.get("active_time", 0.0))
-	var ring_radius = game._secondary_eletrica_radius(active_time)
+	var ring_radius = preload("res://scripts/systems/abilities/eletrica_storm_field.gd").ring_radius(game, active_time, secondary)
 	var center_world = Vector2(secondary.get("center", game.player_pos))
 	var center = center_world - camera
+	preload("res://scripts/presentation/eletrica_storm_presentation.gd").draw(game, secondary, camera)
 
 
 	var shock_age: float = game.time_alive - float(secondary.get("last_shock_time", -999.0))
@@ -3278,6 +3263,8 @@ static func _draw_projectiles(game: Node2D, camera: Vector2) -> void :
 			game.draw_line(pos - dir * 44.0, pos, Color(0.04, 0.13, 0.24, 0.64), 9.0)
 			game.draw_line(pos - dir * 34.0, pos, Color(0.35, 0.88, 1.0, 0.56), 4.0)
 			game.Boss2VFX.crystal(game, pos, dir, 15.0)
+		elif bullet.get("type") == "boss2_frost_chip":
+			game.Boss2VFX.frost_chip(game, bullet["pos"] - camera, bullet["dir"])
 		else:
 			var t = 0.5 + sin(float(bullet["phase"])) * 0.5
 			var c = Color(0.45 + t * 0.28, 0.42, 0.5 + t * 0.5)
@@ -3380,3 +3367,34 @@ static func _draw_teleport_preview(game: Node2D, viewport: Vector2, camera: Vect
 		game.draw_arc(a, 18.0, - game.time_alive * 3.0, TAU - game.time_alive * 3.0, 36, Color(0.25, 0.95, 1.0, 0.44), 2.0)
 	game.draw_circle(b, 28, Color(0.05, 0.85, 1.0, 0.22))
 	game.draw_arc(b, 34, 0, TAU, 48, Color(0.8, 0.15, 1.0, 0.88), 4)
+
+
+## Chao do mundo da fase (hazards, ambientes, ataques de chefe, capsula). Fora
+## da oficina do Mercador apenas: la dentro o mundo da fase nao esta carregado.
+static func _draw_phase_world_ground(game: Node2D, camera: Vector2) -> void:
+	game._draw_parasite_spit_zones(camera)
+	game._draw_phase6_pustule_pools(camera)
+	game._draw_phase7_ember_patches(camera)
+	if game.current_phase == RTSertaoController.PHASE:
+		RTSertaoPresentation.draw_ground(game, camera)
+	if game.current_phase == RTCriptaController.PHASE:
+		RTCriptaPresentation.draw_ground(game, camera)
+	if game.current_phase == RTBaileController.PHASE:
+		RTBailePresentation.draw_ground(game, camera)
+	else:
+		RTBaileCrowdPresentation.hide(game)
+	game._draw_boss7_flame_waves(camera)
+	game._draw_boss7_ultimate(camera)
+	game._draw_boss7_ground_indicators(camera)
+	game._draw_boss2_environment(camera)
+	game._draw_phase3_environment(camera)
+	game._draw_phase4_environment(camera)
+	game._draw_phase5_environment(camera)
+	if game.boss1_rain_active and game.current_phase == 2:
+		game._draw_weather_precipitation(camera)
+	game._draw_boss_attacks(camera)
+	game._draw_boss6_miasma_ultimate(camera)
+	game._draw_boss3_faith_link(camera)
+	game._draw_boss1_rewind_world(camera)
+	game._draw_network_rewind_visuals(camera)
+	_draw_bargain_capsule(game, camera)

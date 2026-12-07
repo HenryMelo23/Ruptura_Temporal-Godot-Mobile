@@ -1,14 +1,14 @@
 {
-  "version": "2.1.3",
-  "version_code": 27300,
-  "filename": "ruptura_temporal_mobile_2.1.3.apk",
-  "sha256": "66f86851181acc85027dd9d1c10986e7de39c061c38e0fd619f1091809d47c24",
-  "size": 984796116,
+  "version": "2.1.8",
+  "version_code": 27800,
+  "filename": "ruptura_temporal_mobile_2.1.8.apk",
+  "sha256": "611eb4c83db8b1ea827f8519eed481380a1e1eee5df2a8cf62e52c822c67ae00",
+  "size": 1010584825,
   "notes": [
-    "Sertao, Cripta de Seda e Bailao da Dona Boleta entram no ciclo de farm.",
-    "Multiplayer sincroniza as fases 8 a 10, escolhas de manifestacao e loja em equipe.",
-    "Corrigidos o pacote de rede da fase 10 e o encerramento da Lagartona."
+    "Novos desbloqueios, desafios, auras e regras de progressao integrados ao catalogo.",
+    "Correcoes de estabilidade, encerramento de recursos e sincronizacao multiplayer.",
+    "Atualizacao obrigatoria para manter o cliente compativel com as salas 2.1.8."
   ],
   "mandatory": true,
-  "published_at": "2026-11-22T18:10:08Z"
+  "published_at": "2026-12-04T20:41:35Z"
 }

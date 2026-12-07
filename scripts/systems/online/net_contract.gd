@@ -14,15 +14,19 @@ const DEDICATED_SERVER_NET_FPS: = 120
 const INTERPOLATION_SHARPNESS: = 30.0
 const EXTRAPOLATION_LIMIT: = 0.06
 const SNAP_DISTANCE: = 360.0
-const ENEMY_STRIDE: = 73
-const PREVIOUS_ENEMY_STRIDE: = 71
+const ENEMY_STRIDE: = 84
+const PREVIOUS_ENEMY_STRIDE: = 73
+const LEGACY_PHASE3_ENEMY_STRIDE: = 71
 const LEGACY_EXTENDED_ENEMY_STRIDE: = 65
 const PREVIOUS_LARAPIO_ENEMY_STRIDE: = 53
 const LEGACY_ENEMY_STRIDE: = 34
-const ENEMY_SNAPSHOT_SCHEMA: = 4.0
-const PREVIOUS_ENEMY_SNAPSHOT_SCHEMA: = 3.0
+const ENEMY_SNAPSHOT_SCHEMA: = 5.0
+const PREVIOUS_ENEMY_SNAPSHOT_SCHEMA: = 4.0
+const LEGACY_PHASE3_ENEMY_SNAPSHOT_SCHEMA: = 3.0
 const LEGACY_EXTENDED_ENEMY_SNAPSHOT_SCHEMA: = 2.0
 const ELECTRIC_SOURCE_TAGS: = ["", "atk", "skill_q", "skill_e", "skill_shift"]
+const ENEMY_VISUAL_FIELDS: = ["chrono", "chrono_scale", "chrono_lift", "pustule_spit_cd", "pustule_spit_flash", "shoot_cd", "eel_attack_flash", "eel_emerged_at", "chrono_since", "chrono_fervor_until", "chrono_eel_buff"]
+const ENEMY_VISUAL_DEFAULTS: = [0.0, 1.0, 0.0, 0.0, 0.0, 0.0, 0.0, -INF, 0.0, 0.0, 0.0]
 const UID_CHUNK_MASK: = 65535
 const BULLET_STRIDE: = 11
 const WORLD_CHUNK_PAYLOAD_BYTES: = 900
@@ -261,6 +265,8 @@ static func pack_enemies(enemies: Array, enemy_types: Array, default_enemy_type:
 		var type_wire_id: int = enemy_type_wire_id(String(enemy.get("type", default_enemy_type)))
 		packed[offset + 71] = float(type_wire_id & UID_CHUNK_MASK)
 		packed[offset + 72] = float((type_wire_id >> 16) & UID_CHUNK_MASK)
+		for visual_index in range(ENEMY_VISUAL_FIELDS.size()):
+			packed[offset + 73 + visual_index] = float(enemy.get(ENEMY_VISUAL_FIELDS[visual_index], ENEMY_VISUAL_DEFAULTS[visual_index]))
 		offset += ENEMY_STRIDE
 	return packed
 
@@ -272,11 +278,14 @@ static func unpack_enemy_snapshot(snapshot_data, existing_by_uid: Dictionary, en
 		var stride: int = 0
 		var has_current_schema: bool = packed.size() >= ENEMY_STRIDE and packed.size() % ENEMY_STRIDE == 0 and is_equal_approx(packed[53], ENEMY_SNAPSHOT_SCHEMA)
 		var has_previous_schema: bool = packed.size() >= PREVIOUS_ENEMY_STRIDE and packed.size() % PREVIOUS_ENEMY_STRIDE == 0 and is_equal_approx(packed[53], PREVIOUS_ENEMY_SNAPSHOT_SCHEMA)
+		var has_legacy_phase3_schema: bool = packed.size() >= LEGACY_PHASE3_ENEMY_STRIDE and packed.size() % LEGACY_PHASE3_ENEMY_STRIDE == 0 and is_equal_approx(packed[53], LEGACY_PHASE3_ENEMY_SNAPSHOT_SCHEMA)
 		var has_legacy_extended_schema: bool = packed.size() >= LEGACY_EXTENDED_ENEMY_STRIDE and packed.size() % LEGACY_EXTENDED_ENEMY_STRIDE == 0 and is_equal_approx(packed[53], LEGACY_EXTENDED_ENEMY_SNAPSHOT_SCHEMA)
 		if has_current_schema:
 			stride = ENEMY_STRIDE
 		elif has_previous_schema:
 			stride = PREVIOUS_ENEMY_STRIDE
+		elif has_legacy_phase3_schema:
+			stride = LEGACY_PHASE3_ENEMY_STRIDE
 		elif has_legacy_extended_schema:
 			stride = LEGACY_EXTENDED_ENEMY_STRIDE
 		elif packed.size() % PREVIOUS_LARAPIO_ENEMY_STRIDE == 0:
@@ -286,7 +295,7 @@ static func unpack_enemy_snapshot(snapshot_data, existing_by_uid: Dictionary, en
 		if stride <= 0:
 			return next_enemies
 		var enemy_type_by_wire_id: Dictionary = {}
-		if stride == ENEMY_STRIDE:
+		if stride >= PREVIOUS_ENEMY_STRIDE:
 			for enemy_type_value in enemy_types:
 				var known_type: String = String(enemy_type_value)
 				enemy_type_by_wire_id[enemy_type_wire_id(known_type)] = known_type
@@ -295,7 +304,7 @@ static func unpack_enemy_snapshot(snapshot_data, existing_by_uid: Dictionary, en
 			var incoming_pos: = Vector2(packed[offset + 3], packed[offset + 4])
 			var type_index: = clampi(int(packed[offset + 2]), 0, enemy_types.size() - 1)
 			var incoming_type: String = String(enemy_types[type_index]) if not enemy_types.is_empty() else default_enemy_type
-			if stride == ENEMY_STRIDE:
+			if stride >= PREVIOUS_ENEMY_STRIDE:
 				var incoming_type_wire_id: int = int(packed[offset + 71]) | (int(packed[offset + 72]) << 16)
 				incoming_type = String(enemy_type_by_wire_id.get(incoming_type_wire_id, incoming_type))
 			var previous: Dictionary = existing_by_uid.get(uid, {})
@@ -369,12 +378,15 @@ static func unpack_enemy_snapshot(snapshot_data, existing_by_uid: Dictionary, en
 				enemy["lodario_jump_to"] = Vector2(packed[offset + 61], packed[offset + 62])
 				enemy["lodario_jump_duration"] = packed[offset + 63]
 				enemy["lodario_lunge_active"] = packed[offset + 64] > 0.5
-			if stride >= PREVIOUS_ENEMY_STRIDE and offset + 70 < packed.size():
+			if stride >= LEGACY_PHASE3_ENEMY_STRIDE and offset + 70 < packed.size():
 				enemy["phase3_surge_timer"] = packed[offset + 65]
 				enemy["phase3_chant_prepare"] = packed[offset + 66]
 				enemy["phase3_chant_target"] = Vector2(packed[offset + 67], packed[offset + 68])
 				enemy["phase3_relic_pulse"] = packed[offset + 69]
 				enemy["phase3_fervor_timer"] = packed[offset + 70]
+			if stride == ENEMY_STRIDE and offset + 83 < packed.size():
+				for visual_index in range(ENEMY_VISUAL_FIELDS.size()):
+					enemy[ENEMY_VISUAL_FIELDS[visual_index]] = packed[offset + 73 + visual_index]
 			next_enemies.append(enemy)
 		return next_enemies
 	if snapshot_data is Array:

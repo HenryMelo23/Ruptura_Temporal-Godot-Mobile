@@ -28,7 +28,8 @@ func _run() -> void:
 	game._ensure_card_unlock_defaults()
 
 	_check(bool(game.unlocked_manifestation_ids.get("eletrica", false)), "eletrica default missing")
-	_check(bool(game.unlocked_spectrum_ids.get("impulsiva", false)), "impulsiva default missing")
+	# 04/12: o jogo comeca sem espectro; a Impulsiva vem do primeiro desafio.
+	_check(not bool(game.unlocked_spectrum_ids.get("impulsiva", false)), "impulsiva should start locked")
 	_check(not bool(game.unlocked_manifestation_ids.get("lacerante", false)), "lacerante should start locked")
 	_check(not bool(game.unlocked_spectrum_ids.get("racional", false)), "racional should start locked")
 

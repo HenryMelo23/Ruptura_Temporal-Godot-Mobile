@@ -1,13 +1,13 @@
 extends SceneTree
 
 var game: Node
+var failures: Array[String] = []
 
 
 func _check(condition: bool, message: String) -> void:
 	if condition:
 		return
-	push_error("ENEMY_ESCALATION_RECONSTITUTION_FAIL " + message)
-	quit(1)
+	failures.append(message)
 
 
 func _initialize() -> void:
@@ -26,8 +26,8 @@ func _run() -> void:
 	_check(is_equal_approx(game.SHIELD_REFLECTOR_SPAWN_TIME, game.PHASE1_SHIELD_CRYSTAL_UNLOCK_TIME), "briguer shield spawn is not tied to the phase 1 shield/crystal gate")
 	game.catalog_tab = 1
 	var enemy_catalog: Array = game._catalog_items()
-	_check(enemy_catalog.any(func(item): return String(item.get("name", "")) == "Rebobinador" and String(item.get("desc", "")).find("15 minutos") >= 0), "enemy catalog does not explain rebobinador")
-	_check(enemy_catalog.any(func(item): return String(item.get("name", "")) == "Briguer Escudeiro" and String(item.get("desc", "")).find("9 minutos") >= 0), "enemy catalog does not explain briguer shield")
+	_check(enemy_catalog.any(func(item): return String(item.get("id", "")) == "rebobinador" and String(item.get("mechanics", "")).find("15 minutos") >= 0), "enemy catalog does not explain rebobinador")
+	_check(enemy_catalog.any(func(item): return String(item.get("id", "")) == "briguer_escudeiro" and String(item.get("mechanics", "")).find("9 minutos") >= 0), "enemy catalog does not explain briguer shield")
 
 	game.time_alive = game.ANOMALIA_ESPREITADOR_TIME
 	var early_stalker: Dictionary = game._stalker_profile()
@@ -100,5 +100,16 @@ func _run() -> void:
 	_check(arauto_damage > 100.0, "Arauto did not receive manifestation/aura passive damage path")
 	_check(float(game.arauto.get("aura_null", 0.0)) > 0.0, "Arauto did not receive Nula passive marker")
 
+	game.mode = "menu"
+	game._cleanup_runtime_resources()
+	root.remove_child(game)
+	game.free()
+	game = null
+	await process_frame
+	if not failures.is_empty():
+		for failure in failures:
+			printerr("ENEMY_ESCALATION_RECONSTITUTION_FAIL " + failure)
+		quit(1)
+		return
 	print("ENEMY_ESCALATION_RECONSTITUTION_SMOKE_OK tp=350 spawn_gates=true stalker=true damage=true larapio_stone=true reconstitute_once=true no_rebob_chain=true arauto_passive=true")
 	quit(0)

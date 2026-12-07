@@ -85,14 +85,16 @@ func _run() -> void:
 		_expect(game._frozen_player_frame_index() == int(sample[1]), "freeze_sequence_wrong_at_%.2f" % float(sample[0]))
 		_expect(game._player_texture() == frozen_frames[int(sample[1])], "freeze_texture_wrong_at_%.2f" % float(sample[0]))
 
-	game.player_pos = game.WORLD_SIZE * 0.5 + Vector2(360, 0)
+	# O vento puxa para o centro da luta (boss2_wind_center), nao do mapa.
+	var wind_center: Vector2 = game.experimental_phase_controller.boss2_wind_center()
+	game.player_pos = wind_center + Vector2(360, 0)
 	game.touch_move = Vector2.ZERO
 	game.move_touch_index = -1
 	game.boss2_ultimate_wind_active = 1.0
 	var before: Vector2 = game.player_pos
 	game._update_boss2_ultimate_wind(0.20)
-	_expect(game.player_pos.x < before.x, "wind_did_not_blow_to_map_center")
-	_expect(game.player_pos.distance_to(game.WORLD_SIZE * 0.5) < before.distance_to(game.WORLD_SIZE * 0.5), "wind_increased_center_distance")
+	_expect(game.player_pos.x < before.x, "wind_did_not_blow_to_fight_center")
+	_expect(game.player_pos.distance_to(wind_center) < before.distance_to(wind_center), "wind_increased_center_distance")
 
 	game._reset_boss2_state()
 	game._start_boss2_ultimate()
@@ -111,7 +113,7 @@ func _run() -> void:
 	game._end_boss2_ultimate()
 	_expect(not game.nevasca_audio_player.playing, "nevasca_audio_did_not_stop")
 
-	print("BOSS2_FREEZE_WIND_AUDIO_OK center_wind=true freeze_frames=1-2-1-2-1 steps_loop=true nevasca_loop=true freeze_sfx=true")
+	print("BOSS2_FREEZE_WIND_AUDIO_OK fight_center_wind=true freeze_frames=1-2-1-2-1 steps_loop=true nevasca_loop=true freeze_sfx=true")
 	_cleanup_game()
 	for i in range(4):
 		await process_frame

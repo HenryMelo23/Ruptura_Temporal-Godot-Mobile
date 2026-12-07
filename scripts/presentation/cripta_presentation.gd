@@ -94,6 +94,8 @@ static func enemy_texture(game: Node, enemy: Dictionary) -> Texture2D:
 static func boss_texture(game: Node) -> Texture2D:
 	var info: Array = game.boss9_controller.frame_info()
 	var t := tex("%s_%d" % [String(info[0]), int(info[1]) % 4])
+	if t == null and info.size() >= 4:
+		t = tex("%s_%d" % [String(info[2]), int(info[3]) % 4])
 	return t if t != null else tex("boss9_walk_0")
 
 
@@ -104,7 +106,8 @@ static func draw_boss(game: Node, camera: Vector2, boss_tex: Texture2D, pos: Vec
 	var p: Vector2 = pos - camera - Vector2(0, b.height)
 	var flip: bool = game.player_pos.x < pos.x
 	if boss_tex != null:
-		game._draw_entity_fit_flipped(boss_tex, p, size, flip, modulate, true)
+		if not RTBoss9SilkPresentation.draw_body(game, b, boss_tex, p, size, flip, modulate):
+			game._draw_entity_fit_flipped(boss_tex, p, size, flip, modulate, true)
 	else:
 		game.draw_circle(p, 80.0, Color(0.1, 0.06, 0.08))
 		for k in range(8):
@@ -146,7 +149,10 @@ static func draw_ground(game: Node, camera: Vector2) -> void:
 		var p2: Vector2 = pp - camera
 		var r: float = pl["r"]
 		var ptex := tex("s9_pillar_%d" % (int(pp.x + pp.y) % 2))
-		game.draw_circle(p2 + Vector2(6, 10), r * 1.05, Color(0, 0, 0, 0.45))
+		if ptex != null:
+			_pillar_shadow(game, ptex, pp, p2, r)
+		else:
+			game.draw_circle(p2 + Vector2(6, 10), r * 1.05, Color(0, 0, 0, 0.45))
 		if ptex != null:
 			# Base da pilastra (pe do sprite) sobre o circulo de colisao/sombra.
 			game._draw_entity_fit(ptex, p2 + Vector2(0, -r * 1.9), Vector2(r * 2.6, r * 5.0), Color.WHITE, true)
@@ -162,6 +168,37 @@ static func draw_ground(game: Node, camera: Vector2) -> void:
 			game._draw_entity_fit(et, ep, Vector2(48, 48), Color.WHITE)
 		else:
 			game.draw_circle(ep, 12.0, Color(0.7, 0.88, 1.0, 0.9))
+
+
+## Sombra com blur da pilastra (mesmo encaixe do _draw_entity_fit abaixo):
+## textura pre-borrada em cache, sem blur por quadro. A sombra projetada sai da
+## lamparina acesa mais proxima e some com ela; sem luz perto fica o contato.
+static func _pillar_shadow(game: Node2D, ptex: Texture2D, world: Vector2, p2: Vector2, r: float) -> void:
+	var c: RTCriptaController = game.cripta_controller
+	var light_dir := Vector2.DOWN
+	var length := 0.0
+	var cast_strength := 0.0
+	for l in c.lamps:
+		var f: float = RTCriptaController.lamp_flicker(l)
+		var away: Vector2 = world - Vector2(l["pos"])
+		var reach: float = RTCriptaController.LAMP_RADIUS * 2.2
+		var d: float = away.length()
+		if f <= 0.0 or d >= reach or d < 1.0:
+			continue
+		var s: float = f * (1.0 - smoothstep(reach * 0.55, reach, d))
+		if s > cast_strength:
+			cast_strength = s
+			# Mais longe da luz, sombra mais comprida.
+			light_dir = away / d
+			length = lerpf(0.45, 0.9, clampf(d / reach, 0.0, 1.0))
+	var box := Vector2(r * 2.6, r * 5.0)
+	var tex_size := ptex.get_size()
+	var draw_size := tex_size * minf(box.x / tex_size.x, box.y / tex_size.y)
+	var bottom := p2.y - r * 1.9 + box.y * 0.5
+	var sprite_rect := Rect2(Vector2(p2.x - draw_size.x * 0.5, bottom - draw_size.y), draw_size)
+	# Pe da arte: 4 px acima da base do quadro de 440 px; a base ocupa ~70% da largura.
+	var foot := Vector2(p2.x, bottom - draw_size.y * (4.0 / 440.0))
+	RTSoftShadowCache.draw_standing(game, ptex, sprite_rect, foot, draw_size.x * 0.72, light_dir, length, cast_strength)
 
 
 # ============================================================ breu
@@ -193,6 +230,7 @@ static func draw_darkness(game: Node, viewport: Vector2, camera: Vector2) -> voi
 		var f: float = RTCriptaController.lamp_flicker(l)
 		if f > 0.0:
 			lamps.append([Vector2(l["pos"]), f])
+	var blockers: Array = _sight_blockers(c, eye, cone_range)
 	for gy in range(ny):
 		for gx in range(nx):
 			var sp := Vector2(minf(float(gx) * CELL, viewport.x), minf(float(gy) * CELL, viewport.y))
@@ -204,6 +242,8 @@ static func draw_darkness(game: Node, viewport: Vector2, camera: Vector2) -> voi
 				var da: float = absf(wrapf(d.angle() - fa, -PI, PI))
 				var cone: float = (1.0 - smoothstep(cone_half - 0.06, cone_half + 0.16, da)) * (1.0 - smoothstep(cone_range - 170.0, cone_range, dist))
 				vis = maxf(vis, cone)
+			if vis > 0.0 and not blockers.is_empty():
+				vis *= 1.0 - _sight_shadow(blockers, w, d, dist)
 			for lf in lamps:
 				var ld: float = w.distance_to(lf[0])
 				if ld < RTCriptaController.LAMP_RADIUS:
@@ -212,21 +252,49 @@ static func draw_darkness(game: Node, viewport: Vector2, camera: Vector2) -> voi
 			pts[i] = sp
 			cols[i] = Color(0.0, 0.0, 0.015, DIM + (DARK - DIM) * (1.0 - vis))
 	RenderingServer.canvas_item_add_triangle_array(game.get_canvas_item(), _grid_idx, pts, cols)
-	# Sombras das pilastras (atras delas ela nao ve).
+
+
+## Sombra da visao (fisica): a luz do olhar dela vem do olho; a pilastra bloqueia
+## essa luz atras do pe dela. Entra na propria grade do breu (sem poligono por
+## cima): o tom e o mesmo do escuro, termina onde a luz termina, a borda fica
+## suave pela interpolacao da grade e a arte da pilastra nao e coberta.
+const SHADOW_PENUMBRA := 0.5     # fracao do raio aparente que vira degrade em cada lado
+const SHADOW_START := 0.35       # a sombra nasce atras do pe (fracao do raio)
+
+## Pilastras que podem fazer sombra neste quadro: [direcao, distancia, raio, tg_meio, pe, topo, meia_largura].
+static func _sight_blockers(c: RTCriptaController, eye: Vector2, cone_range: float) -> Array:
+	var out: Array = []
 	for pl in c.pillars:
 		var cp: Vector2 = pl["pos"]
 		var to: Vector2 = cp - eye
 		var dd: float = to.length()
-		if dd > cone_range + 120.0 or dd < float(pl["r"]) + 4.0:
-			continue
 		var rr: float = float(pl["r"]) * 0.85
-		var half: float = asin(clampf(rr / dd, 0.0, 1.0))
-		var base: float = to.angle()
-		var t1: Vector2 = eye + Vector2.from_angle(base - half) * sqrt(maxf(0.0, dd * dd - rr * rr))
-		var t2: Vector2 = eye + Vector2.from_angle(base + half) * sqrt(maxf(0.0, dd * dd - rr * rr))
-		var far: float = 1600.0
-		var poly := PackedVector2Array([t1 - camera, t2 - camera, eye + Vector2.from_angle(base + half) * far - camera, eye + Vector2.from_angle(base - half) * far - camera])
-		game.draw_colored_polygon(poly, Color(0.0, 0.0, 0.015, 0.86))
+		if dd > cone_range + rr or dd <= rr + 4.0:
+			continue
+		var tan_half: float = rr / sqrt(dd * dd - rr * rr)
+		var r: float = float(pl["r"])
+		# Faixa da tela ocupada pela arte da propria pilastra (pe ate o capitel).
+		out.append([to / dd, dd, rr, tan_half, cp.y + r * 0.6, cp.y - r * 4.4, cp.x, r * 0.95])
+	return out
+
+
+static func _sight_shadow(blockers: Array, w: Vector2, d: Vector2, dist: float) -> float:
+	var shade := 0.0
+	for bl in blockers:
+		var u: Vector2 = bl[0]
+		var dd: float = bl[1]
+		var along: float = d.dot(u)
+		if along <= dd:
+			continue
+		# A arte da pilastra fica na frente da propria sombra: ali e a face iluminada.
+		if w.y < float(bl[4]) and w.y > float(bl[5]) and absf(w.x - float(bl[6])) < float(bl[7]):
+			continue
+		var spread: float = absf(d.cross(u)) / along
+		var tan_half: float = bl[3]
+		var side: float = 1.0 - smoothstep(tan_half * (1.0 - SHADOW_PENUMBRA), tan_half * (1.0 + SHADOW_PENUMBRA), spread)
+		var depth: float = smoothstep(dd, dd + float(bl[2]) * (1.0 + SHADOW_START), along)
+		shade = maxf(shade, side * depth)
+	return shade
 
 
 # ============================================================ por cima do breu
@@ -338,7 +406,8 @@ static func _draw_boss_overlay(game: Node, viewport: Vector2, camera: Vector2) -
 		var u2: float = clampf(float(egg["t"]) / float(egg["fall"]), 0.0, 1.0)
 		game.draw_circle(ep, 10.0 + 18.0 * u2, Color(0, 0, 0, 0.45))
 		game.draw_arc(ep, 28.0, 0.0, TAU, 24, Color(0.95, 0.92, 0.85, 0.7), 2.0)
-	if b.blackout > 0.0:
+	RTBoss9SilkPresentation.draw_overlay(game, viewport, camera)
+	if b.blackout > 0.0 and b.mode != "escuta":
 		game._draw_centered("APAGÃO — ESCUTE AS ONDAS", Vector2(viewport.x * 0.5, 176), 18, Color(1.0, 0.35, 0.4, 0.9))
 
 

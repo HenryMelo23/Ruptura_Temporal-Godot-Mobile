@@ -8,11 +8,17 @@ const ACCENT := Color(0.36, 0.88, 0.87)
 const GOLD := Color(1.0, 0.82, 0.42)
 const TEXT := Color(0.94, 0.94, 0.89)
 const MUTED := Color(0.59, 0.72, 0.74)
-const CATEGORIES := ["Manifestações", "Inimigos", "Chefes", "Fases", "Arquivo", "Espectros", "Cartas"]
+const CATEGORIES := ["Manifestações", "Inimigos", "Chefes", "Dimensões", "Espectros", "Itens"]
+## Indices das abas que tem regra propria (a de Itens tem o filtro de lacrados).
+const TAB_SPECTERS := 4
+const TAB_ITEMS := 5
 const SECTIONS := ["Registro"]
-const DIM_LABELS := {1: "Castelo", 2: "Mundo branco", 3: "Catedral", 4: "Nexo", 5: "Cápsula", 6: "Chaga", 7: "Cinzas", 8: "Sertão", 9: "Cripta", 10: "Bailão"}
 const GAP := 12.0
 const TAP_SLOP := 14.0
+const ArtLoader := preload("res://scripts/catalog/catalog_art_loader.gd")
+const ItemShowcase := preload("res://scripts/presentation/item_showcase.gd")
+const CatalogDetails := preload("res://scripts/catalog/catalog_details.gd")
+const DimensionNames := preload("res://scripts/catalog/dimension_names.gd")
 const COMBAT_PORTRAITS := {
 	"nevasca": "res://assets/sprites/boss2_remaster/idle/idle_01.png",
 	"pai_rato": "res://assets/sprites/boss3/remake/idle/idle_01.png",
@@ -50,20 +56,24 @@ static func subfilters(host: Node) -> Array:
 			keys.sort()
 			var out: Array = [["", "Todos"]]
 			for d in keys:
-				out.append([str(d), String(DIM_LABELS.get(d, "Dimensão %d" % d))])
+				out.append([str(d), DimensionNames.name_for(int(d))])
 			return out
-		6:
+		TAB_ITEMS:
 			return [["", "Todas"], ["open", "Descobertas"], ["locked", "Lacradas"]]
 	return []
 
 
 static func subfilter_rects(host: Node, viewport: Vector2) -> Array:
+	var filters: Array = subfilters(host)
+	var widths: Array = filters.map(func(f: Array) -> float: return host.menu_ui_font.get_string_size(String(f[1]), HORIZONTAL_ALIGNMENT_LEFT, -1, 13).x + 30.0)
+	var m := margin(viewport)
+	# Nomes de dimensao sao longos: a fileira encolhe para caber (o button() reduz a fonte).
+	var k: float = minf(1.0, (viewport.x - m * 2.0 - 8.0 * float(maxi(0, filters.size() - 1))) / maxf(1.0, widths.reduce(func(a: float, b: float) -> float: return a + b, 0.0)))
 	var out: Array = []
-	var x := margin(viewport)
-	for f in subfilters(host):
-		var w: float = host.menu_ui_font.get_string_size(String(f[1]), HORIZONTAL_ALIGNMENT_LEFT, -1, 13).x + 30.0
-		out.append([String(f[0]), Rect2(x, 132.0, w, 32.0), String(f[1])])
-		x += w + 8.0
+	var x := m
+	for i in range(filters.size()):
+		out.append([String(filters[i][0]), Rect2(x, 132.0, float(widths[i]) * k, 32.0), String(filters[i][1])])
+		x += float(widths[i]) * k + 8.0
 	return out
 
 
@@ -176,7 +186,7 @@ static func apply_subfilter(host: Node, items: Array) -> Array:
 			1:
 				if str(int(it.get("dimension", 0))) == f:
 					out.append(it)
-			6:
+			TAB_ITEMS:
 				var locked: bool = host._catalog_item_locked(it)
 				if (f == "locked") == locked:
 					out.append(it)
@@ -185,14 +195,23 @@ static func apply_subfilter(host: Node, items: Array) -> Array:
 	return out
 
 
+## Caminho da arte carregada em thread (retrato de chefe, sprite do item ou
+## imagem do livro); "" quando a arte vem do dicionario de texturas do jogo.
+static func art_path(item: Dictionary) -> String:
+	var item_path: String = ItemShowcase.texture_path(item) if String(item.get("kind", "")) == "card" else ""
+	return String(COMBAT_PORTRAITS.get(String(item.get("id", "")), item_path if item_path != "" else item.get("texture_path", "")))
+
+
 static func texture_for(host: Node, item: Dictionary) -> Texture2D:
 	var id: String = String(item.get("id", ""))
+	# Itens: a sprite do objeto (a mesma da loja) no lugar da arte da carta.
+	var item_path: String = ItemShowcase.texture_path(item) if String(item.get("kind", "")) == "card" else ""
+	if item_path != "":
+		return ArtLoader.texture(item_path)
 	if COMBAT_PORTRAITS.has(id):
-		var portrait_path: String = COMBAT_PORTRAITS[id]
-		if not _tex_cache.has(portrait_path):
-			_tex_cache[portrait_path] = load(portrait_path) if ResourceLoader.exists(portrait_path) else null
-		if _tex_cache[portrait_path] is Texture2D:
-			return _tex_cache[portrait_path]
+		var portrait: Texture2D = ArtLoader.texture(COMBAT_PORTRAITS[id])
+		if portrait != null or ArtLoader.pending(COMBAT_PORTRAITS[id]):
+			return portrait
 	if id in ["sineiro_boreal", "suturador_ambar"]:
 		var sheet: Texture2D = host._catalog_item_texture(item)
 		if sheet != null:
@@ -208,14 +227,15 @@ static func texture_for(host: Node, item: Dictionary) -> Texture2D:
 			return frame
 	var path: String = String(item.get("texture_path", ""))
 	if path != "":
-		if not _tex_cache.has(path):
-			_tex_cache[path] = load(path) if ResourceLoader.exists(path) else null
-		if _tex_cache[path] != null:
-			return _tex_cache[path]
+		var tex: Texture2D = ArtLoader.texture(path)
+		if tex != null or ArtLoader.pending(path):
+			return tex
 	return host._catalog_item_texture(item)
 
 
 static func discovered_count(host: Node) -> Vector2i:
+	if host.mode == "catalog" and host.catalog_cache.has("discovered"):
+		return host.catalog_cache["discovered"]
 	var total := 0
 	var open := 0
 	for tab in range(CATEGORIES.size()):
@@ -223,6 +243,8 @@ static func discovered_count(host: Node) -> Vector2i:
 			total += 1
 			if not host._catalog_item_locked(item):
 				open += 1
+	if host.mode == "catalog":
+		host.catalog_cache["discovered"] = Vector2i(open, total)
 	return Vector2i(open, total)
 
 
@@ -257,7 +279,10 @@ static func draw_art(host: Node, item: Dictionary, rect: Rect2) -> void:
 		return
 	var tex: Texture2D = texture_for(host, item)
 	if tex == null:
-		host._draw_centered_with_font(host.menu_ui_font, String(item.get("name", "?")).left(1), rect.get_center() + Vector2(0, 14), 40, Color(MUTED, 0.6))
+		if ArtLoader.pending(art_path(item)):
+			ArtLoader.draw_loading(host, rect, ACCENT)
+		else:
+			host._draw_centered_with_font(host.menu_ui_font, String(item.get("name", "?")).left(1), rect.get_center() + Vector2(0, 14), 40, Color(MUTED, 0.6))
 		return
 	host._draw_texture_contain(tex, rect, Color.WHITE)
 	_draw_enemy_identity(host, item, rect)
@@ -287,13 +312,10 @@ static func _draw_art_clipped(host: Node, item: Dictionary, rect: Rect2, clip: R
 
 
 static func _draw_enemy_identity(host: Node, item: Dictionary, rect: Rect2) -> void:
+	# O Rebobinador ja tem sprite propria; so o Briguer ainda usa o corpo do
+	# Errante e ganha o escudo desenhado por cima.
 	var id: String = String(item.get("id", ""))
-	if id == "rebobinador":
-		var center: Vector2 = rect.get_center() + Vector2(0.0, rect.size.y * 0.11)
-		var radius: float = minf(rect.size.x, rect.size.y) * 0.34
-		host.draw_arc(center, radius, -PI * 0.72, PI * 0.68, 32, Color(1.0, 0.52, 0.12, 0.85), 3.0, true)
-		host.draw_circle(center + Vector2(radius * 0.88, -radius * 0.25), 4.0, Color(1.0, 0.82, 0.32, 0.95))
-	elif id == "briguer_escudeiro":
+	if id == "briguer_escudeiro":
 		var center: Vector2 = rect.get_center() + Vector2(rect.size.x * 0.22, rect.size.y * 0.10)
 		var radius: float = minf(rect.size.x, rect.size.y) * 0.28
 		host.draw_arc(center, radius, -PI * 0.48, PI * 0.48, 24, Color(0.68, 0.96, 1.0, 0.88), 4.0, true)
@@ -327,7 +349,7 @@ static func draw(host: Node, viewport: Vector2) -> void:
 		var rect := category_rect(host, i, viewport)
 		var count: int = host._catalog_public_entries_for_tab(i).size()
 		button(host, rect, "%s  %d" % [CATEGORIES[i], count], i == int(host.catalog_tab), true, 14)
-		if (i == 0 and host._content_section_has_unread("catalog_manifestation")) or (i == 5 and host._content_section_has_unread("catalog_spectrum")):
+		if (i == 0 and host._content_section_has_unread("catalog_manifestation")) or (i == TAB_SPECTERS and host._content_section_has_unread("catalog_spectrum")):
 			_draw_unread_dot(host, rect)
 	for f in subfilter_rects(host, viewport):
 		button(host, f[1], f[2], String(host.catalog_subfilter) == String(f[0]), true, 13)
@@ -395,7 +417,7 @@ static func _draw_tile(host: Node, item: Dictionary, rect: Rect2, selected: bool
 	if rect.position.y + 12.0 < clip.position.y:
 		return
 	if int(item.get("dimension", 0)) > 0 and not locked:
-		var tag := String(DIM_LABELS.get(int(item["dimension"]), ""))
+		var tag := DimensionNames.name_for(int(item["dimension"]))
 		var tw: float = host.menu_ui_font.get_string_size(tag, HORIZONTAL_ALIGNMENT_LEFT, -1, 10).x + 12.0
 		var tr := Rect2(rect.position + Vector2(14, 14), Vector2(tw, 18))
 		host.draw_rect(tr, Color(0.0, 0.0, 0.0, 0.55))
@@ -430,7 +452,8 @@ static func draw_detail(host: Node, viewport: Vector2) -> void:
 	host._draw_ui_text(host._catalog_display_title(item), Vector2(art.position.x, y + 28.0), 24, TEXT, art.size.x)
 	if not locked:
 		host._draw_ui_text(String(item.get("subtitle", "")), Vector2(art.position.x, y + 50.0), 12, Color(color, 0.9), art.size.x)
-	draw_echoes(host, item, viewport, color)
+	if not RTCatalogSpecterUpgrade.draw(host, item, viewport):
+		draw_echoes(host, item, viewport, color)
 	button(host, back_detail_rect(viewport), "←  Voltar aos registros")
 	var pos_text := "%d / %d" % [clampi(int(host.catalog_selected), 0, items.size() - 1) + 1, items.size()]
 	host._draw_ui_text(pos_text, Vector2(nav_rect(viewport, "prev").position.x - 12.0 - host.menu_ui_font.get_string_size(pos_text, HORIZONTAL_ALIGNMENT_LEFT, -1, 12).x, viewport.y - 28.0), 12, MUTED)
@@ -469,11 +492,7 @@ static func draw_echoes(host: Node, item: Dictionary, viewport: Vector2, color: 
 ## Texto completo do registro em uma pagina so (RichTextLabel com bbcode).
 static func reader_text(host: Node, item: Dictionary) -> String:
 	if host._catalog_item_locked(item):
-		var teaser := ""
-		var ref := String(item.get("book_ref", "")).strip_edges()
-		if ref != "":
-			teaser = "\n\n[font_size=13][color=#7a8f9a]FRAGMENTO RECUPERADO[/color][/font_size]\n[i][color=#9fb3bd]%s[/color][/i]" % ref
-		return "[color=#8fb8bb]%s[/color]\n\n%s%s" % [host._catalog_detail_lore(item), host._catalog_locked_objective_text(item, true), teaser]
+		return "[color=#8fb8bb]%s[/color]\n\n%s" % [host._catalog_detail_lore(item), host._catalog_locked_objective_text(item, true)]
 	var accent: Color = Color(item.get("color", ACCENT))
 	var head := func(title: String) -> String:
 		return "[font_size=13][color=#%s]%s[/color][/font_size]\n" % [accent.to_html(false), title]
@@ -485,18 +504,21 @@ static func reader_text(host: Node, item: Dictionary) -> String:
 	var note: String = String(item.get("field_note", "")).strip_edges()
 	if note != "" and not note.begins_with("Nota de campo: registro estabilizado"):
 		parts.append(head.call("NOTA DA GEOVANA") + "[color=#ffd27a]“%s”[/color]" % note.trim_prefix("Nota de Geovana: "))
-	var book: String = String(item.get("book_ref", "")).strip_edges()
-	if book != "":
-		parts.append(head.call("DO LIVRO") + "[color=#b9c9cc]%s[/color]" % book)
-	var identity: String = host._catalog_detail_description(item).strip_edges()
-	var mechanics: String = host._catalog_detail_mechanics(item).strip_edges()
-	var combat: String = identity if mechanics == "" else (identity + "\n\n" + mechanics if identity != "" and identity != history else mechanics)
+	var combat: String = ""
+	if host._catalog_item_kind(item) == "spectrum":
+		combat = CatalogDetails.spectrum_reader_text(String(item.get("name", "")), accent.to_html(false))
+	if combat == "":
+		var identity: String = host._catalog_detail_description(item).strip_edges()
+		var mechanics: String = host._catalog_detail_mechanics(item).strip_edges()
+		combat = identity if mechanics == "" else (identity + "\n\n" + mechanics if identity != "" and identity != history else mechanics)
 	if combat != "":
 		parts.append(head.call("EM COMBATE") + combat)
 	return "\n\n".join(parts)
 
 
 static func sync(host: Node, delta: float) -> void:
+	if host.mode == "catalog":
+		ArtLoader.prefetch(host, CATEGORIES.size(), texture_for)
 	if host.mode != "catalog" or not host.catalog_detail_open:
 		if is_instance_valid(host.catalog_detail_text):
 			host.catalog_detail_text.hide()
@@ -507,6 +529,7 @@ static func sync(host: Node, delta: float) -> void:
 			_inertia(host, delta)
 		return
 	var item := _current(host)
+	RTCatalogSpecterUpgrade.sync(host, item, delta)
 	if item.is_empty():
 		if is_instance_valid(host.catalog_detail_text):
 			host.catalog_detail_text.hide()
@@ -588,6 +611,7 @@ static func _open_index(host: Node, i: int) -> void:
 
 static func handle_touch(host: Node, pos: Vector2, viewport: Vector2) -> void:
 	if host.catalog_detail_open:
+		if RTCatalogSpecterUpgrade.handle_touch(host, _current(host), pos): return
 		for related_id in host.catalog_related_buttons.keys():
 			if Rect2(host.catalog_related_buttons[related_id]).has_point(pos):
 				host._catalog_open_related(String(related_id))

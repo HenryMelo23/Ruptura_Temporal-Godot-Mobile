@@ -1,6 +1,7 @@
 class_name RTCharacterSelectPresentation
 extends RefCounted
 
+const MenusPresentation = preload("res://scripts/presentation/menus_presentation.gd")
 const CYAN := Color(0.12, 0.94, 1.0)
 const ORANGE := Color(1.0, 0.42, 0.08)
 const HENRY_AMBER := Color(1.0, 0.76, 0.22)
@@ -13,6 +14,9 @@ const HENRY_CHOICE_ICON_PATHS := {
 	"nimbo": "res://assets/ui/henry_choices/efeito_nimbo.png",
 	"lastro": "res://assets/ui/henry_choices/efeito_lastro.png",
 }
+
+## Pes do Henry no canvas 256 do idle (base da silhueta, medida no sheet).
+const HENRY_PORTRAIT_FEET_Y := 248.0
 
 static var _henry_stage_by_game: Dictionary = {}
 static var _henry_stage_change_ms_by_game: Dictionary = {}
@@ -44,15 +48,26 @@ static func _henry_build_model(game: Node2D) -> Dictionary:
 		var key: String = String(entry.get("key", ""))
 		items.append({"index": i, "key": key, "name": String(entry.get("name", "")), "color": entry.get("accent", HENRY_AMBER), "texture": _henry_choice_icon_texture(key), "unlocked": true, "unread": false})
 	var key_selected: String = String(source[selected].get("key", ""))
+	# Slot "ALEATORIA" no fim: sorteio oculto, o jogador descobre na partida.
+	var random_selected: bool = game._build_random_shown("mutation" if mutation_step else "effect")
+	items.append(MenusPresentation.random_build_item(not mutation_step, true))
+	var selected_slot: int = items.size() - 1 if random_selected else selected
+	var dossier: Dictionary = RTBuildChoiceDossier.mutation(key_selected) if mutation_step else RTBuildChoiceDossier.effect(key_selected)
+	if random_selected:
+		dossier = MenusPresentation.random_build_dossier(not mutation_step, true)
+	var mutation_name: String = "???" if bool(game.build_random_hidden.get("mutation", false)) else String(game.HENRY_MUTATIONS[clampi(game.selected_mutation, 0, game.HENRY_MUTATIONS.size() - 1)].get("name", "")).to_upper()
+	var primary_label: String = "CONTINUAR" if mutation_step else "INICIAR"
+	if random_selected:
+		primary_label = "SORTEAR E SEGUIR" if mutation_step else "SORTEAR E INICIAR"
 	return {
 		"theme": "henry",
 		"step": 0 if mutation_step else 1,
 		"items": items,
-		"selected_slot": selected,
-		"target_scroll": float(selected),
-		"dossier": RTBuildChoiceDossier.mutation(key_selected) if mutation_step else RTBuildChoiceDossier.effect(key_selected),
-		"summary": "" if mutation_step else "MUTAÇÃO: " + String(game.HENRY_MUTATIONS[clampi(game.selected_mutation, 0, game.HENRY_MUTATIONS.size() - 1)].get("name", "")).to_upper(),
-		"primary_label": "CONTINUAR" if mutation_step else "INICIAR",
+		"selected_slot": selected_slot,
+		"target_scroll": float(selected_slot),
+		"dossier": dossier,
+		"summary": "" if mutation_step else "MUTAÇÃO: " + mutation_name,
+		"primary_label": primary_label,
 		"primary_enabled": true,
 		"preview_enabled": false,
 		"hint": "A / D OU TOQUE NUMA PLACA",
@@ -62,7 +77,7 @@ static func _henry_build_model(game: Node2D) -> Dictionary:
 
 static func _draw_character_cards(game: Node2D, viewport: Vector2) -> void:
 	game._draw_glitch_title("ESCOLHA QUEM ATRAVESSA", Vector2(viewport.x * 0.5, 66.0), 34, CYAN)
-	game._draw_centered("Escolha o personagem e como as cartas entram na jornada.", Vector2(viewport.x * 0.5, 106.0), 15, Color(0.78, 0.92, 1.0))
+	game._draw_centered("Escolha quem atravessa a ruptura.", Vector2(viewport.x * 0.5, 106.0), 15, Color(0.78, 0.92, 1.0))
 	var card_size := Vector2(minf(330.0, viewport.x * 0.36), minf(390.0, viewport.y * 0.54))
 	var gap := minf(50.0, viewport.x * 0.04)
 	var total := card_size.x * 2.0 + gap
@@ -71,38 +86,70 @@ static func _draw_character_cards(game: Node2D, viewport: Vector2) -> void:
 	game.buttons["character_geovana"] = left
 	game.buttons["character_henry"] = right
 	game.buttons["character_back"] = Rect2(30.0, viewport.y - 66.0, 170.0, 42.0)
-	_draw_character_card(game, left, "GEOVANA", "Manifestações + Espectros", game._frame_texture("player_idle", 160, "player_fire"), game.character_select_index == 0, true, CYAN)
+	var geovana_tex: Texture2D = game._frame_texture("player_idle", 160, "player_fire")
+	var henry_tex: Texture2D = game._frame_texture("henry_idle", 165, "player_idle")
+	var geovana_metrics := portrait_metrics(game, geovana_tex, false)
+	var henry_metrics := portrait_metrics(game, henry_tex, true)
+	# Uma escala so para os dois: a mesma proporcao que eles tem no mapa.
+	var portrait_scale: float = _portrait_rect(left).size.y / maxf(1.0, maxf(float(geovana_metrics["visible"]), float(henry_metrics["visible"])))
+	_draw_character_card(game, left, "GEOVANA", "Manifestações + Espectros", geovana_tex, game.character_select_index == 0, true, CYAN, geovana_metrics, portrait_scale)
 	var unlocked: bool = game._henry_unlocked()
-	_draw_character_card(game, right, "HENRY", "Mutações + Efeitos", game._frame_texture("henry_idle", 165, "player_idle"), game.character_select_index == 1, unlocked, ORANGE)
+	_draw_character_card(game, right, "HENRY", "Mutações + Efeitos", henry_tex, game.character_select_index == 1, unlocked, ORANGE, henry_metrics, portrait_scale)
 	var mode_y := minf(left.end.y + 16.0, viewport.y - 116.0)
-	var mode_width := minf(520.0, viewport.x * 0.52)
-	var mode_gap := 10.0
-	var mode_button_width := (mode_width - mode_gap) * 0.5
-	var mode_left := viewport.x * 0.5 - mode_width * 0.5
-	game.buttons["journey_mode_shop"] = Rect2(mode_left, mode_y, mode_button_width, 40.0)
-	game.buttons["journey_mode_drop"] = Rect2(mode_left + mode_button_width + mode_gap, mode_y, mode_button_width, 40.0)
-	_draw_mode_button(game, game.buttons["journey_mode_shop"], "LOJA", "compras entre combates", game.selected_run_mode == game.RUN_MODE_SHOP, CYAN)
-	_draw_mode_button(game, game.buttons["journey_mode_drop"], "DROP", "cartas dos inimigos", game.selected_run_mode == game.RUN_MODE_DROP, Color(1.0, 0.68, 0.18))
-	game._draw_centered("A/D PERSONAGEM  •  W/S MODO  •  ENTER CONFIRMA", Vector2(viewport.x * 0.5, mode_y + 62.0), 11, Color(0.66, 0.78, 0.84))
+	_draw_run_mode_note(game, Rect2(viewport.x * 0.5 - minf(560.0, viewport.x * 0.6) * 0.5, mode_y, minf(560.0, viewport.x * 0.6), 40.0))
+	game._draw_centered("A/D PERSONAGEM  •  ENTER CONFIRMA", Vector2(viewport.x * 0.5, mode_y + 62.0), 11, Color(0.66, 0.78, 0.84))
 	_draw_button(game, game.buttons["character_back"], "VOLTAR", false, Color(0.55, 0.72, 0.78))
 
 
-static func _draw_mode_button(game: Node2D, rect: Rect2, title: String, subtitle: String, selected: bool, accent: Color) -> void:
-	game.draw_rect(rect, Color(accent.r, accent.g, accent.b, 0.2 if selected else 0.055), true)
-	game.draw_rect(rect, Color(accent.r, accent.g, accent.b, 0.96 if selected else 0.42), false, 2.5 if selected else 1.2)
-	game.draw_string(game.font, rect.position + Vector2(14.0, 17.0), title, HORIZONTAL_ALIGNMENT_LEFT, rect.size.x * 0.34, 14, Color(0.96, 1.0, 1.0))
-	game.draw_string(game.font, rect.position + Vector2(rect.size.x * 0.35, 17.0), subtitle, HORIZONTAL_ALIGNMENT_LEFT, rect.size.x * 0.6, 11, Color(accent.r, accent.g, accent.b, 0.92))
+## So informa o modo: quem liga o Drop e o chip Corruptor Mercantil.
+static func _draw_run_mode_note(game: Node2D, rect: Rect2) -> void:
+	var drop: bool = game._quantum_chips().selected_run_mode() == game.RUN_MODE_DROP
+	var accent: Color = Color(1.0, 0.68, 0.18) if drop else CYAN
+	var title: String = "MODO DROP" if drop else "MODO LOJA"
+	var note: String = "chip Corruptor Mercantil ligado" if drop else "o modo Drop vem do chip Corruptor Mercantil"
+	game.draw_rect(rect, Color(accent.r, accent.g, accent.b, 0.08), true)
+	game.draw_rect(rect, Color(accent.r, accent.g, accent.b, 0.5), false, 1.2)
+	game.draw_string(game.font, rect.position + Vector2(14.0, 25.0), title, HORIZONTAL_ALIGNMENT_LEFT, rect.size.x * 0.3, 14, Color(0.96, 1.0, 1.0))
+	game.draw_string(game.font, rect.position + Vector2(rect.size.x * 0.3, 25.0), note, HORIZONTAL_ALIGNMENT_LEFT, rect.size.x * 0.68, 11, Color(accent.r, accent.g, accent.b, 0.92))
 
 
-static func _draw_character_card(game: Node2D, rect: Rect2, title: String, subtitle: String, texture: Texture2D, selected: bool, unlocked: bool, accent: Color) -> void:
+static func _portrait_rect(card: Rect2) -> Rect2:
+	return Rect2(card.position + Vector2(30.0, 32.0), Vector2(card.size.x - 60.0, card.size.y * 0.55))
+
+
+## Altura no mapa (px de mundo) do canvas, da silhueta visivel e onde ficam os
+## pes no canvas. Os sprites dividem o canvas 256, mas a Geovana v2 ocupa 170 px
+## e o Henry 237: ajustar o canvas a caixa deixava o Henry ~40% maior.
+static func portrait_metrics(game: Node2D, texture: Texture2D, henry: bool) -> Dictionary:
+	if texture == null:
+		return {"canvas": 1.0, "visible": 1.0, "feet": 1.0}
+	var tex_h: float = maxf(1.0, texture.get_size().y)
+	if henry:
+		var henry_canvas: float = float(game.HENRY_IDLE_DRAW_HEIGHT)
+		return {"canvas": henry_canvas, "visible": henry_canvas * float(game.HENRY_IDLE_VISIBLE_HEIGHT) / tex_h, "feet": HENRY_PORTRAIT_FEET_Y / tex_h}
+	if RTGeovanaV2.is_v2(texture):
+		return {"canvas": RTGeovanaV2.DRAW_HEIGHT, "visible": RTGeovanaV2.PLAYER_H, "feet": RTGeovanaV2.FEET_Y / RTGeovanaV2.CANVAS}
+	# Arte antiga: no mapa ela cabe na caixa de parada e enche o canvas.
+	var tex_size: Vector2 = texture.get_size()
+	var box: Vector2 = game.PLAYER_DRAW_STOP_SIZE
+	var legacy_h: float = tex_h * minf(box.x / maxf(1.0, tex_size.x), box.y / tex_h)
+	return {"canvas": legacy_h, "visible": legacy_h, "feet": 1.0}
+
+
+static func _draw_character_card(game: Node2D, rect: Rect2, title: String, subtitle: String, texture: Texture2D, selected: bool, unlocked: bool, accent: Color, metrics: Dictionary, portrait_scale: float) -> void:
 	var alpha := 0.94 if unlocked else 0.52
 	game.draw_rect(rect, Color(0.012, 0.025, 0.035, 0.92), true)
 	game.draw_rect(rect, Color(accent.r, accent.g, accent.b, alpha), false, 4.0 if selected else 2.0)
 	if selected:
 		game.draw_rect(rect.grow(7.0), Color(accent.r, accent.g, accent.b, 0.18), false, 2.0)
-	var portrait := Rect2(rect.position + Vector2(30.0, 32.0), Vector2(rect.size.x - 60.0, rect.size.y * 0.55))
+	var portrait := _portrait_rect(rect)
 	if texture != null:
-		game._draw_entity_fit(texture, portrait.get_center(), portrait.size, Color(1.0, 1.0, 1.0, alpha), true)
+		var tex_size: Vector2 = texture.get_size()
+		var draw_h: float = float(metrics["canvas"]) * portrait_scale
+		var draw_size := Vector2(tex_size.x * draw_h / maxf(1.0, tex_size.y), draw_h)
+		# Pes na base da caixa, como no mapa; o resto do canvas e transparente.
+		var top_left := Vector2(portrait.get_center().x - draw_size.x * 0.5, portrait.end.y - draw_h * float(metrics["feet"]))
+		game.draw_texture_rect(texture, Rect2(top_left, draw_size), false, Color(1.0, 1.0, 1.0, alpha))
 	game._draw_centered(title, Vector2(rect.get_center().x, rect.end.y - 92.0), 28, Color(0.95, 0.99, 1.0, alpha))
 	game._draw_centered(subtitle, Vector2(rect.get_center().x, rect.end.y - 56.0), 15, Color(accent.r, accent.g, accent.b, alpha))
 	if not unlocked:

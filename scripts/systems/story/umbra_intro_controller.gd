@@ -27,7 +27,8 @@ const QTE_COUNT := 4
 const QTE_WINDOWS := [1.6, 1.3, 1.15, 1.0]
 const QTE_DODGE := 150.0
 const QTE_DODGE_TIME := 0.2
-const QTE_FAIL_DAMAGE := 0.08
+## Errar o desvio custa caro: ~22% da vida maxima por meteoro (nunca mata: piso 1 HP).
+const QTE_FAIL_DAMAGE := 0.22
 const SKIP_HOLD := 0.9
 const DIRS := {"up": Vector2.UP, "down": Vector2.DOWN, "left": Vector2.LEFT, "right": Vector2.RIGHT}
 
@@ -41,6 +42,9 @@ const REPLIES := [
 ]
 
 var core: Node
+var enabled: bool = true
+var persist: bool = true
+var seen: Dictionary = {}
 var active: bool = false
 var done_this_phase: bool = false
 var beats: Array = []
@@ -98,6 +102,10 @@ var dodge := {}
 
 func configure(p_core: Node) -> void:
 	core = p_core
+	# Testes automatizados nao disparam a cena sozinhos nem gravam progresso.
+	persist = RTUmbraIntroProgress.allowed()
+	enabled = persist
+	seen = RTUmbraIntroProgress.load_seen() if persist else {}
 
 
 # ================================================================ disparo
@@ -115,7 +123,7 @@ func tick_trigger(delta: float) -> void:
 		return
 	if core.boss_active or core.boss_dead or float(core.boss_call_timer) >= 0.0:
 		return
-	if core.mode != "game" or core._dialogue().busy() or not core._story().queue.is_empty() or core._player_start_down_active():
+	if core.mode != "game" or core._dialogue().busy() or core._player_start_down_active():
 		trigger_wait = 0.0
 		return
 	trigger_wait += delta
@@ -138,12 +146,12 @@ func tick_trigger(delta: float) -> void:
 ## Scripts automatizados (treino da UMBRA, testes) desligam as cenas de historia:
 ## nesses casos a fase tambem pula direto para o chefe, sem travar.
 func plays_cutscene() -> bool:
-	return core._story().enabled and not core.dedicated_server_mode and not core.is_multiplayer \
+	return enabled and not core.dedicated_server_mode and not core.is_multiplayer \
 		and String(core.active_character_key) != String(core.CHARACTER_HENRY) and not core.experimental_phase_active
 
 
 func _seen() -> bool:
-	return bool(core._story().seen.get(SEEN_KEY, false))
+	return bool(seen.get(SEEN_KEY, false))
 
 
 # ================================================================ inicio / fim
@@ -154,7 +162,7 @@ func start() -> void:
 	t = 0.0
 	can_skip = _seen()
 	skip_hold = 0.0
-	reply_index = int(core._story().seen.get(REPLY_KEY, 0)) % REPLIES.size()
+	reply_index = int(seen.get(REPLY_KEY, 0)) % REPLIES.size()
 	origin = core.player_pos
 	var world: Vector2 = core.WORLD_SIZE
 	portal_pos = (origin + Vector2(640, -10)).clamp(Vector2(200, 200), world - Vector2(200, 200))
@@ -238,9 +246,10 @@ func _finish(skipped: bool = false) -> void:
 	active = false
 	balloon = {}
 	if not skipped:
-		core._story().seen[SEEN_KEY] = true
-		core._story().seen[REPLY_KEY] = (reply_index + 1) % REPLIES.size()
-		core._story()._save()
+		seen[SEEN_KEY] = true
+		seen[REPLY_KEY] = (reply_index + 1) % REPLIES.size()
+		if persist:
+			RTUmbraIntroProgress.save_seen(seen)
 	var umbra_pos: Vector2 = Vector2(umbra["pos"]) if String(umbra["anim"]) != "hidden" else umbra_stop
 	core.mode = "game"
 	core.boss_ready = true
@@ -493,10 +502,10 @@ func _update_balloon(delta: float) -> void:
 	var text: String = String(balloon.get("text", ""))
 	balloon["shown"] = float(balloon["shown"]) + delta * TYPE_CPS
 	if float(balloon["shown"]) >= float(text.length()):
+		# Igual ao Mercador: a fala NUNCA avanca sozinha, so com toque, clique,
+		# tecla ou botao (advance_balloon). "hold" so serve de carencia para o
+		# toque que completou o texto nao pular a fala junto.
 		balloon["hold"] = float(balloon["hold"]) + delta
-		# Avanca sozinho depois de dar tempo de ler; um toque avanca antes.
-		if float(balloon["hold"]) >= 1.3 + float(text.length()) * 0.03:
-			balloon["done"] = true
 
 
 ## Toque / clique / tecla: completa o texto ou avanca a fala.

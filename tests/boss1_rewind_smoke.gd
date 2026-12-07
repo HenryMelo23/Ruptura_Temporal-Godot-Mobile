@@ -90,7 +90,9 @@ func _run() -> void:
 	var hp_before_heal = game.boss_hp
 	var expected_heal = (game.boss_hp_max - hp_before_heal) * game.BOSS1_REWIND_BOSS_HEAL
 	var player_hp_at_impact = game.player_hp
-	var expected_player_hp = int(round(player_hp_at_impact + (game.player_hp_max - player_hp_at_impact) * game.BOSS1_REWIND_PLAYER_HEAL))
+	# 03/12: a volta cobra um pedagio crescente da Geovana (antes curava 25%).
+	var catch_index: int = game.early_boss_controller.tide_ult.rewind_catches
+	var expected_player_hp = maxi(1, int(round(player_hp_at_impact - game.player_hp_max * RTBoss1TideUlt.rewind_toll(catch_index))))
 
 	var total = game.BOSS1_CLOCK_TRAVEL_TIME + game.BOSS1_CLOCK_TURN_TIME + game.BOSS1_REWIND_PLAYBACK_TIME
 	var simulated = 0.0

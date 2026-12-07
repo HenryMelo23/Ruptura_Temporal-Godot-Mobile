@@ -1,6 +1,6 @@
 extends SceneTree
 
-const MANIFESTATION_KEYS: Array[String] = ["eletrica", "lacerante", "prismatica", "parasitica", "gravitante"]
+const MANIFESTATION_KEYS: Array[String] = ["eletrica", "lacerante", "prismatica", "parasitica", "gravitante", "acorrentada"]
 const SIMULATION_SECONDS: float = 30.0
 const STEP: float = 1.0 / 60.0
 
@@ -39,7 +39,7 @@ func _run() -> void:
 		_check(game.time_alive >= SIMULATION_SECONDS - 0.1, "duration=%s time=%.2f" % [key, game.time_alive])
 		print("MANIFESTATION_PLAYABILITY_30S_OK key=%s time=%.2f enemies=%d" % [key, game.time_alive, game.enemies.size()])
 
-	print("MANIFESTATION_ROSTER_PLAYABILITY_SMOKE_OK manifests=5 seconds_each=30")
+	print("MANIFESTATION_ROSTER_PLAYABILITY_SMOKE_OK manifests=%d seconds_each=30" % MANIFESTATION_KEYS.size())
 	_cleanup(0)
 
 func _cleanup(code: int) -> void:

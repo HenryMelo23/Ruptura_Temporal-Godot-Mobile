@@ -5,7 +5,7 @@ extends RefCounted
 
 const LABELS := {
 	"eletrica": "Eletrica", "lacerante": "Lacerante", "prismatica": "Prismatica",
-	"parasitica": "Parasitica", "gravitante": "Gravitante",
+	"parasitica": "Parasitica", "gravitante": "Gravitante", "acorrentada": "Acorrentada",
 	"incendiario": "Incendiario", "barometrico": "Barometrico", "colosso": "Colosso",
 }
 

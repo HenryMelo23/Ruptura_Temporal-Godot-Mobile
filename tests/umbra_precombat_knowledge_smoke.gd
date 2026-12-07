@@ -35,6 +35,7 @@ class RuntimeFixture:
 
 
 func _init() -> void:
+	preload("res://scripts/systems/save/user_data_sandbox.gd").activate_if_requested()
 	if FileAccess.file_exists(TEST_PATH):
 		DirAccess.remove_absolute(ProjectSettings.globalize_path(TEST_PATH))
 	var controller := UmbraMemoryController.new()

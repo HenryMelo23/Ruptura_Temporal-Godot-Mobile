@@ -30,6 +30,9 @@ const TEXTURE_KEY_BY_STATE := {
 	"boss2_double_blizzard": "boss2_anim_blizzard",
 	"boss2_flash_freeze": "boss2_anim_flash",
 	"boss2_hunt_mark": "boss2_anim_hunt",
+	# Habilidades so de dano: reaproveitam as poses de bracos erguidos e de comando.
+	"boss2_icicle_curtain": "boss2_anim_flash",
+	"boss2_penguin_toboggan": "boss2_anim_hunt",
 }
 
 
